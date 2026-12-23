@@ -20,18 +20,44 @@ property, and system security using the ``hazard`` need type defined in
    and drastically reduce saltwater salinity, endangering both household property and
    marine livestock.
 
-.. hazard:: Thermal Runaway Overheating Aquarium Water
-   :id: HAZ__thermal_overheating
+.. hazard:: Thermal runaway heater
+   :id: HAZ__thermal_runaway_heater
    :status: valid
-   :severity: livestock
-   :effect: Water temperature rises above safe biological limits, killing corals and fish, or heater runs dry in low sump level.
-   :root_cause: Faulty temperature reading, heater relay stuck ON, or heater energized while sump water level is low.
+   :severity: property
+   :effect: Heating element overheats when dry, damaging the heater or causing burn injuries to humans touching the element.
+   :root_cause: Heater remains energized while the sump water level is low or empty.
    :affects: FEAT__thermal_control
    :mitigated_by: SYS_REQ__thermal__heater_safety_interlock
    :version: 1
 
-   Uncontrolled heating or operating the heater with an empty sump can overheat the
-   aquarium or damage the heating element.
+   Operating the heater with an empty sump can damage the heating element or injure
+   humans who touch the element.
+
+.. hazard:: Overheating aquarium water
+   :id: HAZ__overheating
+   :status: valid
+   :severity: livestock
+   :effect: Water temperature rises above safe biological limits, stressing or killing corals and fish.
+   :root_cause: Faulty temperature sensor reading, heater relay stuck ON, or insufficient surface cooling.
+   :affects: FEAT__thermal_control
+   :version: 1
+
+   Uncontrolled heating or insufficient surface ventilation can raise the aquarium water
+   temperature above safe biological limits, endangering marine livestock.
+
+.. hazard:: Excessive evaporation emptying the refill tank
+   :id: HAZ__excessive_evaporation
+   :status: valid
+   :severity: livestock
+   :effect: Continuous ventilation causes excessive evaporation, quickly depleting the fresh water refill reservoir and leading to rising salinity or dry-running pumps.
+   :root_cause: Overlapping heating and ventilation target temperature windows cause both actuators to work against each other, keeping surface ventilation permanently active.
+   :affects: FEAT__thermal_control, FEAT__water_refill
+   :mitigated_by: SYS_REQ__thermal__distinct_temperature_windows
+   :version: 1
+
+   If the heating and ventilation target temperature windows overlap, surface ventilation
+   remains active continuously while fighting the heater. The resulting excessive
+   evaporation can empty the fresh water refill tank rapidly.
 
 .. hazard:: Relay Stuck Active After Controller Hang
    :id: HAZ__controller_hang_relay_stuck

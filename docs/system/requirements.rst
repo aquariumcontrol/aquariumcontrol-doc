@@ -28,16 +28,28 @@ Level-1 end-to-end system requirements (``sys_req`` / ``SYS_REQ__``).
 .. sys_req:: Inhibit Heater on Low Sump Water Level
    :id: SYS_REQ__thermal__heater_safety_interlock
    :reqtype: Functional
+   :safety: property
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__thermal_control
+   :mitigates: HAZ__thermal_runaway_heater
+   :version: 1
+
+   The control system shall inhibit the heater if the tank level switch reports a low water
+   level for an extended configured period.
+
+.. sys_req:: Abort Startup on Overlapping Heating and Ventilation Windows
+   :id: SYS_REQ__thermal__distinct_temperature_windows
+   :reqtype: Functional
    :safety: livestock
    :security: NO
    :status: valid
    :satisfied_by: FEAT__thermal_control
-   :mitigates: HAZ__thermal_overheating
+   :mitigates: HAZ__excessive_evaporation
    :version: 1
 
-   The control system shall inhibit the heater if the tank level switch reports a low water
-   level for an extended configured period, and shall abort startup if heating and
-   ventilation target temperature windows overlap.
+   Upon startup, the control system shall check whether the target temperature windows for
+   heating and ventilation overlap, and shall abort startup if an overlap is detected.
 
 .. sys_req:: Guard System Liveness with Hardware Watchdogs
    :id: SYS_REQ__watchmen__hardware_watchdog
