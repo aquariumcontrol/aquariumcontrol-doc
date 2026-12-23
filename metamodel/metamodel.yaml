@@ -1,0 +1,480 @@
+# *******************************************************************************
+# Copyright (c) 2026 AquariumControl Project
+#
+# AquariumControl Sphinx-Needs Metamodel
+# Inspired by Eclipse S-CORE (docs-as-code/score_metamodel/metamodel.yaml),
+# tailored for a multi-repository, non-Bazel, home-automation embedded system.
+# *******************************************************************************
+# yaml-language-server: $schema=./metamodel-schema.json
+
+needs_types_base_options:
+  optional_options:
+    # Link to implementing source file/symbol (e.g. GitHub URL or repo-relative path)
+    source_code_link: ^(https://github\.com/.*|[a-zA-Z0-9_./-]+(:\d+)?)$
+    # Link to verifying test source or report
+    testlink: ^(https://github\.com/.*|[a-zA-Z0-9_./-]+(:\d+)?)$
+    # Owning repository name (replaces S-CORE's bazel_module/bazel_target/bazel_type)
+    repo: ^aquariumcontrol-(core|database|api|website|ios|android|relayactuator|debian|doc)$
+  mandatory_options:
+    # Monotonic integer revision for change tracking (equivalent to OpenFastTrace ~N)
+    version: ^[0-9]+$
+
+# Prohibited Word Option Checks
+# Follow S-CORE's schema:
+# check_name:
+#   types [optional]: list of metamodel tags to restrict scope
+#   <option_to_check>: list of forbidden words
+prohibited_words_checks:
+  title_check:
+    title:
+      - shall
+      - must
+      - will
+  content_check:
+    types:
+      - requirement
+    content:
+      - just
+      - about
+      - really
+      - some
+      - thing
+      - maybe
+      - etc
+
+needs_types:
+  # ============================================================================
+  # Layer 1: Operational Risk / Hazard Analysis (Lightweight, non-ISO 26262)
+  # ============================================================================
+  hazard:
+    title: Operational Hazard
+    description: |
+      Identifies a physical or operational risk to aquarium livestock,
+      household property, or system integrity (e.g. tank overflow, heater
+      thermal runaway, mineral overdose, relay hang, unauthorized API access).
+      Replaces S-CORE's formal automotive FMEA/DFA/STRIDE need hierarchy.
+    color: "#F8CECC"
+    prefix: HAZ__
+    mandatory_options:
+      id: ^HAZ__[a-z0-9_]+$
+      status: ^(draft|valid|invalid)$
+      # Severity domain tailored to aquarium control instead of ISO 26262 QM/ASIL_B
+      severity: ^(livestock|property|security)$
+      effect: ^.+$
+      content: ^[\s\S]+$
+    optional_options:
+      root_cause: ^[\s\S]+$
+      mitigation_issue: ^https://github\.com/aquariumcontrol/[^/]+/issues/\d+$
+    mandatory_links:
+      affects: feat, comp
+    optional_links:
+      mitigated_by: sys_req, sw_req
+    tags:
+      - risk_analysis
+    parts: 2
+
+  # ============================================================================
+  # Layer 2: System Level (Owned centrally in aquariumcontrol-doc)
+  # ============================================================================
+  sys_req:
+    title: System Requirement
+    description: |
+      End-to-end user, functional, operational, or safety requirement for the
+      AquariumControl system as a whole. Merges S-CORE's stkh_req and feat_req
+      into a single system-level requirement tier.
+    color: "#DAE8FC"
+    prefix: SYS_REQ__
+    mandatory_options:
+      id: ^SYS_REQ__[a-z0-9_]+__[a-z0-9_]+$
+      reqtype: ^(Functional|Interface|Operational|Non-Functional)$
+      safety: ^(none|livestock|property)$
+      security: ^(YES|NO)$
+      status: ^(draft|valid|invalid)$
+      content: ^[\s\S]+$
+    optional_options:
+      rationale: ^.+$
+      valid_from: ^v(0|[1-9]\d*)\.(0|[1-9]\d*)(\.(0|[1-9]\d*))?$
+      valid_until: ^v(0|[1-9]\d*)\.(0|[1-9]\d*)(\.(0|[1-9]\d*))?$
+    mandatory_links:
+      satisfied_by: feat
+    optional_links:
+      mitigates: hazard
+    tags:
+      - requirement
+      - system_level
+    parts: 3
+
+  feat:
+    title: System Feature
+    description: |
+      Cross-repository user-facing or operational capability (e.g. fresh water
+      refill, thermal control, Balling dosing, remote monitoring & control).
+    color: "#FFF2CC"
+    style: card
+    prefix: FEAT__
+    mandatory_options:
+      id: ^FEAT__[a-z0-9_]+$
+      status: ^(draft|valid|invalid)$
+      safety: ^(none|livestock|property)$
+      security: ^(YES|NO)$
+    optional_links:
+      provides: arc_int
+      uses: arc_int
+    tags:
+      - architecture_element
+      - system_level
+    parts: 2
+
+  sys_arc:
+    title: System Architecture View
+    description: |
+      System-level static structure or dynamic interaction view (deployment,
+      hardware/software boundaries, end-to-end sequences). Merges S-CORE's
+      feat_arc_sta and feat_arc_dyn via the view_type option.
+    color: "#FFF2CC"
+    style: card
+    prefix: SYS_ARC__
+    mandatory_options:
+      id: ^SYS_ARC__[a-z0-9_]+__[a-z0-9_]+$
+      view_type: ^(static|dynamic|deployment)$
+      status: ^(draft|valid|invalid)$
+    mandatory_links:
+      belongs_to: feat
+    optional_links:
+      includes: comp, arc_int
+      fulfils: sys_req
+    tags:
+      - architecture_view
+      - system_level
+    parts: 3
+
+  # ============================================================================
+  # Layer 3: Component / Repository Level (Distributed in each repo's docs/)
+  # ============================================================================
+  sw_req:
+    title: Software Requirement
+    description: |
+      Testable technical requirement owned by a specific repository/component
+      (Rust core, MariaDB schema, PHP REST API, Webpage, Android/KMP, iOS,
+      Arduino Controllino, Debian packaging). Replaces OpenFastTrace swreq~*.
+    color: "#D5E8D4"
+    prefix: SW_REQ__
+    mandatory_options:
+      id: ^SW_REQ__[a-z0-9_]+__[a-z0-9_]+$
+      reqtype: ^(Functional|Interface|Operational|Non-Functional)$
+      safety: ^(none|livestock|property)$
+      security: ^(YES|NO)$
+      status: ^(draft|valid|invalid)$
+      content: ^[\s\S]+$
+    optional_options:
+      rationale: ^.+$
+      verification_method: ^(unit_test|integration_test|system_test|inspection|demonstration)$
+      valid_from: ^v(0|[1-9]\d*)\.(0|[1-9]\d*)(\.(0|[1-9]\d*))?$
+      valid_until: ^v(0|[1-9]\d*)\.(0|[1-9]\d*)(\.(0|[1-9]\d*))?$
+    mandatory_links:
+      satisfied_by: comp
+    optional_links:
+      derived_from: sys_req
+      mitigates: hazard
+    tags:
+      - requirement
+      - component_level
+    parts: 3
+
+  comp:
+    title: Component
+    description: |
+      Software or firmware component living in a repository (e.g. a Rust
+      subsystem such as refill/heating/relay_manager, the REST API service,
+      the Shared KMP module, or the Controllino firmware).
+    color: "#D5E8D4"
+    style: card
+    prefix: COMP__
+    mandatory_options:
+      id: ^COMP__[a-z0-9_]+(__[a-z0-9_]+)?$
+      repo: ^aquariumcontrol-(core|database|api|website|ios|android|relayactuator|debian|doc)$
+      language: ^(rust|kotlin|swift|php|javascript|sql|cpp_arduino|bash)$
+      status: ^(draft|valid|invalid)$
+      safety: ^(none|livestock|property)$
+      security: ^(YES|NO)$
+    mandatory_links:
+      belongs_to: feat
+    optional_links:
+      implements: arc_int
+      uses: arc_int
+      consists_of: comp
+    tags:
+      - architecture_element
+      - component_level
+    parts: 2
+
+  comp_arc:
+    title: Component Architecture View
+    description: |
+      Component-level static architecture or dynamic behavior view (e.g.
+      Tokio task/channel wiring, state machine, KMP layer structure). Merges
+      S-CORE's comp_arc_sta and comp_arc_dyn via the view_type option.
+    color: "#D5E8D4"
+    style: card
+    prefix: COMP_ARC__
+    mandatory_options:
+      id: ^COMP_ARC__[a-z0-9_]+__[a-z0-9_]+$
+      view_type: ^(static|dynamic|state_machine)$
+      status: ^(draft|valid|invalid)$
+    mandatory_links:
+      belongs_to: comp
+    optional_links:
+      uses: arc_int
+      fulfils: sw_req
+    tags:
+      - architecture_view
+      - component_level
+    parts: 3
+
+  arc_int:
+    title: Architecture Interface
+    description: |
+      Explicit contract between components or repositories (e.g. PHP REST API
+      endpoints, MariaDB schema tables, Controllino serial protocol, POSIX
+      message queues, RAM-disk files, TCP simulator protocol, KMP bridge).
+      Unifies S-CORE's logic_arc_int and real_arc_int.
+    color: "#D5E8D4"
+    style: card
+    prefix: INT__
+    mandatory_options:
+      id: ^INT__[a-z0-9_]+(__[a-z0-9_]+)?$
+      protocol: ^(http_json|sql|posix_mq|ramdisk|serial|tcp|i2c|gpio|spi|ffi_kmp|rust_channel)$
+      status: ^(draft|valid|invalid)$
+      security: ^(YES|NO)$
+    optional_links:
+      belongs_to: comp, feat
+      fulfils: sys_req, sw_req
+    tags:
+      - architecture_element
+      - interface
+    parts: 2
+
+  # ============================================================================
+  # Layer 4: Architecture Decisions & Verification (Test & Release Tracing)
+  # ============================================================================
+  dec_rec:
+    title: Architecture Decision Record
+    description: |
+      Records significant technical or architectural decisions along with
+      context and consequences (e.g. Tokio async runtime choice, KMP shared
+      module, no-Bazel Sphinx setup, MariaDB event cleanup).
+    color: "#E1D5E7"
+    prefix: ADR__
+    mandatory_options:
+      id: ^ADR__[0-9]{3}_[a-z0-9_]+$
+      status: ^(proposed|accepted|deprecated|rejected|superseded)$
+      context: ^.+$
+      decision: ^.+$
+    optional_options:
+      consequences: ^[\s\S]*$
+      tracking: ^https://github\.com/aquariumcontrol/[^/]+/issues/\d+$
+    optional_links:
+      affects: feat, comp, arc_int, sys_req, sw_req
+    tags:
+      - decision
+    parts: 2
+
+  test_case:
+    title: Test Case
+    description: |
+      Automated or manual test case verifying requirements. Can be authored
+      directly in RST or generated automatically from test suites (Cargo
+      nextest/JUnit XML, Gradle JUnit XML, XCTest, Newman/Postman) and source
+      annotations. Replaces OpenFastTrace utest/itest tags.
+    color: "#FFE6CC"
+    prefix: TC__
+    mandatory_options:
+      id: ^TC__[a-z0-9_]+__[a-z0-9_]+$
+      test_level: ^(unit|integration|system|manual)$
+    optional_options:
+      name: ^.*$
+      file: ^.*$
+      line: ^[0-9]*$
+      result: ^(passed|failed|skipped|not_run)$
+      result_text: ^.*$
+      framework: ^(cargo_test|pytest|junit_gradle|xctest|postman|manual)$
+    optional_links:
+      fully_verifies: sys_req, sw_req
+      partially_verifies: sys_req, sw_req
+    tags:
+      - verification
+    parts: 3
+
+  ver_report:
+    title: Release Verification Report
+    description: |
+      Per-repository verification summary generated during release preparation
+      (e.g. by aquariumcontrol-core/scripts/prepare_release.sh), recording test
+      pass rates and code coverage metrics (tarpaulin, llvm-cov).
+    color: "#FFE6CC"
+    prefix: VREP__
+    mandatory_options:
+      id: ^VREP__[a-z0-9_]+__v[0-9]+_[0-9]+_[0-9]+$
+      status: ^(draft|valid|invalid)$
+      release_version: ^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$
+    optional_options:
+      tests_passed_percent: ^(100|[1-9]?[0-9])(\.[0-9]+)?$
+      line_coverage_tarpaulin_percent: ^(100|[1-9]?[0-9])(\.[0-9]+)?$
+      line_coverage_llvm_percent: ^(100|[1-9]?[0-9])(\.[0-9]+)?$
+      report_artifact: ^.*$
+    mandatory_links:
+      belongs_to: comp
+    optional_links:
+      evidence: test_case
+    tags:
+      - verification_report
+    parts: 3
+
+  # ============================================================================
+  # Layer 5: Optional Documentation Anchor (User / Ops / Dev Guides)
+  # ============================================================================
+  doc_guide:
+    title: User or Developer Guide
+    description: |
+      Optional traceability anchor for major user, hardware, operations, or
+      developer guides (e.g. hardware wiring, systemd setup, release guide).
+      Regular narrative Sphinx pages do NOT need to be wrapped as needs unless
+      explicit linkage to a feature or component is desired.
+    color: "#F5F5F5"
+    prefix: DOC__
+    mandatory_options:
+      id: ^DOC__[a-z0-9_]+$
+      audience: ^(user|operator|developer)$
+      status: ^(draft|valid|invalid)$
+    optional_links:
+      belongs_to: feat, comp
+    tags:
+      - documentation
+    parts: 2
+
+# ==============================================================================
+# Extra Link Types (Same structure as Eclipse S-CORE)
+# ==============================================================================
+needs_extra_links:
+  # Requirements derivation & allocation
+  derived_from:
+    incoming: derives
+    outgoing: derived from
+
+  satisfied_by:
+    incoming: satisfies
+    outgoing: satisfied by
+
+  fulfils:
+    incoming: fulfilled by
+    outgoing: fulfils
+
+  # Architecture structure & interfaces
+  belongs_to:
+    incoming: has
+    outgoing: belongs to
+
+  consists_of:
+    incoming: part of
+    outgoing: consists of
+
+  includes:
+    incoming: included by
+    outgoing: includes
+
+  implements:
+    incoming: implemented by
+    outgoing: implements
+
+  provides:
+    incoming: provided by
+    outgoing: provides
+
+  uses:
+    incoming: used by
+    outgoing: uses
+
+  # Risk & decision links
+  affects:
+    incoming: affected by
+    outgoing: affects
+
+  mitigates:
+    incoming: mitigated by
+    outgoing: mitigates
+
+  mitigated_by:
+    incoming: mitigates
+    outgoing: mitigated by
+
+  # Verification & release evidence
+  fully_verifies:
+    incoming: fully verified by
+    outgoing: fully verifies
+
+  partially_verifies:
+    incoming: partially verified by
+    outgoing: partially verifies
+
+  evidence:
+    incoming: evidence for
+    outgoing: evidence
+
+# ==============================================================================
+# Graph Checks (Same syntax as Eclipse S-CORE, focused on pragmatic quality)
+# ==============================================================================
+graph_checks:
+  aqua_check__safety_req_propagation:
+    needs:
+      include: sw_req
+      condition: safety == none
+    check_all:
+      derived_from: safety == none
+    explanation: >-
+      A software requirement with safety=none cannot be derived from a
+      livestock-safety or property-safety system requirement.
+    error_actually: true
+
+  aqua_check__hazard_mitigated:
+    needs:
+      include: hazard
+      condition: status == valid
+    check_one:
+      mitigated_by: safety != none
+    explanation: >-
+      Every valid operational hazard must be mitigated by at least one
+      safety-relevant system or software requirement.
+
+  aqua_check__sys_req_allocated:
+    needs:
+      include: sys_req
+      condition: status == valid
+    check_one:
+      satisfied_by: status == valid
+    explanation: >-
+      Every valid system requirement must be allocated to at least one valid
+      system feature.
+
+  aqua_check__sw_req_allocated:
+    needs:
+      include: sw_req
+      condition: status == valid
+    check_one:
+      satisfied_by: status == valid
+    explanation: >-
+      Every valid software requirement must be allocated to at least one valid
+      component.
+
+  aqua_check__safety_req_verified:
+    needs:
+      include: sw_req
+      condition:
+        and:
+          - status == valid
+          - safety != none
+    check_one:
+      fully_verifies_back: id != ""
+    explanation: >-
+      Every valid safety-relevant software requirement (livestock or property)
+      must be fully verified by at least one test case.
+    info_only: true

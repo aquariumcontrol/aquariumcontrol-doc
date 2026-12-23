@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aquariumcontrol.github.io/schemas/metamodel-schema.json",
+  "title": "AquariumControl Metamodel Schema",
+  "type": "object",
+  "properties": {
+    "needs_types_base_options": {
+      "type": "object",
+      "properties": {
+        "mandatory_options": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "optional_options": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        }
+      }
+    },
+    "prohibited_words_checks": {
+      "type": "object",
+      "additionalProperties": { "type": "object" }
+    },
+    "needs_types": {
+      "type": "object",
+      "description": "All Sphinx-Needs directive types for AquariumControl.",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "prefix": { "type": "string" },
+          "color": { "type": "string" },
+          "style": { "type": "string" },
+          "parts": { "type": "integer", "minimum": 1 },
+          "tags": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "mandatory_options": {
+            "type": "object",
+            "additionalProperties": { "type": "string" }
+          },
+          "optional_options": {
+            "type": "object",
+            "additionalProperties": { "type": "string" }
+          },
+          "mandatory_links": {
+            "type": "object",
+            "additionalProperties": { "type": "string" }
+          },
+          "optional_links": {
+            "type": "object",
+            "additionalProperties": { "type": "string" }
+          }
+        },
+        "required": ["title", "prefix", "mandatory_options"]
+      }
+    },
+    "needs_extra_links": {
+      "type": "object",
+      "description": "Link types configured in sphinx-needs needs_extra_links.",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "incoming": { "type": "string" },
+          "outgoing": { "type": "string" }
+        },
+        "required": ["incoming", "outgoing"]
+      }
+    },
+    "graph_checks": {
+      "type": "object",
+      "description": "Cross-need graph validation rules.",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "needs": { "type": "object" },
+          "check_all": { "type": "object" },
+          "check_one": { "type": "object" },
+          "explanation": { "type": "string" },
+          "info_only": { "type": "boolean" },
+          "error_actually": { "type": "boolean" }
+        },
+        "required": ["needs", "explanation"]
+      }
+    }
+  },
+  "required": ["needs_types", "needs_extra_links"]
+}

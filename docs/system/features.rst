@@ -1,0 +1,78 @@
+===============
+System Features
+===============
+
+Cross-repository system capabilities of AquariumControl (``feat`` / ``FEAT__``).
+Component repositories link their ``comp`` elements to these features via ``:belongs_to:``.
+
+.. feat:: Fresh Water Refill Control
+   :id: FEAT__water_refill
+   :status: valid
+   :safety: property
+   :security: NO
+   :version: 1
+
+   Monitors the sump tank level switch, automatically refills evaporated water with
+   hysteresis, enforces hourly/24h safety limits, and logs refill operations to MariaDB.
+
+.. feat:: Water Temperature Control (Heating & Ventilation)
+   :id: FEAT__thermal_control
+   :status: valid
+   :safety: livestock
+   :security: NO
+   :version: 1
+
+   Regulates aquarium water temperature using low-frequency PWM control of surface
+   ventilation fans and heater, with temperature gradient monitoring and low-water
+   heater interlocks.
+
+.. feat:: Automated Feeding
+   :id: FEAT__food_dosing
+   :status: valid
+   :safety: livestock
+   :security: NO
+   :version: 1
+
+   Executes scheduled and manually triggered multi-phase feed profiles while temporarily
+   pausing pumps and skimmer and logging feed operations.
+
+.. feat:: Balling Mineral Dosing
+   :id: FEAT__mineral_dosing
+   :status: valid
+   :safety: livestock
+   :security: NO
+   :version: 1
+
+   Performs scheduled and manual peristaltic mineral dosing based on calibrated flow rates
+   and historical dosing logs.
+
+.. feat:: Sensor Data Acquisition and Recording
+   :id: FEAT__sensor_recording
+   :status: valid
+   :safety: none
+   :security: NO
+   :version: 1
+
+   Acquires water temperature, pH, conductivity, ambient temperature, humidity, and tank
+   level signals, applies IIR filtering, writes live values to RAM-disk, and archives
+   records in MariaDB.
+
+.. feat:: Relay Actuation and Hardware Watchdog
+   :id: FEAT__relay_actuation
+   :status: valid
+   :safety: livestock
+   :security: NO
+   :version: 1
+
+   Actuates aquarium devices safely via Controllino serial protocol or Raspberry Pi GPIO,
+   guarded by both the Raspberry Pi hardware watchdog and the Controllino dead-man's switch.
+
+.. feat:: Remote Monitoring and Control (Web & Mobile)
+   :id: FEAT__remote_ui
+   :status: valid
+   :safety: none
+   :security: YES
+   :version: 1
+
+   Provides authenticated monitoring and configuration through the PHP REST API, dynamic
+   webpage, Android app (KMP), and iOS app.

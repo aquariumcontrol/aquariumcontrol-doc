@@ -1,0 +1,272 @@
+digraph AquariumControlMetamodel {
+    graph [
+        label="AquariumControl Sphinx-Needs Metamodel\n(Inspired by Eclipse S-CORE, tailored for polyglot multi-repo without Bazel)",
+        labelloc=t,
+        fontsize=16,
+        fontname="Helvetica-Bold",
+        rankdir=TB,
+        splines=true,
+        nodesep=0.55,
+        ranksep=0.75,
+        pad=0.35,
+        bgcolor="white"
+    ];
+
+    node [
+        shape=box,
+        style="rounded,filled",
+        fontname="Helvetica",
+        fontsize=10,
+        margin="0.16,0.10",
+        color="#444444",
+        penwidth=1.2
+    ];
+
+    edge [
+        fontname="Helvetica",
+        fontsize=9,
+        color="#333333",
+        arrowsize=0.75
+    ];
+
+    // =========================================================================
+    // Layer 1 & 2: Central System Hub (aquariumcontrol-doc)
+    // =========================================================================
+    subgraph cluster_system {
+        label="Layer 1 & 2: Central System Hub  —  aquariumcontrol-doc";
+        labeljust=l;
+        fontname="Helvetica-Bold";
+        fontsize=12;
+        style="rounded,filled";
+        fillcolor="#F8FAFF";
+        color="#6C8EBF";
+        penwidth=1.5;
+
+        hazard [
+            fillcolor="#F8CECC",
+            color="#B85450",
+            label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1">
+                <TR><TD><B>hazard</B>  <FONT POINT-SIZE="8">(HAZ__)</FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8" COLOR="#555555">Operational Hazard</FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8">severity: livestock | property | security</FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8">effect, status, version</FONT></TD></TR>
+            </TABLE>>
+        ];
+
+        sys_req [
+            fillcolor="#DAE8FC",
+            color="#6C8EBF",
+            label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1">
+                <TR><TD><B>sys_req</B>  <FONT POINT-SIZE="8">(SYS_REQ__)</FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8" COLOR="#555555">System Requirement (Level 1)</FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8">reqtype, safety, security, status, version</FONT></TD></TR>
+            </TABLE>>
+        ];
+
+        feat [
+            fillcolor="#FFF2CC",
+            color="#D6B656",
+            label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1">
+                <TR><TD><B>feat</B>  <FONT POINT-SIZE="8">(FEAT__)</FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8" COLOR="#555555">System Feature</FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8">safety, security, status, version</FONT></TD></TR>
+            </TABLE>>
+        ];
+
+        sys_arc [
+            fillcolor="#FFF2CC",
+            color="#D6B656",
+            label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1">
+                <TR><TD><B>sys_arc</B>  <FONT POINT-SIZE="8">(SYS_ARC__)</FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8" COLOR="#555555">System Architecture View</FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8">view_type: static | dynamic | deployment</FONT></TD></TR>
+            </TABLE>>
+        ];
+
+        { rank=same; hazard; sys_req; }
+        { rank=same; feat; sys_arc; }
+    }
+
+    // =========================================================================
+    // Layer 3: Distributed Component Repositories (Level 2)
+    // =========================================================================
+    subgraph cluster_component {
+        label="Layer 3: Distributed Component Repositories  —  core / api / database / website / android / ios / relayactuator / debian";
+        labeljust=l;
+        fontname="Helvetica-Bold";
+        fontsize=12;
+        style="rounded,filled";
+        fillcolor="#F7FBF7";
+        color="#82B366";
+        penwidth=1.5;
+
+        sw_req [
+            fillcolor="#D5E8D4",
+            color="#82B366",
+            label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1">
+                <TR><TD><B>sw_req</B>  <FONT POINT-SIZE="8">(SW_REQ__)</FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8" COLOR="#555555">Software Requirement (Level 2)</FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8">reqtype, safety, security, status, version</FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8">verification_method, source_code_link</FONT></TD></TR>
+            </TABLE>>
+        ];
+
+        comp [
+            fillcolor="#D5E8D4",
+            color="#82B366",
+            label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1">
+                <TR><TD><B>comp</B>  <FONT POINT-SIZE="8">(COMP__)</FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8" COLOR="#555555">Component</FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8">repo, language, safety, security, status</FONT></TD></TR>
+            </TABLE>>
+        ];
+
+        comp_arc [
+            fillcolor="#D5E8D4",
+            color="#82B366",
+            label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1">
+                <TR><TD><B>comp_arc</B>  <FONT POINT-SIZE="8">(COMP_ARC__)</FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8" COLOR="#555555">Component Architecture View</FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8">view_type: static | dynamic | state_machine</FONT></TD></TR>
+            </TABLE>>
+        ];
+
+        arc_int [
+            fillcolor="#D5E8D4",
+            color="#82B366",
+            label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1">
+                <TR><TD><B>arc_int</B>  <FONT POINT-SIZE="8">(INT__)</FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8" COLOR="#555555">Architecture Interface</FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8">protocol, security, status, version</FONT></TD></TR>
+            </TABLE>>
+        ];
+
+        { rank=same; sw_req; comp; }
+        { rank=same; comp_arc; arc_int; }
+    }
+
+    // =========================================================================
+    // Layer 4 & 5: Verification, Decisions & Guides
+    // =========================================================================
+    subgraph cluster_supporting {
+        label="Layer 4 & 5: Verification, Decisions & Guides  —  Repo-Local & System-Wide";
+        labeljust=l;
+        fontname="Helvetica-Bold";
+        fontsize=12;
+        style="rounded,filled";
+        fillcolor="#FFFBF5";
+        color="#D79B00";
+        penwidth=1.5;
+
+        test_case [
+            fillcolor="#FFE6CC",
+            color="#D79B00",
+            label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1">
+                <TR><TD><B>test_case</B>  <FONT POINT-SIZE="8">(TC__)</FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8" COLOR="#555555">Test Case (auto-ingested or RST)</FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8">test_level, framework, file, line, result</FONT></TD></TR>
+            </TABLE>>
+        ];
+
+        ver_report [
+            fillcolor="#FFE6CC",
+            color="#D79B00",
+            label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1">
+                <TR><TD><B>ver_report</B>  <FONT POINT-SIZE="8">(VREP__)</FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8" COLOR="#555555">Release Verification Report</FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8">release_version, tests_passed_%, cov_%</FONT></TD></TR>
+            </TABLE>>
+        ];
+
+        dec_rec [
+            fillcolor="#E1D5E7",
+            color="#9673A6",
+            label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1">
+                <TR><TD><B>dec_rec</B>  <FONT POINT-SIZE="8">(ADR__)</FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8" COLOR="#555555">Architecture Decision Record</FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8">status, context, decision, consequences</FONT></TD></TR>
+            </TABLE>>
+        ];
+
+        doc_guide [
+            fillcolor="#F5F5F5",
+            color="#666666",
+            label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1">
+                <TR><TD><B>doc_guide</B>  <FONT POINT-SIZE="8">(DOC__)</FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8" COLOR="#555555">User / Ops / Dev Guide (optional)</FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8">audience: user | operator | developer</FONT></TD></TR>
+            </TABLE>>
+        ];
+
+        { rank=same; test_case; ver_report; dec_rec; doc_guide; }
+    }
+
+    // =========================================================================
+    // Compact Legend (bottom)
+    // =========================================================================
+    legend [
+        shape=plaintext,
+        style="",
+        label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="4" CELLPADDING="4" COLOR="#AAAAAA" BGCOLOR="#FAFAFA">
+            <TR><TD COLSPAN="4" ALIGN="LEFT"><B>Legend</B></TD></TR>
+            <TR>
+                <TD ALIGN="LEFT"><B>Solid arrow (───▶)</B>: mandatory link</TD>
+                <TD ALIGN="LEFT">   </TD>
+                <TD ALIGN="LEFT"><B>Dashed arrow (- - -▶)</B>: optional link</TD>
+                <TD ALIGN="LEFT">   </TD>
+            </TR>
+            <TR>
+                <TD ALIGN="LEFT"><FONT COLOR="#2B5B84"><B>Blue</B></FONT>: cross-repo derivation (needs.json)</TD>
+                <TD ALIGN="LEFT">   </TD>
+                <TD ALIGN="LEFT"><FONT COLOR="#B85450"><B>Red</B></FONT>: hazard/mitigation   <FONT COLOR="#D79B00"><B>Orange</B></FONT>: verification   <FONT COLOR="#9673A6"><B>Purple</B></FONT>: ADR</TD>
+                <TD ALIGN="LEFT">   </TD>
+            </TR>
+        </TABLE>>
+    ];
+
+    // =========================================================================
+    // Layer 1 & 2 internal links
+    // =========================================================================
+    hazard -> sys_req    [label=" mitigated_by", style=dashed, color="#B85450"];
+    hazard -> feat       [label=" affects", penwidth=1.5, color="#B85450"];
+    sys_req -> feat      [label=" satisfied_by", penwidth=1.5];
+    feat -> sys_arc      [dir=back, label=" belongs_to", penwidth=1.5];
+    sys_req -> sys_arc   [dir=back, label=" fulfils", style=dashed, color="#666666"];
+
+    // =========================================================================
+    // Cross-Layer links: System (L1/L2) <-> Component (L3)
+    // Arrow heads preserve true Sphinx-Needs outgoing link direction via dir=back
+    // =========================================================================
+    sys_req -> sw_req    [dir=back, label=" derived_from\n (cross-repo)", style=dashed, color="#2B5B84", penwidth=1.5];
+    hazard -> sw_req     [label=" mitigated_by", style=dashed, color="#B85450", constraint=false];
+    hazard -> comp       [label=" affects", penwidth=1.3, color="#B85450", constraint=false];
+    feat -> comp         [dir=back, label=" belongs_to", penwidth=1.5];
+    sys_arc -> comp      [label=" includes", style=dashed, color="#666666"];
+    sys_arc -> arc_int   [label=" includes", style=dashed, color="#666666"];
+    feat -> arc_int      [label=" provides / uses", style=dashed, color="#666666", constraint=false];
+
+    // =========================================================================
+    // Layer 3 internal links
+    // =========================================================================
+    sw_req -> comp       [label=" satisfied_by", penwidth=1.5];
+    comp -> comp_arc     [dir=back, label=" belongs_to", penwidth=1.5];
+    sw_req -> comp_arc   [dir=back, label=" fulfils", style=dashed, color="#666666"];
+    comp -> arc_int      [label=" implements / uses", style=dashed, color="#666666"];
+    comp:w -> comp:sw    [label=" consists_of ", style=dashed, color="#666666"];
+    comp_arc -> arc_int  [label=" uses", style=dashed, color="#666666", constraint=false];
+    sw_req -> arc_int    [dir=back, label=" fulfils", style=dashed, color="#666666", constraint=false];
+
+    // =========================================================================
+    // Layer 3 <-> Layer 4 & 5 links
+    // =========================================================================
+    sw_req -> test_case  [dir=back, label=" fully_verifies /\n partially_verifies", style=dashed, color="#D79B00", penwidth=1.5];
+    sys_req -> test_case [dir=back, label=" verifies", style=dashed, color="#D79B00", constraint=false];
+    comp -> ver_report   [dir=back, label=" belongs_to", penwidth=1.5];
+    ver_report -> test_case [label=" evidence", style=dashed, color="#D79B00", constraint=false];
+
+    comp -> dec_rec      [dir=back, label=" affects (feat/comp/int/req)", style=dashed, color="#9673A6"];
+    comp -> doc_guide    [dir=back, label=" belongs_to (feat/comp)", style=dashed, color="#666666"];
+
+    // Place legend neatly at the bottom
+    test_case -> legend  [style=invis];
+}
