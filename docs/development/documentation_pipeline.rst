@@ -31,8 +31,7 @@ How the Pipeline Works
      ``docs/`` directory — for example ``aquariumcontrol-core/docs/components.rst`` and
      ``aquariumcontrol-core/docs/requirements/*.rst``.
    * Each ``sw_req`` declares its expected trace coverage via Sphinx-Needs tags
-     (``needs_impl``, ``needs_utest``, ``needs_itest``) and optionally records its
-     ``:legacy_id: swreq~...~N`` for backwards-compatible Rust tag resolution.
+     (``needs_impl``, ``needs_utest``, ``needs_itest``).
 
 2. **Sync & Rust trace extraction (``scripts/sync_components.py``):**
 
@@ -41,12 +40,8 @@ How the Pipeline Works
      automatically in ``aquariumcontrol-workspace``, or via ``AQUARIUMCONTROL_CORE_DIR`` /
      ``--core-dir`` in CI).
    * Scans ``aquariumcontrol-core/src/**/*.rs`` and ``tests/**/*.rs`` for trace comments:
-
-     * Native Sphinx-Needs syntax: ``/// [impl->SW_REQ__watchmen__pet_watchdog]``,
-       ``/// [utest->SW_REQ__...]``, ``/// [itest->SW_REQ__...]``
-     * Legacy OpenFastTrace syntax: ``/// [impl->swreq~watchmen_pet_watchdog~1]``,
-       ``/// [utest->swreq~...]``, ``/// [itest->swreq~...]`` (resolved automatically via
-       each ``sw_req``'s ``:legacy_id:``)
+     ``/// [impl->SW_REQ__<domain>__<name>]``, ``/// [utest->SW_REQ__<domain>__<name>]``,
+     and ``/// [itest->SW_REQ__<domain>__<name>]``.
 
    * Resolves each tag to its Rust function/macro symbol, file path, line number, and
      clickable GitHub URL, grouping multiple tags on the same function into a single
@@ -145,10 +140,6 @@ comments directly above (or inside) the item:
    /// [itest->SW_REQ__watchmen__pet_watchdog]
    #[tokio::test]
    async fn test_watchdog_execute_petting() { ... }
-
-Legacy OpenFastTrace tags (``[impl->swreq~watchmen_pet_watchdog~1]``, ``[utest->...]``,
-``[itest->...]``) remain fully supported as long as the corresponding ``sw_req`` declares
-``:legacy_id:``.
 
 GitHub Actions CI
 =================

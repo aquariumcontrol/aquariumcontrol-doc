@@ -52,7 +52,7 @@ The requirement are structured in two levels:
 * system requirements
 * software requirements
 
-The requirements coverage report is generated with the following command: ``oft trace doc src tests -o Html > doc/req/coverage.html``
+The requirements traceability dashboard and validation report are generated via Sphinx-Needs from ``aquariumcontrol-doc`` (``make strict``) — see :doc:`documentation_pipeline` and :doc:`/system/traceability`.
 
 The linkage of the software requirements to the implementation and related test cases has been reverse engineered using the following two prompts for each function group:
 

@@ -134,7 +134,7 @@ Defined under ``needs_types_base_options`` in ``metamodel/metamodel.yaml``:
    * - ``version``
      - Mandatory
      - ``^[0-9]+$``
-     - Monotonic integer revision (replaces OpenFastTrace ``~N`` suffix).
+     - Monotonic integer revision for requirement and artifact change tracking.
    * - ``repo``
      - Optional
      - ``^aquariumcontrol-(core|database|api|website|ios|android|relayactuator|debian|doc)$``
@@ -147,10 +147,6 @@ Defined under ``needs_types_base_options`` in ``metamodel/metamodel.yaml``:
      - Optional
      - GitHub URL or repo-relative ``path:line``
      - Traceability link to verifying test file or report.
-   * - ``legacy_id``
-     - Optional
-     - ``^(sysreq|swreq)~[a-z0-9_]+~[0-9]+$``
-     - Legacy OpenFastTrace identifier used during migration and automatic Rust tag resolution.
 
 Need Types Reference
 ====================
@@ -208,7 +204,7 @@ Layer 3: Component / Repository Level
 ``sw_req`` — Software Requirement (Prefix: ``SW_REQ__``)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Level-2 testable requirement owned by a specific repository (replaces OpenFastTrace ``swreq~*``).
+Level-2 testable requirement owned by a specific repository.
 
 * **Color:** ``#D5E8D4`` | **Tags:** ``requirement``, ``component_level``
 * **Mandatory options:** ``id`` (``^SW_REQ__[a-z0-9_]+__[a-z0-9_]+$``), ``reqtype``, ``safety`` (``none|livestock|property``), ``security`` (``YES|NO``), ``status``, ``content``, ``version``
@@ -259,8 +255,9 @@ Layer 4: Decisions and Verification
 ``code_impl`` — Code Implementation Trace (Prefix: ``IMPL__``)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Auto-extracted source-code implementation anchor replacing OpenFastTrace ``[impl->swreq~...]``
-tags. Never hand-authored in RST; generated automatically by ``scripts/sync_components.py``.
+Auto-extracted source-code implementation anchor generated from annotated source files
+(``[impl->SW_REQ__...]``). Never hand-authored in RST; emitted automatically by
+``scripts/sync_components.py``.
 
 * **Color:** ``#E8F5E9`` | **Tags:** ``implementation``
 * **Mandatory options:** ``id`` (``^IMPL__[a-z0-9_]+__[a-z0-9_]+$``), ``repo``, ``language``, ``file``, ``line``, ``version``
@@ -270,7 +267,8 @@ tags. Never hand-authored in RST; generated automatically by ``scripts/sync_comp
 ``test_case`` — Test Case (Prefix: ``TC__``)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Replaces OpenFastTrace ``utest`` / ``itest`` items and mirrors S-CORE's ``testcase`` type.
+Automated or manual test case verifying requirements (auto-extracted from
+``[utest->SW_REQ__...]`` / ``[itest->SW_REQ__...]`` annotations and optional JUnit XML).
 
 * **Color:** ``#FFE6CC`` | **Tags:** ``verification``
 * **Mandatory options:** ``id`` (``^TC__[a-z0-9_]+__[a-z0-9_]+$``), ``test_level`` (``unit|integration|system|manual``), ``version``

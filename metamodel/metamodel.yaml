@@ -15,10 +15,8 @@ needs_types_base_options:
     testlink: ^(https://github\.com/.*|[a-zA-Z0-9_./-]+(:\d+)?)$
     # Owning repository name (replaces S-CORE's bazel_module/bazel_target/bazel_type)
     repo: ^aquariumcontrol-(core|database|api|website|ios|android|relayactuator|debian|doc)$
-    # Legacy OpenFastTrace requirement ID (for traceability migration & Rust tag resolution)
-    legacy_id: ^(sysreq|swreq)~[a-z0-9_]+~[0-9]+$
   mandatory_options:
-    # Monotonic integer revision for change tracking (equivalent to OpenFastTrace ~N)
+    # Monotonic integer revision for change tracking
     version: ^[0-9]+$
 
 # Prohibited Word Option Checks
@@ -158,7 +156,7 @@ needs_types:
     description: |
       Testable technical requirement owned by a specific repository/component
       (Rust core, MariaDB schema, PHP REST API, Webpage, Android/KMP, iOS,
-      Arduino Controllino, Debian packaging). Replaces OpenFastTrace swreq~*.
+      Arduino Controllino, Debian packaging).
     color: "#D5E8D4"
     prefix: SW_REQ__
     mandatory_options:
@@ -285,9 +283,9 @@ needs_types:
     title: Code Implementation Trace
     description: |
       Auto-extracted source-code implementation trace anchor generated from
-      annotated source files (e.g. Rust `/// [impl->SW_REQ__...]` or legacy
-      `/// [impl->swreq~...~N]` comments). Never hand-authored in RST; emitted
-      automatically by `scripts/sync_components.py` during documentation builds.
+      annotated source files (e.g. Rust `/// [impl->SW_REQ__...]` comments).
+      Never hand-authored in RST; emitted automatically by
+      `scripts/sync_components.py` during documentation builds.
     color: "#E8F5E9"
     prefix: IMPL__
     mandatory_options:
@@ -310,7 +308,7 @@ needs_types:
       Automated or manual test case verifying requirements. Can be authored
       directly in RST or generated automatically from test suites (Cargo
       nextest/JUnit XML, Gradle JUnit XML, XCTest, Newman/Postman) and source
-      annotations. Replaces OpenFastTrace utest/itest tags.
+      annotations (`[utest->SW_REQ__...]` / `[itest->SW_REQ__...]`).
     color: "#FFE6CC"
     prefix: TC__
     mandatory_options:

@@ -8,11 +8,8 @@ Option B architecture ("Central Sphinx Build over Distributed Component Docs"):
   * This script copies each component repository's ``docs/`` into the gitignored
     staging directory ``aquariumcontrol-doc/docs/_components/<component>/``.
   * It scans Rust sources (``src/**/*.rs``) and tests (``tests/**/*.rs``) for
-    both native Sphinx-Needs tags (``[impl->SW_REQ__...]``,
-    ``[utest->SW_REQ__...]``, ``[itest->SW_REQ__...]``) and legacy OpenFastTrace
-    tags (``[impl->swreq~...~N]``, ``[utest->swreq~...~N]``,
-    ``[itest->swreq~...~N]``), resolving legacy IDs via ``:legacy_id:`` fields
-    in ``docs/requirements/*.rst``.
+    Sphinx-Needs trace tags (``[impl->SW_REQ__...]``, ``[utest->SW_REQ__...]``,
+    ``[itest->SW_REQ__...]``) and rejects any unknown or legacy ``swreq~`` tags.
   * It emits ``generated_traces.rst`` containing ``code_impl`` (``IMPL__*``) and
     ``test_case`` (``TC__*``) needs, optionally enriched with pass/fail results
     from a JUnit XML file (e.g. from ``cargo nextest``).
@@ -33,10 +30,13 @@ from pathlib import Path
 DOC_REPO_ROOT = Path(__file__).resolve().parent.parent
 STAGING_ROOT = DOC_REPO_ROOT / "docs" / "_components"
 
-# Match both new Sphinx-Needs IDs and legacy OpenFastTrace IDs in Rust comments
+# Native Sphinx-Needs trace tags in Rust comments
 TRACE_TAG_RE = re.compile(
-    r"\[(impl|utest|itest)->(SW_REQ__[a-z0-9_]+__[a-z0-9_]+|swreq~[a-z0-9_]+~\d+)\]"
+    r"\[(impl|utest|itest)->(SW_REQ__[a-z0-9_]+__[a-z0-9_]+)\]"
 )
+
+# Guard against accidental reintroduction of retired OpenFastTrace tags
+LEGACY_TAG_RE = re.compile(r"\b(?:swreq|sysreq)~[a-z0-9_]+")
 
 RUST_ITEM_RE = re.compile(
     r"^\s*(?:pub(?:\([^)]*\))?\s+)?"
@@ -52,7 +52,6 @@ class TraceEntry:
     line: int
     symbol: str
     targets: list[str] = field(default_factory=list)
-    legacy_targets: list[str] = field(default_factory=list)
 
 
 def sanitize_ident(text: str) -> str:
@@ -62,13 +61,11 @@ def sanitize_ident(text: str) -> str:
     return s or "item"
 
 
-def parse_sw_req_legacy_map(req_dir: Path) -> tuple[dict[str, str], set[str]]:
-    """Read ``:id:`` and ``:legacy_id:`` pairs from ``docs/requirements/*.rst``."""
-    legacy_to_sw: dict[str, str] = {}
+def parse_valid_sw_req_ids(req_dir: Path) -> set[str]:
+    """Read all ``sw_req`` ``:id:`` values from ``docs/requirements/*.rst``."""
     valid_sw_ids: set[str] = set()
-
     if not req_dir.exists():
-        return legacy_to_sw, valid_sw_ids
+        return valid_sw_ids
 
     for rst_file in sorted(req_dir.glob("*.rst")):
         text = rst_file.read_text(encoding="utf-8")
@@ -77,15 +74,10 @@ def parse_sw_req_legacy_map(req_dir: Path) -> tuple[dict[str, str], set[str]]:
             if not blk.startswith(".. sw_req::"):
                 continue
             m_id = re.search(r"^\s*:id:\s*(\S+)", blk, re.M)
-            if not m_id:
-                continue
-            sw_id = m_id.group(1)
-            valid_sw_ids.add(sw_id)
-            m_leg = re.search(r"^\s*:legacy_id:\s*(\S+)", blk, re.M)
-            if m_leg:
-                legacy_to_sw[m_leg.group(1)] = sw_id
+            if m_id:
+                valid_sw_ids.add(m_id.group(1))
 
-    return legacy_to_sw, valid_sw_ids
+    return valid_sw_ids
 
 
 def resolve_rust_symbol(lines: list[str], tag_idx: int) -> tuple[str, int]:
@@ -152,12 +144,11 @@ def load_junit_results(junit_path: Path | None) -> dict[str, tuple[str, str]]:
 
 def scan_rust_traces(
     core_dir: Path,
-    legacy_to_sw: dict[str, str],
     valid_sw_ids: set[str],
 ) -> tuple[list[TraceEntry], list[str]]:
     """Scan ``src/`` and ``tests/`` in ``aquariumcontrol-core`` for trace tags."""
     grouped: OrderedDict[tuple[str, str, int, str], TraceEntry] = OrderedDict()
-    unresolved: list[str] = []
+    errors: list[str] = []
 
     for sub in ("src", "tests"):
         sub_path = core_dir / sub
@@ -167,20 +158,13 @@ def scan_rust_traces(
             rel_file = rs_file.relative_to(core_dir).as_posix()
             lines = rs_file.read_text(encoding="utf-8", errors="ignore").splitlines()
             for idx, line in enumerate(lines):
+                if LEGACY_TAG_RE.search(line):
+                    errors.append(f"{rel_file}:{idx + 1}: retired OpenFastTrace tag found ({line.strip()})")
                 for m in TRACE_TAG_RE.finditer(line):
-                    kind, raw_target = m.groups()
-                    if raw_target.startswith("SW_REQ__"):
-                        if raw_target not in valid_sw_ids:
-                            unresolved.append(f"{rel_file}:{idx + 1}: unknown {raw_target}")
-                            continue
-                        sw_id = raw_target
-                        leg = None
-                    else:
-                        sw_id = legacy_to_sw.get(raw_target)
-                        if not sw_id:
-                            unresolved.append(f"{rel_file}:{idx + 1}: unmapped legacy {raw_target}")
-                            continue
-                        leg = raw_target
+                    kind, sw_id = m.groups()
+                    if sw_id not in valid_sw_ids:
+                        errors.append(f"{rel_file}:{idx + 1}: unknown {sw_id}")
+                        continue
 
                     symbol, decl_line = resolve_rust_symbol(lines, idx)
                     key = (kind, rel_file, decl_line, symbol)
@@ -194,10 +178,8 @@ def scan_rust_traces(
                     entry = grouped[key]
                     if sw_id not in entry.targets:
                         entry.targets.append(sw_id)
-                    if leg and leg not in entry.legacy_targets:
-                        entry.legacy_targets.append(leg)
 
-    return list(grouped.values()), unresolved
+    return list(grouped.values()), errors
 
 
 def render_generated_traces_rst(
@@ -216,12 +198,10 @@ def render_generated_traces_rst(
 
     def make_unique_id(prefix: str, rel_file: str, symbol: str, line: int) -> str:
         stem = sanitize_ident(Path(rel_file).with_suffix("").as_posix())
-        # Drop leading src_ or tests_ for readability
         for drop in ("src_", "tests_"):
             if stem.startswith(drop):
                 stem = stem[len(drop):]
         sym_clean = sanitize_ident(symbol)
-        # Avoid repeating identical stem/symbol fragments
         body = sym_clean if sym_clean.startswith(stem) else f"{stem}_{sym_clean}"
         cand = f"{prefix}{body}"
         if cand in used_ids:
@@ -398,8 +378,8 @@ def main() -> int:
 
     shutil.copytree(core_docs_src, core_stage)
 
-    legacy_to_sw, valid_sw_ids = parse_sw_req_legacy_map(core_stage / "requirements")
-    entries, unresolved = scan_rust_traces(core_dir, legacy_to_sw, valid_sw_ids)
+    valid_sw_ids = parse_valid_sw_req_ids(core_stage / "requirements")
+    entries, errors = scan_rust_traces(core_dir, valid_sw_ids)
     junit_results = load_junit_results(args.junit_xml)
 
     traces_rst, counts = render_generated_traces_rst(entries, junit_results, args.github_ref)
@@ -412,9 +392,9 @@ def main() -> int:
         f"{counts['utest']} unit test_case, "
         f"{counts['itest']} integration test_case"
     )
-    if unresolved:
-        print(f"[sync_components] ERROR: {len(unresolved)} unresolved Rust trace tags:", file=sys.stderr)
-        for item in unresolved[:20]:
+    if errors:
+        print(f"[sync_components] ERROR: {len(errors)} Rust trace error(s):", file=sys.stderr)
+        for item in errors[:20]:
             print(f"  - {item}", file=sys.stderr)
         return 1
 
