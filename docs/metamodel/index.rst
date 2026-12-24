@@ -25,7 +25,7 @@ Comparison: Eclipse S-CORE vs. AquariumControl
    * - **Domain & Team**
      - Multi-organization automotive middleware platform (hundreds of contributors, C++/Rust modules).
      - Single-owner / small-team full-stack saltwater aquarium automation (**8 repos**: Rust, SQL, PHP, JS, Kotlin/KMP, Swift, Arduino C, Bash/Debian).
-     - Reduce ~45 S-CORE types to **13 focused types**.
+     - Reduce ~45 S-CORE types to **14 focused types**.
    * - **Safety & Certification**
      - ISO 26262 (QM / ASIL-B), ISO/SAE 21434 cybersecurity, ASPICE 4.0, ISO/PAS 8926 tool qualification.
      - No regulatory certification; practical **livestock & household property safety** (preventing tank flood, heater runaway, dosing overdose, relay hang) + basic API auth.
@@ -77,7 +77,7 @@ Distribution Across Repositories (Without Bazel)
      - Syncs component ``docs/``, extracts code/test traces, runs single-pass Sphinx build, exports ``needs.json`` and traceability dashboards.
    * - ``aquariumcontrol-core``
      - Cargo (Rust)
-     - ``comp``, ``sw_req``, ``comp_arc``, ``arc_int`` (mqueue, RAM-disk, TCP sim), auto-extracted ``code_impl`` & ``test_case``, ``ver_report``
+     - ``sw_mod``, ``comp``, ``sw_req``, ``comp_arc``, ``arc_int`` (mqueue, RAM-disk, TCP sim), auto-extracted ``code_impl`` & ``test_case``, ``ver_report``
      - Pure Rust repo (no local Sphinx). Plain RST in ``docs/`` + Rust trace tags in ``src/`` and ``tests/``.
    * - ``aquariumcontrol-database``
      - SQL / Shell
@@ -162,7 +162,7 @@ Lightweight risk item replacing S-CORE's automotive FMEA, DFA, and STRIDE analys
 * **Color:** ``#F8CECC`` | **Tags:** ``risk_analysis``
 * **Mandatory options:** ``id`` (``^HAZ__[a-z0-9_]+$``), ``status`` (``draft|valid|invalid``), ``severity`` (``livestock|property|security``), ``effect``, ``content``, ``version``
 * **Optional options:** ``root_cause``, ``mitigation_issue`` (GitHub issue URL)
-* **Mandatory links:** ``affects`` → ``feat, comp``
+* **Mandatory links:** ``affects`` → ``feat, sw_mod, comp``
 * **Optional links:** ``mitigated_by`` → ``sys_req, sw_req``
 
 Layer 2: System Level (``aquariumcontrol-doc``)
@@ -196,7 +196,7 @@ System-level static, dynamic, or deployment architecture view (merges S-CORE's `
 * **Color:** ``#FFF2CC`` | **Tags:** ``architecture_view``, ``system_level``
 * **Mandatory options:** ``id`` (``^SYS_ARC__[a-z0-9_]+__[a-z0-9_]+$``), ``view_type`` (``static|dynamic|deployment``), ``status``, ``version``
 * **Mandatory links:** ``belongs_to`` → ``feat``
-* **Optional links:** ``includes`` → ``comp, arc_int``, ``fulfils`` → ``sys_req``
+* **Optional links:** ``includes`` → ``sw_mod, comp, arc_int``, ``fulfils`` → ``sys_req``
 
 Layer 3: Component / Repository Level
 -------------------------------------
@@ -211,6 +211,17 @@ Level-2 testable requirement owned by a specific repository.
 * **Optional options:** ``rationale``, ``verification_method`` (``unit_test|integration_test|system_test|inspection|demonstration``), ``valid_from``, ``valid_until``
 * **Mandatory links:** ``satisfied_by`` → ``comp``
 * **Optional links:** ``derived_from`` → ``sys_req``, ``mitigates`` → ``hazard``
+
+``sw_mod`` — Software Module (Prefix: ``MOD__``)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Top-level deployable repository or software module (e.g. ``MOD__core``, ``MOD__api``,
+``MOD__database``, ``MOD__relayactuator``) grouping its internal ``comp`` subsystems and
+serving as the anchor for deployment views, release verification reports, and repo-wide ADRs.
+
+* **Color:** ``#C8E6C9`` | **Tags:** ``architecture_element``, ``component_level``
+* **Mandatory options:** ``id`` (``^MOD__[a-z0-9_]+$``), ``repo``, ``language``, ``status``, ``safety``, ``security``, ``version``
+* **Optional links:** ``consists_of`` → ``comp``, ``implements`` → ``arc_int``, ``uses`` → ``arc_int``
 
 ``comp`` — Component (Prefix: ``COMP__``)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -229,7 +240,7 @@ Component-level static, dynamic, or state-machine view (merges S-CORE's ``comp_a
 
 * **Color:** ``#D5E8D4`` | **Tags:** ``architecture_view``, ``component_level``
 * **Mandatory options:** ``id`` (``^COMP_ARC__[a-z0-9_]+__[a-z0-9_]+$``), ``view_type`` (``static|dynamic|state_machine``), ``status``, ``version``
-* **Mandatory links:** ``belongs_to`` → ``comp``
+* **Mandatory links:** ``belongs_to`` → ``sw_mod, comp``
 * **Optional links:** ``uses`` → ``arc_int``, ``fulfils`` → ``sw_req``
 
 ``arc_int`` — Architecture Interface (Prefix: ``INT__``)
@@ -250,7 +261,7 @@ Layer 4: Decisions and Verification
 * **Color:** ``#E1D5E7`` | **Tags:** ``decision``
 * **Mandatory options:** ``id`` (``^ADR__[0-9]{3}_[a-z0-9_]+$``), ``status`` (``proposed|accepted|deprecated|rejected|superseded``), ``context``, ``decision``, ``version``
 * **Optional options:** ``consequences``, ``tracking``
-* **Optional links:** ``affects`` → ``feat, comp, arc_int, sys_req, sw_req``
+* **Optional links:** ``affects`` → ``feat, sw_mod, comp, arc_int, sys_req, sw_req``
 
 ``code_impl`` — Code Implementation Trace (Prefix: ``IMPL__``)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -281,7 +292,7 @@ Automated or manual test case verifying requirements (auto-extracted from
 * **Color:** ``#FFE6CC`` | **Tags:** ``verification_report``
 * **Mandatory options:** ``id`` (``^VREP__[a-z0-9_]+__v[0-9]+_[0-9]+_[0-9]+$``), ``status``, ``release_version``, ``version``
 * **Optional options:** ``tests_passed_percent``, ``line_coverage_tarpaulin_percent``, ``line_coverage_llvm_percent``, ``report_artifact``
-* **Mandatory links:** ``belongs_to`` → ``comp``
+* **Mandatory links:** ``belongs_to`` → ``sw_mod, comp``
 * **Optional links:** ``evidence`` → ``test_case``
 
 Layer 5: Optional Documentation Anchor
@@ -292,7 +303,7 @@ Layer 5: Optional Documentation Anchor
 
 * **Color:** ``#F5F5F5`` | **Tags:** ``documentation``
 * **Mandatory options:** ``id`` (``^DOC__[a-z0-9_]+$``), ``audience`` (``user|operator|developer``), ``status``, ``version``
-* **Optional links:** ``belongs_to`` → ``feat, comp``
+* **Optional links:** ``belongs_to`` → ``feat, sw_mod, comp``
 
 Link Types
 ==========
@@ -320,15 +331,15 @@ Link Types
    * - ``belongs_to``
      - belongs to
      - has
-     - ``comp`` → ``feat``, views/reports/guides → ``feat`` / ``comp``
+     - ``comp`` → ``feat``, views/reports/guides → ``feat`` / ``sw_mod`` / ``comp``
    * - ``consists_of``
      - consists of
      - part of
-     - ``comp`` → sub-``comp``
+     - ``sw_mod`` → ``comp``, ``comp`` → sub-``comp``
    * - ``includes``
      - includes
      - included by
-     - ``sys_arc`` → ``comp`` / ``arc_int``
+     - ``sys_arc`` → ``sw_mod`` / ``comp`` / ``arc_int``
    * - ``implements``
      - implements
      - implemented by

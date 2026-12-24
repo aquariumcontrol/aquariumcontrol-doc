@@ -11,6 +11,7 @@ interact.
    :view_type: deployment
    :status: valid
    :belongs_to: FEAT__remote_ui
+   :includes: MOD__core
    :version: 1
 
    The Raspberry Pi 4 hosts four collaborating runtime components:

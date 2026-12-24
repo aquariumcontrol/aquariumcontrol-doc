@@ -111,6 +111,16 @@ digraph AquariumControlMetamodel {
             </TABLE>>
         ];
 
+        sw_mod [
+            fillcolor="#C8E6C9",
+            color="#388E3C",
+            label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1">
+                <TR><TD><B>sw_mod</B>  <FONT POINT-SIZE="8">(MOD__)</FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8" COLOR="#555555">Software Module (Repo / Deployable)</FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8">repo, language, safety, security, status</FONT></TD></TR>
+            </TABLE>>
+        ];
+
         comp [
             fillcolor="#D5E8D4",
             color="#82B366",
@@ -141,7 +151,7 @@ digraph AquariumControlMetamodel {
             </TABLE>>
         ];
 
-        { rank=same; sw_req; comp; }
+        { rank=same; sw_req; sw_mod; comp; }
         { rank=same; comp_arc; arc_int; }
     }
 
@@ -251,6 +261,7 @@ digraph AquariumControlMetamodel {
     hazard -> sw_req     [label=" mitigated_by", style=dashed, color="#B85450", constraint=false];
     hazard -> comp       [label=" affects", penwidth=1.3, color="#B85450", constraint=false];
     feat -> comp         [dir=back, label=" belongs_to", penwidth=1.5];
+    sys_arc -> sw_mod    [label=" includes", style=dashed, color="#666666"];
     sys_arc -> comp      [label=" includes", style=dashed, color="#666666"];
     sys_arc -> arc_int   [label=" includes", style=dashed, color="#666666"];
     feat -> arc_int      [label=" provides / uses", style=dashed, color="#666666", constraint=false];
@@ -258,6 +269,7 @@ digraph AquariumControlMetamodel {
     // =========================================================================
     // Layer 3 internal links
     // =========================================================================
+    sw_mod -> comp       [label=" consists_of", style=dashed, color="#388E3C", penwidth=1.4];
     sw_req -> comp       [label=" satisfied_by", penwidth=1.5];
     comp -> comp_arc     [dir=back, label=" belongs_to", penwidth=1.5];
     sw_req -> comp_arc   [dir=back, label=" fulfils", style=dashed, color="#666666"];
@@ -272,7 +284,7 @@ digraph AquariumControlMetamodel {
     sw_req -> code_impl  [dir=back, label=" implements\n (auto-extracted)", penwidth=1.5, color="#2E7D32"];
     sw_req -> test_case  [dir=back, label=" fully_verifies /\n partially_verifies", style=dashed, color="#D79B00", penwidth=1.5];
     sys_req -> test_case [dir=back, label=" verifies", style=dashed, color="#D79B00", constraint=false];
-    comp -> ver_report   [dir=back, label=" belongs_to", penwidth=1.5];
+    sw_mod -> ver_report [dir=back, label=" belongs_to (sw_mod/comp)", penwidth=1.5];
     ver_report -> test_case [label=" evidence", style=dashed, color="#D79B00", constraint=false];
 
     comp -> dec_rec      [dir=back, label=" affects (feat/comp/int/req)", style=dashed, color="#9673A6"];

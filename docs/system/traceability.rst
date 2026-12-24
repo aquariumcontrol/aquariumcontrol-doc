@@ -69,6 +69,9 @@ Artifact Inventory
    * - System Architecture Views (``sys_arc``)
      - :need_count:`type == 'sys_arc'`
      - ``aquariumcontrol-doc``
+   * - Software Modules (``sw_mod``)
+     - :need_count:`type == 'sw_mod'`
+     - ``aquariumcontrol-core/docs/``
    * - Components (``comp``)
      - :need_count:`type == 'comp'`
      - ``aquariumcontrol-core/docs/``
