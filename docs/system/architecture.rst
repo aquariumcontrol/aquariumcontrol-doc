@@ -16,17 +16,23 @@ interact.
 
    The Raspberry Pi 4 hosts four collaborating runtime components:
 
+   .. uml:: diagrams/deployment_overview.puml
+      :align: center
+
    1. **aquarium_control** (Rust daemon, ``aquariumcontrol-core``) — real-time sensor
       acquisition, control loops, RAM-disk status files, POSIX message queue IPC, and
       relay actuation via Controllino USB serial or GPIO.
    2. **MariaDB** (``aquariumcontrol-database``) — persistent storage for sensor time
       series, schedules, setpoints, dosing/feed/refill logs, and users.
-   3. **Apache + PHP REST API** (``aquariumcontrol-api``) — authenticated HTTP/JSON API
-      reading RAM-disk live values, querying/updating MariaDB, and forwarding remote
+   3. **Apache HTTP Server** — serves both the static **Dynamic Webpage** assets
+      (``aquariumcontrol-website``, executed as a Vue.js/JS client in the user's browser)
+      and the authenticated **PHP REST API** (``aquariumcontrol-api`` / ``api.php``),
+      which reads RAM-disk live values, queries/updates MariaDB, and forwards remote
       commands via POSIX message queues.
-   4. **Dynamic Webpage** (``aquariumcontrol-website``) — Vue.js browser dashboard served
-      by Apache alongside native **Android (Kotlin/KMP)** and **iOS (Swift + KMP)**
-      clients communicating with the REST API.
+   4. **User Clients** — the browser-executed **Dynamic Webpage**
+      (``aquariumcontrol-website``) alongside native **Android (Kotlin/KMP)** and
+      **iOS (Swift + KMP)** apps, all communicating exclusively with the PHP REST API
+      over HTTPS/JSON.
 
    In addition, ``aquariumcontrol-core`` ships two on-demand operator tools invoked from
    the Raspberry Pi shell (not persistent daemons):

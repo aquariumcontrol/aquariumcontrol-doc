@@ -1,0 +1,97 @@
+@startuml
+title AquariumControl System Deployment Overview (SYS_ARC__system__deployment)
+
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 11
+skinparam roundcorner 8
+skinparam packageStyle rectangle
+
+skinparam node {
+    BackgroundColor #F8FAFF
+    BorderColor #6C8EBF
+}
+skinparam component {
+    BackgroundColor #D5E8D4
+    BorderColor #82B366
+}
+skinparam artifact {
+    BackgroundColor #F5F5F5
+    BorderColor #666666
+}
+skinparam database {
+    BackgroundColor #FFF2CC
+    BorderColor #D6B656
+}
+skinparam queue {
+    BackgroundColor #FFE6CC
+    BorderColor #D79B00
+}
+skinparam folder {
+    BackgroundColor #F5F5F5
+    BorderColor #666666
+}
+
+node "User Devices" as clients {
+    component "Web Browser\n(executes aquariumcontrol-website\nVue.js / JS client)" as browser #DAE8FC
+    component "Android App\n(aquariumcontrol-android)" as android #DAE8FC
+    component "iOS App\n(aquariumcontrol-ios)" as ios #DAE8FC
+}
+
+node "Raspberry Pi 4 (Debian Linux)" as rpi {
+    node "Apache HTTP Server" as apache {
+        artifact "Static Web Assets (HTML/JS)\n(aquariumcontrol-website)" as web_assets
+        component "PHP REST API (api.php)\n(aquariumcontrol-api)" as rest_api
+    }
+
+    package "Shared Data & IPC" as ipc_tier {
+        database "MariaDB\n(aquariumcontrol-database)" as mariadb
+        folder "RAM-Disk Live Status\n(/var/local/aquarium-ctrl)" as ramdisk
+        queue "POSIX Message Queues\n(/dev/mqueue)" as mqueue
+    }
+
+    package "MOD__core (aquariumcontrol-core, Rust)" as mod_core #E8F5E9 {
+        component "aquarium_control\n(Tokio Async Daemon)" as core_daemon
+        component "aquarium_client\n(CLI Shell Tool)" as cli_client #F5F5F5
+        component "aquarium_commissioning\n(Interactive TUI — daemon stopped)" as commissioning #F5F5F5
+    }
+
+    component "Linux Hardware Watchdog\n(/dev/watchdog)" as hw_watchdog #F8CECC
+}
+
+node "Control Cabinet & Aquarium Hardware" as hw {
+    node "Controllino (Arduino)\n(aquariumcontrol-relayactuator)" as controllino #FFF2CC
+    component "Aquarium Actuators\n(Heater, Ventilation, Refill,\nFeeder, Balling Pumps)" as actuators #FFE6CC
+    component "Aquarium Sensors\n(DS18B20 1-Wire, DHT22 GPIO,\nAtlas Scientific I2C, Level Switch)" as sensors #DAE8FC
+}
+
+' Client -> Apache (Static Web Assets & PHP REST API)
+browser --> web_assets : HTTPS (loads HTML/JS)
+browser --> rest_api : HTTPS / JSON (fetch api.php)
+android --> rest_api : HTTPS / JSON
+ios --> rest_api : HTTPS / JSON
+
+' REST API -> Data & IPC
+rest_api --> mariadb : SQL (read/write)
+rest_api --> ramdisk : read live values
+rest_api --> mqueue : send remote commands
+
+' Operator shell tools
+cli_client --> mqueue : binary IPC commands
+commissioning ..> controllino : USB serial\n(manual bring-up)
+commissioning ..> sensors : direct read\n(manual bring-up)
+
+' Core daemon -> Data, IPC & Watchdog
+core_daemon --> mariadb : SQL (logs, setpoints,\nschedules)
+core_daemon --> ramdisk : write live status
+mqueue --> core_daemon : receive commands
+core_daemon --> hw_watchdog : periodic pet\n(reboot on stall)
+
+' Core daemon <-> Physical Hardware
+core_daemon --> controllino : USB serial commands\n+ periodic heartbeat
+core_daemon ..> actuators : direct GPIO\n(optional backend)
+controllino --> actuators : relay switching\n(silence watchdog failsafe)
+sensors --> core_daemon : 1-Wire / GPIO / I2C
+
+@enduml
