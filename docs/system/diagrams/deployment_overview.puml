@@ -1,5 +1,5 @@
 @startuml
-title AquariumControl System Deployment Overview (SYS_ARC__system__deployment)
+title AquariumControl System Deployment Overview (SYS_ARC~__system~__deployment)
 
 skinparam backgroundColor white
 skinparam shadowing false
