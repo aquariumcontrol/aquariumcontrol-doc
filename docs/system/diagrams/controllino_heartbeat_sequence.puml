@@ -27,11 +27,10 @@ loop every heartbeat_interval_seconds (elapsed >= interval)
     rm -> drv : heartbeat()\n[via tokio::task::block_in_place]
     drv -> drv : create_heartbeat_message()\n['H', 0, 0, cs1, 0, 0, '0', cs2]
     drv -> fw : 8-byte 'H' frame over USB serial\n(pre/post wait controllino_processing_millis)
-    drv --> rm : Ok(()) (response not awaited;\nerrors logged via log_error_chain)
+    drv --> rm : Ok(()) (one-way; errors logged\nvia log_error_chain)
     fw -> fw : checkMessage() == true\nsilenceCounter = 0
-    fw --x drv : echoes 8-byte 'H' frame\n(unread by heartbeat(); cleared on flush)
     note over fw
-        No relay state change.
+        No relay state change and no response frame.
         Any valid actuation frame also
         resets silenceCounter = 0.
     end note
@@ -58,8 +57,8 @@ end
 
 note over fw, relays #FFF2CC
     Independent Per-Relay Firmware Guard:
-    Feeder (R8) and Refill Pump (R11) are additionally forced LOW if active
-    longer than unsafeStateCounterMax (6,000 ticks ~ 1 min).
+    Refill Pump (R4) and Feeder (R6) are additionally restored to their
+    safe default state if active longer than unsafeStateCounterMax (6,000 ticks ~ 1 min).
 end note
 
 @enduml

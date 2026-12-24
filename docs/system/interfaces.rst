@@ -94,8 +94,8 @@ AquariumControl components.
           ``PayloadLo`` (``R8..R15``), recomputes ``Checksum2``, and replies.
       * - ``'H'``
         - Host → Controllino
-        - Keep-alive heartbeat: no relay change; resets Controllino
-          ``silenceCounter = 0`` and echoes frame.
+        - One-way keep-alive heartbeat: no relay change and no response frame;
+          resets Controllino ``silenceCounter = 0``.
       * - ``'D'`` / ``'J'``
         - Host → Controllino
         - Set (``'D'``) or unset (``'J'``) Controllino digital output pin
@@ -128,9 +128,9 @@ AquariumControl components.
    * **Per-relay unsafe-state guard:** Independently of the host (see
      :need:`SYS_REQ__relays__actuator_max_runtime_guard` and
      :need:`SW_REQ__relayactuator__unsafe_state_timeout`), the Controllino
-     firmware caps active time on the feeder (``R8``) and refill pump (``R11``)
-     at ``unsafeStateCounterMax = 6,000`` ticks (~1 minute) and forces them
-     ``LOW`` if exceeded.
+     firmware caps active time on the refill pump (``R4``) and feeder (``R6``)
+     at ``unsafeStateCounterMax = 6,000`` ticks (~1 minute) and restores their
+     safe default state if exceeded.
 
    See :need:`SYS_ARC__relays__controllino_interaction` for the dynamic
    actuation and heartbeat sequence views, and

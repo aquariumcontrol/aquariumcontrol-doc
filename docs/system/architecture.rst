@@ -76,23 +76,15 @@ interact.
    .. rubric:: Periodic Heartbeat & Silence Watchdog Failsafe
 
    To mitigate :need:`HAZ__controller_hang_relay_stuck`, ``RelayManager`` emits
-   a periodic ``'H'`` keep-alive frame every ``heartbeat_interval_seconds``. On
-   the Controllino, every valid checksummed frame resets ``silenceCounter = 0``.
-   If no valid frame arrives for more than ``silenceCounterMax`` (~3 minutes),
-   the firmware autonomously executes ``initPins()`` to return all relays to
-   their safe default states.
+   a periodic one-way ``'H'`` keep-alive frame every
+   ``heartbeat_interval_seconds`` (no response frame is transmitted by the
+   Controllino). On the Controllino, every valid checksummed frame resets
+   ``silenceCounter = 0``. If no valid frame arrives for more than
+   ``silenceCounterMax`` (~3 minutes), the firmware autonomously executes
+   ``initPins()`` to return all relays to their safe default states.
 
    .. uml:: diagrams/controllino_heartbeat_sequence.puml
       :align: center
-
-   .. note::
-
-      In the current implementation, ``AquariumControllino.ino`` echoes the
-      8-byte ``'H'`` frame inside ``evalMessage()``, while
-      ``ActuateControllino::heartbeat()`` writes the frame without reading back
-      the echo. Any unread bytes remaining in the serial receive buffer are
-      recovered via ``flush_buffer()`` if a subsequent read encounters a framing
-      or checksum mismatch.
 
    See :need:`INT__controllino_serial` for the 8-byte wire format and
    :doc:`/hardware/arduino_relay_actuation` for relay wiring and default pin
