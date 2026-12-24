@@ -5,8 +5,9 @@ SPHINXBUILD ?= $(if $(wildcard .venv/bin/sphinx-build),.venv/bin/sphinx-build,sp
 SOURCEDIR   := docs
 BUILDDIR    := docs/_build
 METAMODEL   := metamodel
-CORE_DIR    ?= ../aquariumcontrol-core
-JUNIT_XML   ?=
+CORE_DIR          ?= ../aquariumcontrol-core
+RELAYACTUATOR_DIR ?= ../aquariumcontrol-relayactuator
+JUNIT_XML         ?=
 
 .PHONY: help html strict needs sync-components validate metamodel-diagram clean
 
@@ -28,7 +29,7 @@ metamodel-diagram:
 	$(PYTHON) scripts/generate_element_diagrams.py
 
 sync-components:
-	$(PYTHON) scripts/sync_components.py --core-dir "$(CORE_DIR)" $(if $(JUNIT_XML),--junit-xml "$(JUNIT_XML)",) --allow-missing
+	$(PYTHON) scripts/sync_components.py --core-dir "$(CORE_DIR)" --relayactuator-dir "$(RELAYACTUATOR_DIR)" $(if $(JUNIT_XML),--junit-xml "$(JUNIT_XML)",) --allow-missing
 
 html: metamodel-diagram sync-components
 	$(SPHINXBUILD) -b html $(SOURCEDIR) $(BUILDDIR)/html

@@ -1,0 +1,65 @@
+@startuml
+title Controllino Heartbeat & Silence Watchdog Failsafe (SYS_ARC~__relays~__controllino_interaction)
+
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 11
+skinparam roundcorner 8
+skinparam sequenceMessageAlign center
+
+skinparam participant {
+    BorderColor #666666
+}
+skinparam note {
+    BackgroundColor #F8FAFF
+    BorderColor #6C8EBF
+}
+
+participant "RelayManager\n(COMP~__core~__relays)" as rm #D5E8D4
+participant "ActuateControllino\n(Serial Driver)" as drv #D5E8D4
+participant "Controllino Firmware\n(AquariumControllino.ino)" as fw #FFF2CC
+participant "Physical Relays\n(R0..R15)" as relays #FFE6CC
+
+== Normal Operation: Periodic Keep-Alive (SYS_REQ~__relays~__controllino_heartbeat) ==
+
+loop every heartbeat_interval_seconds (elapsed >= interval)
+    rm -> drv : heartbeat()\n[via tokio::task::block_in_place]
+    drv -> drv : create_heartbeat_message()\n['H', 0, 0, cs1, 0, 0, '0', cs2]
+    drv -> fw : 8-byte 'H' frame over USB serial\n(pre/post wait controllino_processing_millis)
+    drv --> rm : Ok(()) (response not awaited;\nerrors logged via log_error_chain)
+    fw -> fw : checkMessage() == true\nsilenceCounter = 0
+    fw --x drv : echoes 8-byte 'H' frame\n(unread by heartbeat(); cleared on flush)
+    note over fw
+        No relay state change.
+        Any valid actuation frame also
+        resets silenceCounter = 0.
+    end note
+end
+
+== Fault Scenario: Controller Stall or Lost USB Serial (HAZ__controller_hang_relay_stuck) ==
+
+note over rm, drv #F8CECC
+    Raspberry Pi daemon deadlocks, reboots,
+    or USB serial connection is interrupted
+end note
+
+loop every pauseTimeMillis (10 ms) without a valid frame
+    fw -> fw : silenceCounter++
+end
+
+alt silenceCounter > silenceCounterMax (18,000 ticks ~ 3 min)
+    fw -> relays : initPins() — force relays R0..R15\nto safe default states (100 ms stagger)
+    note right of relays #F8CECC
+        Actuators return to safe state.
+        Mitigates HAZ__controller_hang_relay_stuck.
+    end note
+end
+
+note over fw, relays #FFF2CC
+    Independent Per-Relay Firmware Guard:
+    Feeder (R8) and Refill Pump (R11) are additionally forced LOW if active
+    longer than unsafeStateCounterMax (6,000 ticks ~ 1 min).
+end note
+
+@enduml

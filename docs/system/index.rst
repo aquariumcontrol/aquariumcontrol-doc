@@ -8,7 +8,8 @@ by ``aquariumcontrol-doc``:
 * **Operational Hazards** (``hazard`` / ``HAZ__``) — livestock, property, and security risks
 * **System Features** (``feat`` / ``FEAT__``) — cross-repository capabilities
 * **System Requirements** (``sys_req`` / ``SYS_REQ__``) — end-to-end requirements derived into repo-local ``sw_req`` items
-* **System Architecture** (``sys_arc`` / ``SYS_ARC__``) — system-wide structure and deployment views
+* **System Architecture** (``sys_arc`` / ``SYS_ARC__``) — system-wide structure, deployment, and dynamic interaction views
+* **Architecture Interfaces** (``arc_int`` / ``INT__``) — cross-repository and hardware/software interface contracts
 
 .. toctree::
    :maxdepth: 2
@@ -17,4 +18,5 @@ by ``aquariumcontrol-doc``:
    features
    requirements
    architecture
+   interfaces
    traceability

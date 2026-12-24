@@ -2,13 +2,16 @@
 """Synchronize component-repo docs and extract Rust code/test traces (Option B).
 
 Option B architecture ("Central Sphinx Build over Distributed Component Docs"):
-  * Component repositories (starting with ``aquariumcontrol-core``) keep their
-    ``sw_req`` and ``comp`` definitions as plain Sphinx-Needs RST files under
-    ``<repo>/docs/`` without needing Python or Sphinx installed locally.
+  * Component repositories (``aquariumcontrol-core``,
+    ``aquariumcontrol-relayactuator``, etc.) keep their ``sw_req``, ``sw_mod``,
+    ``comp``, and manual ``test_case`` definitions as plain Sphinx-Needs RST
+    files under ``<repo>/docs/`` without needing Python or Sphinx installed
+    locally.
   * This script copies each component repository's ``docs/`` into the gitignored
     staging directory ``aquariumcontrol-doc/docs/_components/<component>/``.
-  * It scans Rust sources (``src/**/*.rs``) and tests (``tests/**/*.rs``) for
-    Sphinx-Needs trace tags (``[impl->SW_REQ__...]``, ``[utest->SW_REQ__...]``,
+  * It scans Rust sources/tests (``aquariumcontrol-core``) and C++/Arduino
+    sources (``aquariumcontrol-relayactuator``) for Sphinx-Needs trace tags
+    (``[impl->SW_REQ__...]``, ``[utest->SW_REQ__...]``,
     ``[itest->SW_REQ__...]``) and rejects any unknown or legacy ``swreq~`` tags.
   * It emits ``generated_traces.rst`` containing ``code_impl`` (``IMPL__*``) and
     ``test_case`` (``TC__*``) needs, optionally enriched with pass/fail results
@@ -42,6 +45,12 @@ RUST_ITEM_RE = re.compile(
     r"^\s*(?:pub(?:\([^)]*\))?\s+)?"
     r"(?:async\s+)?(?:unsafe\s+)?(?:const\s+)?"
     r"(?:(fn|struct|enum|trait|impl|mod)\s+([A-Za-z0-9_]+)|(macro_rules!)\s+([A-Za-z0-9_]+))"
+)
+
+CPP_FUNC_RE = re.compile(
+    r"^\s*(?:(?:static|inline|const|unsigned|signed|volatile)\s+)*"
+    r"(?:void|bool|char|int|long|short|float|double|uint8_t|uint16_t|uint32_t|int8_t|int16_t|int32_t|size_t)\s*\*?\s*"
+    r"([A-Za-z_][A-Za-z0-9_]*)\s*\("
 )
 
 
@@ -116,6 +125,27 @@ def resolve_rust_symbol(lines: list[str], tag_idx: int) -> tuple[str, int]:
     return "module_scope", tag_idx + 1
 
 
+def resolve_cpp_symbol(lines: list[str], tag_idx: int) -> tuple[str, int]:
+    """Resolve the C/C++/Arduino function associated with a trace comment."""
+    # 1. Look forward across comments and blank lines for a function definition
+    for j in range(tag_idx + 1, min(len(lines), tag_idx + 10)):
+        stripped = lines[j].strip()
+        if not stripped or stripped.startswith("//") or stripped.startswith("/*") or stripped.startswith("*"):
+            continue
+        m = CPP_FUNC_RE.match(lines[j])
+        if m:
+            return m.group(1), j + 1
+        break
+
+    # 2. Otherwise look backward for the enclosing function definition
+    for j in range(tag_idx - 1, -1, -1):
+        m = CPP_FUNC_RE.match(lines[j])
+        if m:
+            return m.group(1), j + 1
+
+    return "file_scope", tag_idx + 1
+
+
 def load_junit_results(junit_path: Path | None) -> dict[str, tuple[str, str]]:
     """Parse optional JUnit XML test results keyed by test function name."""
     results: dict[str, tuple[str, str]] = {}
@@ -180,6 +210,112 @@ def scan_rust_traces(
                         entry.targets.append(sw_id)
 
     return list(grouped.values()), errors
+
+
+def scan_cpp_traces(
+    repo_dir: Path,
+    valid_sw_ids: set[str],
+) -> tuple[list[TraceEntry], list[str]]:
+    """Scan C++/Arduino files (``*.ino``, ``*.cpp``, ``*.h``) for trace tags."""
+    grouped: OrderedDict[tuple[str, str, int, str], TraceEntry] = OrderedDict()
+    errors: list[str] = []
+
+    src_files = sorted(
+        p
+        for ext in ("*.ino", "*.cpp", "*.h")
+        for p in repo_dir.rglob(ext)
+        if ".git" not in p.parts and "docs" not in p.parts
+    )
+    for src_file in src_files:
+        rel_file = src_file.relative_to(repo_dir).as_posix()
+        lines = src_file.read_text(encoding="utf-8", errors="ignore").splitlines()
+        for idx, line in enumerate(lines):
+            if LEGACY_TAG_RE.search(line):
+                errors.append(f"{rel_file}:{idx + 1}: retired OpenFastTrace tag found ({line.strip()})")
+            for m in TRACE_TAG_RE.finditer(line):
+                kind, sw_id = m.groups()
+                if sw_id not in valid_sw_ids:
+                    errors.append(f"{rel_file}:{idx + 1}: unknown {sw_id}")
+                    continue
+
+                symbol, decl_line = resolve_cpp_symbol(lines, idx)
+                key = (kind, rel_file, decl_line, symbol)
+                if key not in grouped:
+                    grouped[key] = TraceEntry(
+                        kind=kind,
+                        rel_file=rel_file,
+                        line=decl_line,
+                        symbol=symbol,
+                    )
+                entry = grouped[key]
+                if sw_id not in entry.targets:
+                    entry.targets.append(sw_id)
+
+    return list(grouped.values()), errors
+
+
+def render_cpp_generated_traces_rst(
+    repo_name: str,
+    short_name: str,
+    language: str,
+    entries: list[TraceEntry],
+    github_ref: str,
+) -> tuple[str, dict[str, int]]:
+    """Render C++/Arduino ``code_impl`` needs into an RST file."""
+    github_base = f"https://github.com/aquariumcontrol/{repo_name}/blob/{github_ref}"
+    impls = [e for e in entries if e.kind == "impl"]
+    used_ids: set[str] = set()
+
+    def make_unique_id(prefix: str, rel_file: str, symbol: str, line: int) -> str:
+        rel_path = Path(rel_file)
+        if rel_path.parent.name == rel_path.stem:
+            stem = sanitize_ident(rel_path.stem)
+        else:
+            stem = sanitize_ident(rel_path.with_suffix("").as_posix())
+        sym_clean = sanitize_ident(symbol)
+        body = sym_clean if sym_clean.startswith(stem) else f"{stem}_{sym_clean}"
+        cand = f"{prefix}{body}"
+        if cand in used_ids:
+            cand = f"{cand}_l{line}"
+        used_ids.add(cand)
+        return cand
+
+    title = f"Auto-Extracted {repo_name} Implementation Traces"
+    underline = "=" * len(title)
+    lines: list[str] = [
+        underline,
+        title,
+        underline,
+        "",
+        f"This page is **automatically generated** by ``scripts/sync_components.py`` from",
+        f"source annotations inside ``{repo_name}``. Do not edit manually.",
+        "",
+        f"* **Implementation traces (``code_impl``):** {len(impls)}",
+        "",
+        "Implementation Traces (``IMPL__``)",
+        "==================================",
+        "",
+    ]
+
+    for e in impls:
+        nid = make_unique_id(f"IMPL__{short_name}__", e.rel_file, e.symbol, e.line)
+        url = f"{github_base}/{e.rel_file}#L{e.line}"
+        lines.extend([
+            f".. code_impl:: {e.symbol} ({e.rel_file}:{e.line})",
+            f"   :id: {nid}",
+            f"   :repo: {repo_name}",
+            f"   :language: {language}",
+            f"   :file: {e.rel_file}",
+            f"   :line: {e.line}",
+            f"   :symbol: {e.symbol}",
+            f"   :source_code_link: {url}",
+            f"   :implements: {', '.join(e.targets)}",
+            f"   :version: 1",
+            f"   :collapse: true",
+            "",
+        ])
+
+    return "\n".join(lines), {"impl": len(impls)}
 
 
 def render_generated_traces_rst(
@@ -315,18 +451,25 @@ def render_generated_traces_rst(
     return "\n".join(lines), counts
 
 
-def write_missing_core_placeholder(core_stage: Path, expected_path: Path) -> None:
-    """Create a minimal placeholder when aquariumcontrol-core is not checked out."""
-    core_stage.mkdir(parents=True, exist_ok=True)
-    (core_stage / "index.rst").write_text(
-        "=========================\n"
-        "aquariumcontrol-core Docs\n"
-        "=========================\n\n"
+def write_missing_repo_placeholder(
+    stage_dir: Path,
+    repo_name: str,
+    env_var: str,
+    expected_path: Path,
+) -> None:
+    """Create a minimal placeholder when a component repo is not checked out."""
+    stage_dir.mkdir(parents=True, exist_ok=True)
+    title = f"{repo_name} Docs"
+    underline = "=" * len(title)
+    (stage_dir / "index.rst").write_text(
+        f"{underline}\n"
+        f"{title}\n"
+        f"{underline}\n\n"
         ".. note::\n\n"
-        f"   ``aquariumcontrol-core`` was not found at ``{expected_path}`` during this build.\n"
-        "   Check out ``aquariumcontrol-core`` alongside ``aquariumcontrol-doc`` (or set\n"
-        "   ``AQUARIUMCONTROL_CORE_DIR``) and run ``make html`` to include component\n"
-        "   requirements and Rust code/test traceability.\n",
+        f"   ``{repo_name}`` was not found at ``{expected_path}`` during this build.\n"
+        f"   Check out ``{repo_name}`` alongside ``aquariumcontrol-doc`` (or set\n"
+        f"   ``{env_var}``) and run ``make html`` to include component\n"
+        "   requirements and code/test traceability.\n",
         encoding="utf-8",
     )
 
@@ -336,12 +479,22 @@ def main() -> int:
         "AQUARIUMCONTROL_CORE_DIR",
         str((DOC_REPO_ROOT.parent / "aquariumcontrol-core").resolve()),
     )
+    default_relayactuator = os.environ.get(
+        "AQUARIUMCONTROL_RELAYACTUATOR_DIR",
+        str((DOC_REPO_ROOT.parent / "aquariumcontrol-relayactuator").resolve()),
+    )
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--core-dir",
         type=Path,
         default=Path(default_core),
         help="Path to local aquariumcontrol-core checkout (default: ../aquariumcontrol-core)",
+    )
+    parser.add_argument(
+        "--relayactuator-dir",
+        type=Path,
+        default=Path(default_relayactuator),
+        help="Path to local aquariumcontrol-relayactuator checkout (default: ../aquariumcontrol-relayactuator)",
     )
     parser.add_argument(
         "--junit-xml",
@@ -361,6 +514,7 @@ def main() -> int:
     )
     args = parser.parse_args()
 
+    # 1. Sync aquariumcontrol-core (Rust)
     core_dir: Path = args.core_dir.resolve()
     core_stage = STAGING_ROOT / "core"
 
@@ -371,32 +525,82 @@ def main() -> int:
     if not core_docs_src.exists():
         if args.allow_missing:
             print(f"[sync_components] WARNING: {core_docs_src} not found; writing placeholder.")
-            write_missing_core_placeholder(core_stage, core_dir)
-            return 0
-        print(f"[sync_components] ERROR: {core_docs_src} does not exist.", file=sys.stderr)
-        return 1
+            write_missing_repo_placeholder(
+                core_stage, "aquariumcontrol-core", "AQUARIUMCONTROL_CORE_DIR", core_dir
+            )
+        else:
+            print(f"[sync_components] ERROR: {core_docs_src} does not exist.", file=sys.stderr)
+            return 1
+    else:
+        shutil.copytree(core_docs_src, core_stage)
 
-    shutil.copytree(core_docs_src, core_stage)
+        valid_sw_ids = parse_valid_sw_req_ids(core_stage / "requirements")
+        entries, errors = scan_rust_traces(core_dir, valid_sw_ids)
+        junit_results = load_junit_results(args.junit_xml)
 
-    valid_sw_ids = parse_valid_sw_req_ids(core_stage / "requirements")
-    entries, errors = scan_rust_traces(core_dir, valid_sw_ids)
-    junit_results = load_junit_results(args.junit_xml)
+        traces_rst, counts = render_generated_traces_rst(entries, junit_results, args.github_ref)
+        (core_stage / "generated_traces.rst").write_text(traces_rst, encoding="utf-8")
 
-    traces_rst, counts = render_generated_traces_rst(entries, junit_results, args.github_ref)
-    (core_stage / "generated_traces.rst").write_text(traces_rst, encoding="utf-8")
+        print(
+            f"[sync_components] Synced aquariumcontrol-core: "
+            f"{len(valid_sw_ids)} sw_req, "
+            f"{counts['impl']} code_impl, "
+            f"{counts['utest']} unit test_case, "
+            f"{counts['itest']} integration test_case"
+        )
+        if errors:
+            print(f"[sync_components] ERROR: {len(errors)} Rust trace error(s):", file=sys.stderr)
+            for item in errors[:20]:
+                print(f"  - {item}", file=sys.stderr)
+            return 1
 
-    print(
-        f"[sync_components] Synced aquariumcontrol-core: "
-        f"{len(valid_sw_ids)} sw_req, "
-        f"{counts['impl']} code_impl, "
-        f"{counts['utest']} unit test_case, "
-        f"{counts['itest']} integration test_case"
-    )
-    if errors:
-        print(f"[sync_components] ERROR: {len(errors)} Rust trace error(s):", file=sys.stderr)
-        for item in errors[:20]:
-            print(f"  - {item}", file=sys.stderr)
-        return 1
+    # 2. Sync aquariumcontrol-relayactuator (Arduino / C++)
+    ra_dir: Path = args.relayactuator_dir.resolve()
+    ra_stage = STAGING_ROOT / "relayactuator"
+
+    if ra_stage.exists():
+        shutil.rmtree(ra_stage)
+
+    ra_docs_src = ra_dir / "docs"
+    if not ra_docs_src.exists():
+        if args.allow_missing:
+            print(f"[sync_components] WARNING: {ra_docs_src} not found; writing placeholder.")
+            write_missing_repo_placeholder(
+                ra_stage,
+                "aquariumcontrol-relayactuator",
+                "AQUARIUMCONTROL_RELAYACTUATOR_DIR",
+                ra_dir,
+            )
+        else:
+            print(f"[sync_components] ERROR: {ra_docs_src} does not exist.", file=sys.stderr)
+            return 1
+    else:
+        shutil.copytree(ra_docs_src, ra_stage)
+
+        ra_sw_ids = parse_valid_sw_req_ids(ra_stage / "requirements")
+        ra_entries, ra_errors = scan_cpp_traces(ra_dir, ra_sw_ids)
+        ra_traces_rst, ra_counts = render_cpp_generated_traces_rst(
+            repo_name="aquariumcontrol-relayactuator",
+            short_name="relayactuator",
+            language="cpp_arduino",
+            entries=ra_entries,
+            github_ref=args.github_ref,
+        )
+        (ra_stage / "generated_traces.rst").write_text(ra_traces_rst, encoding="utf-8")
+
+        print(
+            f"[sync_components] Synced aquariumcontrol-relayactuator: "
+            f"{len(ra_sw_ids)} sw_req, "
+            f"{ra_counts['impl']} code_impl"
+        )
+        if ra_errors:
+            print(
+                f"[sync_components] ERROR: {len(ra_errors)} relayactuator trace error(s):",
+                file=sys.stderr,
+            )
+            for item in ra_errors[:20]:
+                print(f"  - {item}", file=sys.stderr)
+            return 1
 
     return 0
 

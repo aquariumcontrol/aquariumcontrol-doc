@@ -16,3 +16,4 @@ extracts code/test trace annotations before ``sphinx-build`` runs.
    :maxdepth: 2
 
    /_components/core/index
+   /_components/relayactuator/index

@@ -11,7 +11,7 @@ interact.
    :view_type: deployment
    :status: valid
    :belongs_to: FEAT__remote_ui
-   :includes: MOD__core
+   :includes: MOD__core, MOD__relayactuator
    :version: 1
 
    The Raspberry Pi 4 hosts four collaborating runtime components:
@@ -46,3 +46,54 @@ interact.
 
    See :doc:`/hardware/control_cabinet` for physical wiring and :doc:`/operations/commissioning`
    for commissioning usage.
+
+.. sys_arc:: Controllino Relay Actuation & Heartbeat Interaction
+   :id: SYS_ARC__relays__controllino_interaction
+   :view_type: dynamic
+   :status: valid
+   :belongs_to: FEAT__relay_actuation
+   :includes: COMP__core__relays, COMP__relayactuator__firmware, INT__controllino_serial
+   :fulfils: SYS_REQ__relays__control_actuators, SYS_REQ__relays__controllino_heartbeat, SYS_REQ__relays__actuator_max_runtime_guard
+   :version: 1
+
+   Dynamic interaction view detailing how ``aquariumcontrol-core``
+   (:need:`COMP__core__relays`) communicates with the Controllino Maxi firmware
+   (:need:`COMP__relayactuator__firmware`, ``aquariumcontrol-relayactuator``)
+   across :need:`INT__controllino_serial` for reliable relay actuation and
+   dead-man's-switch heartbeat supervision.
+
+   .. rubric:: Relay Actuation & Checksum Retry Recovery
+
+   Control subsystems (``Refill``, ``Heating``, ``Ventilation``, ``Balling``,
+   ``Feed``) submit high-level ``InternalCommand`` values over Tokio MPSC
+   channels to ``RelayManager``, which serializes hardware access and retries
+   in case of checksum errors (flushing the serial buffer before
+   retrying on ``RelayError::IncorrectChecksum``):
+
+   .. uml:: diagrams/controllino_actuation_sequence.puml
+      :align: center
+
+   .. rubric:: Periodic Heartbeat & Silence Watchdog Failsafe
+
+   To mitigate :need:`HAZ__controller_hang_relay_stuck`, ``RelayManager`` emits
+   a periodic ``'H'`` keep-alive frame every ``heartbeat_interval_seconds``. On
+   the Controllino, every valid checksummed frame resets ``silenceCounter = 0``.
+   If no valid frame arrives for more than ``silenceCounterMax`` (~3 minutes),
+   the firmware autonomously executes ``initPins()`` to return all relays to
+   their safe default states.
+
+   .. uml:: diagrams/controllino_heartbeat_sequence.puml
+      :align: center
+
+   .. note::
+
+      In the current implementation, ``AquariumControllino.ino`` echoes the
+      8-byte ``'H'`` frame inside ``evalMessage()``, while
+      ``ActuateControllino::heartbeat()`` writes the frame without reading back
+      the echo. Any unread bytes remaining in the serial receive buffer are
+      recovered via ``flush_buffer()`` if a subsequent read encounters a framing
+      or checksum mismatch.
+
+   See :need:`INT__controllino_serial` for the 8-byte wire format and
+   :doc:`/hardware/arduino_relay_actuation` for relay wiring and default pin
+   states.

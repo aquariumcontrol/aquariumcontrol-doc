@@ -1,0 +1,71 @@
+@startuml
+title Controllino Relay Actuation & Retry Sequence (SYS_ARC~__relays~__controllino_interaction)
+
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 11
+skinparam roundcorner 8
+skinparam sequenceMessageAlign center
+
+skinparam participant {
+    BorderColor #666666
+}
+skinparam note {
+    BackgroundColor #F8FAFF
+    BorderColor #6C8EBF
+}
+
+participant "Control Subsystem\n(Refill / Thermal / Food / Balling)" as sub #DAE8FC
+participant "RelayManager\n(COMP~__core~__relays)" as rm #D5E8D4
+participant "ActuateControllino\n(Serial Driver)" as drv #D5E8D4
+participant "Controllino Firmware\n(AquariumControllino.ino)" as fw #FFF2CC
+participant "Physical Relay\n(R0..R15)" as relay #FFE6CC
+
+sub -> rm : InternalCommand via MPSC\n(SwitchOn / SwitchOff / Pulse)
+
+loop up to 1 + actuation_retries attempts
+    rm -> drv : actuate(command)\n[via tokio::task::block_in_place]
+    drv -> drv : map AquariumDevice -> relay_id,\ncommand ('S' / 'U' / 'P') & XOR checksums
+    drv -> fw : 8-byte frame over USB serial (9600 baud)\n[cmd, id, 0, cs1, durHi, durLo, '0', cs2]
+    note right of drv
+        wait controllino_processing_millis
+        (+ pulse duration for 'P' command)
+    end note
+
+    fw -> fw : checkMessage(bufReceive)
+    alt valid request XOR checksums
+        fw -> fw : silenceCounter = 0
+        fw -> relay : digitalWrite(HIGH / LOW)\n(or HIGH -> delay(dur) -> LOW for 'P')
+        fw --> drv : echo 8-byte response frame\n(valid XOR checksums)
+    else corrupted request frame
+        fw --> drv : 8-byte error frame\n['C', 0, 0, cs1, 0, 0, 0, cs2]
+    end
+
+    drv -> drv : read_exact(8 bytes) &\ncheck_controllino_checksums()
+
+    alt response checksums valid
+        drv --> rm : Ok(())
+        rm --> sub : true (actuation confirmed)
+        note over rm : exit retry loop
+    else IncorrectChecksum (line noise / framing desync)
+        drv --> rm : Err(RelayError::IncorrectChecksum)
+        rm -> drv : flush_buffer()\n[ClearBuffer::All + processing wait]
+        note right of rm
+            sleep pause_between_retries_millis
+            then retry next attempt
+        end note
+    else WriteError / ReadError (timeout / serial I/O)
+        drv --> rm : Err(WriteError / ReadError)
+        note right of rm
+            sleep pause_between_retries_millis
+            then retry next attempt
+        end note
+    end
+end
+
+opt all attempts exhausted (or flush_buffer failed)
+    rm --> sub : false (log RelayError::ActuationFailed)
+end
+
+@enduml

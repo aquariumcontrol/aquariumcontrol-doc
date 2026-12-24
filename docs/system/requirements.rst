@@ -395,6 +395,20 @@ Relays
    so that loss of communication or a controller stall triggers the Controllino silence
    watchdog ("dead man's switch") and returns relays to their safe default states.
 
+.. sys_req:: Independent Actuator Maximum Runtime Guard
+   :id: SYS_REQ__relays__actuator_max_runtime_guard
+   :reqtype: Operational
+   :safety: property
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__relay_actuation
+   :mitigates: HAZ__water_overfill, HAZ__controller_hang_relay_stuck
+   :version: 1
+
+   The relay actuator subsystem shall independently limit the continuous active duration of
+   high-risk transient actuators (refill pump and feeder) and force them into their safe
+   off-state upon timeout, regardless of host controller commands or active heartbeats.
+
 Sensors
 =======
 

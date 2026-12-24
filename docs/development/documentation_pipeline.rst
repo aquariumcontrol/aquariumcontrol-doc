@@ -33,24 +33,26 @@ How the Pipeline Works
    * Each ``sw_req`` declares its expected trace coverage via Sphinx-Needs tags
      (``needs_impl``, ``needs_utest``, ``needs_itest``).
 
-2. **Sync & Rust trace extraction (``scripts/sync_components.py``):**
+2. **Sync & source/test trace extraction (``scripts/sync_components.py``):**
 
-   * Copies each component repository's ``docs/`` into the gitignored staging directory
-     ``aquariumcontrol-doc/docs/_components/<component>/`` (locating the sibling checkout
-     automatically in ``aquariumcontrol-workspace``, or via ``AQUARIUMCONTROL_CORE_DIR`` /
-     ``--core-dir`` in CI).
-   * Scans ``aquariumcontrol-core/src/**/*.rs`` and ``tests/**/*.rs`` for trace comments:
-     ``/// [impl->SW_REQ__<domain>__<name>]``, ``/// [utest->SW_REQ__<domain>__<name>]``,
-     and ``/// [itest->SW_REQ__<domain>__<name>]``.
-
-   * Resolves each tag to its Rust function/macro symbol, file path, line number, and
+   * Copies each onboarded component repository's ``docs/`` into the gitignored staging
+     directory ``aquariumcontrol-doc/docs/_components/<component>/`` (currently
+     ``aquariumcontrol-core`` and ``aquariumcontrol-relayactuator``, located automatically
+     as siblings in ``aquariumcontrol-workspace``, or via ``AQUARIUMCONTROL_CORE_DIR`` /
+     ``--core-dir`` and ``AQUARIUMCONTROL_RELAYACTUATOR_DIR`` / ``--relayactuator-dir``).
+   * Scans ``aquariumcontrol-core/src/**/*.rs`` and ``tests/**/*.rs`` for Rust trace
+     comments (``/// [impl->SW_REQ__...]``, ``/// [utest->SW_REQ__...]``,
+     ``/// [itest->SW_REQ__...]``) and ``aquariumcontrol-relayactuator/**/*.ino`` for
+     C++/Arduino implementation comments (``// [impl->SW_REQ__...]``).
+   * Resolves each tag to its function/macro symbol, file path, line number, and
      clickable GitHub URL, grouping multiple tags on the same function into a single
-     ``code_impl`` (``IMPL__core__*``) or ``test_case`` (``TC__core_utest__*`` /
-     ``TC__core_itest__*``) need.
+     ``code_impl`` (``IMPL__core__*`` / ``IMPL__relayactuator__*``) or ``test_case``
+     (``TC__core_utest__*`` / ``TC__core_itest__*``) need.
    * Optionally ingests a JUnit XML report (``--junit-xml <path>``, e.g. from
      ``cargo nextest``) so each ``test_case`` records its live ``passed`` / ``failed`` /
      ``skipped`` result.
-   * Writes ``docs/_components/core/generated_traces.rst``.
+   * Writes ``docs/_components/core/generated_traces.rst`` and
+     ``docs/_components/relayactuator/generated_traces.rst``.
 
 3. **Central Sphinx build & validation (``make html`` / ``make strict``):**
 
@@ -65,10 +67,10 @@ How the Pipeline Works
 
 4. **Onboarding additional repositories:**
 
-   * Any sibling repository (``api``, ``database``, ``website``, ``android``, ``ios``,
-     ``relayactuator``, ``debian``) plugs into the same pipeline by adding a ``docs/``
-     folder with ``components.rst`` and ``requirements/*.rst``, registering a sync entry
-     in ``scripts/sync_components.py``, and adding a checkout step in
+   * Remaining sibling repositories (``api``, ``database``, ``website``, ``android``,
+     ``ios``, ``debian``) plug into the same pipeline by adding a ``docs/`` folder with
+     ``components.rst`` and ``requirements/*.rst``, registering a sync entry in
+     ``scripts/sync_components.py``, and adding a checkout step in
      ``.github/workflows/docs.yml``.
 
 Local Setup & Build Commands
@@ -107,8 +109,8 @@ when ``.venv`` exists, so activating the virtual environment is optional.
    # Enrich test_case entries with live pass/fail results from cargo nextest JUnit XML
    make strict JUNIT_XML=../aquariumcontrol-core/target/nextest/default/junit.xml
 
-   # Override the path to aquariumcontrol-core (default: ../aquariumcontrol-core)
-   make html CORE_DIR=/path/to/aquariumcontrol-core
+   # Override paths to sibling component repositories
+   make html CORE_DIR=/path/to/aquariumcontrol-core RELAYACTUATOR_DIR=/path/to/aquariumcontrol-relayactuator
 
    # Individual pipeline steps
    make metamodel-diagram  # Render metamodel/metamodel.dot -> SVG & PNG
@@ -145,7 +147,8 @@ comments directly above (or inside) the item:
 GitHub Actions CI
 =================
 
-``.github/workflows/docs.yml`` checks out both ``aquariumcontrol-doc`` and
-``aquariumcontrol-core``, installs Graphviz and ``requirements.txt``, and runs
-``make strict CORE_DIR=../aquariumcontrol-core`` on every push and pull request targeting
-``main``.
+``.github/workflows/docs.yml`` checks out ``aquariumcontrol-doc``,
+``aquariumcontrol-core``, and ``aquariumcontrol-relayactuator``, installs Graphviz,
+PlantUML, and ``requirements.txt``, and runs
+``make strict CORE_DIR=../aquariumcontrol-core RELAYACTUATOR_DIR=../aquariumcontrol-relayactuator``
+on every push and pull request targeting ``main``.

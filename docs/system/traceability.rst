@@ -3,8 +3,10 @@ Traceability & Coverage Statistics
 =====================================
 
 Live end-to-end traceability statistics aggregated across ``aquariumcontrol-doc``
-(Level 1: ``hazard``, ``sys_req``, ``feat``) and ``aquariumcontrol-core``
-(Level 2: ``sw_req``, ``comp``, auto-extracted ``code_impl`` and ``test_case``).
+(Level 1: ``hazard``, ``sys_req``, ``feat``, ``sys_arc``, ``arc_int``) and
+onboarded component repositories — ``aquariumcontrol-core`` and
+``aquariumcontrol-relayactuator`` (Level 2: ``sw_mod``, ``comp``, ``sw_req``,
+auto-extracted ``code_impl`` and ``test_case``).
 
 All counts and percentages below are computed dynamically by Sphinx-Needs on every
 documentation build.
@@ -69,24 +71,30 @@ Artifact Inventory
    * - System Architecture Views (``sys_arc``)
      - :need_count:`type == 'sys_arc'`
      - ``aquariumcontrol-doc``
+   * - Architecture Interfaces (``arc_int``)
+     - :need_count:`type == 'arc_int'`
+     - ``aquariumcontrol-doc``
    * - Software Modules (``sw_mod``)
      - :need_count:`type == 'sw_mod'`
-     - ``aquariumcontrol-core/docs/``
+     - ``aquariumcontrol-core/docs/``, ``aquariumcontrol-relayactuator/docs/``
    * - Components (``comp``)
      - :need_count:`type == 'comp'`
-     - ``aquariumcontrol-core/docs/``
+     - ``aquariumcontrol-core/docs/``, ``aquariumcontrol-relayactuator/docs/``
    * - Software Requirements (``sw_req``)
      - :need_count:`type == 'sw_req'`
-     - ``aquariumcontrol-core/docs/``
+     - ``aquariumcontrol-core/docs/``, ``aquariumcontrol-relayactuator/docs/``
    * - Implementation Traces (``code_impl``)
      - :need_count:`type == 'code_impl'`
-     - Auto-extracted from Rust ``src/``
+     - Auto-extracted from Rust ``src/`` & Arduino ``*.ino``
    * - Unit Tests (``test_case``, ``unit``)
      - :need_count:`type == 'test_case' and test_level == 'unit'`
      - Auto-extracted from Rust ``src/``
    * - Integration Tests (``test_case``, ``integration``)
      - :need_count:`type == 'test_case' and test_level == 'integration'`
      - Auto-extracted from Rust ``tests/``
+   * - Manual / Bench Tests (``test_case``, ``manual``)
+     - :need_count:`type == 'test_case' and test_level == 'manual'`
+     - ``aquariumcontrol-relayactuator/docs/``
 
 Gap Analysis (Missing Traces)
 =============================
