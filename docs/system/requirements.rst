@@ -2,16 +2,129 @@
 System Requirements
 ===================
 
-Level-1 end-to-end system requirements (``sys_req`` / ``SYS_REQ__``).
+Level-1 end-to-end system requirements (``sys_req`` / ``SYS_REQ__``) transferred from
+``aquariumcontrol-core/doc/req/sys/system_requirements.md`` and governed by
+``metamodel/metamodel.yaml``.
 
-.. note::
-   The 55 existing OpenFastTrace system requirements currently stored in
-   ``aquariumcontrol-core/doc/req/sys/system_requirements.md`` should be migrated here
-   incrementally so ``aquariumcontrol-doc`` becomes the single source of truth for
-   Level-1 requirements across all 8 repositories. Below are starter examples showing
-   the Sphinx-Needs format defined by ``metamodel/metamodel.yaml``.
+General
+=======
 
-.. sys_req:: Protect Against Refill Overfill
+.. Legacy OFT ID: sysreq~general1~1
+.. sys_req:: Avoid Log Flooding
+   :id: SYS_REQ__general__avoid_log_flooding
+   :reqtype: Non-Functional
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__system_infrastructure
+   :version: 1
+
+   The control system shall inhibit any subsystem from repeatedly logging identical
+   warning or error messages.
+
+Water (Fresh Water Refill)
+==========================
+
+.. Legacy OFT ID: sysreq~water1~1
+.. sys_req:: Read Tank Level Switch Position
+   :id: SYS_REQ__water__read_level_switch
+   :reqtype: Functional
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__water_refill
+   :version: 1
+
+   The control system shall read the pre-processed tank level switch position signal.
+
+.. Legacy OFT ID: sysreq~water2~1
+.. sys_req:: Determine Refill Trigger
+   :id: SYS_REQ__water__determine_refill_trigger
+   :reqtype: Functional
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__water_refill
+   :version: 1
+
+   The control system shall use the tank level switch position to determine when to refill
+   fresh water.
+
+.. Legacy OFT ID: sysreq~water3~1
+.. sys_req:: Actuate Fresh Water Refill Pump
+   :id: SYS_REQ__water__actuate_refill_pump
+   :reqtype: Functional
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__water_refill
+   :version: 1
+
+   The control system shall actuate the fresh water pump to refill the main tank.
+
+.. Legacy OFT ID: sysreq~water4~1
+.. sys_req:: Log Refill Operation in Database
+   :id: SYS_REQ__water__log_refill_database
+   :reqtype: Functional
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__water_refill
+   :version: 1
+
+   The control system shall log each fresh water refill operation in the database.
+
+.. Legacy OFT ID: sysreq~water5~1
+.. sys_req:: Recognize Subsystem Error States
+   :id: SYS_REQ__water__recognize_error_states
+   :reqtype: Functional
+   :safety: property
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__water_refill
+   :version: 1
+
+   The control system shall recognize error states of database communication, sensor,
+   actuator, or main tank.
+
+.. Legacy OFT ID: sysreq~water6~1
+.. sys_req:: Reset Refill Error States Remotely
+   :id: SYS_REQ__water__reset_errors_remotely
+   :reqtype: Functional
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__water_refill
+   :version: 1
+
+   The control system shall allow the user to reset refill error states remotely.
+
+.. Legacy OFT ID: sysreq~water7~1
+.. sys_req:: Start Refill Controller Remotely
+   :id: SYS_REQ__water__start_remotely
+   :reqtype: Functional
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__water_refill
+   :version: 1
+
+   The control system shall allow the user to start the refill controller remotely.
+
+.. Legacy OFT ID: sysreq~water8~1
+.. sys_req:: Stop Refill Controller Remotely
+   :id: SYS_REQ__water__stop_remotely
+   :reqtype: Functional
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__water_refill
+   :version: 1
+
+   The control system shall allow the user to stop the refill controller remotely.
+
+.. Legacy OFT ID: sysreq~water9~1
+.. sys_req:: Protect Against Faulty Level Switch and Refill Overfill
    :id: SYS_REQ__water__overfill_protection
    :reqtype: Functional
    :safety: property
@@ -21,10 +134,425 @@ Level-1 end-to-end system requirements (``sys_req`` / ``SYS_REQ__``).
    :mitigates: HAZ__water_overfill
    :version: 1
 
-   The control system shall protect against faulty tank level switches and excessive fresh
-   water refills by enforcing maximum single-refill, hourly, and 24-hour volume and count
-   limits and inhibiting further refill operations upon violation.
+   The control system shall protect against a faulty tank level switch sensor causing
+   excessive fresh water refill by enforcing maximum single-refill, hourly, and 24-hour
+   volume and count limits and inhibiting further refill operations upon violation.
 
+Food (Automated Feeding)
+========================
+
+.. Legacy OFT ID: sysreq~food1~1
+.. sys_req:: Read Feed Schedule Entries
+   :id: SYS_REQ__food__read_schedule
+   :reqtype: Functional
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__food_dosing
+   :version: 1
+
+   The control system shall repeatedly read feed schedule entries from the database. Each
+   feed schedule entry defines when a feed profile is executed and with which frequency it
+   is repeated.
+
+.. Legacy OFT ID: sysreq~food2~1
+.. sys_req:: Read Feed Profiles
+   :id: SYS_REQ__food__read_profiles
+   :reqtype: Functional
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__food_dosing
+   :version: 1
+
+   The control system shall read the feed profiles from the database. Each feed profile
+   consists of ten phases where each phase consists of a pause and a feed subphase
+   defining which devices are ON or OFF. At the end of the feed profile, the feeder shall
+   be switched off and all other devices shall be switched on.
+
+.. Legacy OFT ID: sysreq~food3~1
+.. sys_req:: Execute Feed Profile per Schedule
+   :id: SYS_REQ__food__execute_scheduled_profile
+   :reqtype: Functional
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__food_dosing
+   :version: 1
+
+   The control system shall execute the feed profile as per feed schedule entry.
+
+.. Legacy OFT ID: sysreq~food4~1
+.. sys_req:: Execute Feed Profile per Remote Request
+   :id: SYS_REQ__food__execute_remote_profile
+   :reqtype: Functional
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__food_dosing
+   :version: 1
+
+   The control system shall execute the feed profile as per remote user request.
+
+.. Legacy OFT ID: sysreq~food5~1
+.. sys_req:: Stop Feed Operations Indefinitely
+   :id: SYS_REQ__food__stop_indefinitely
+   :reqtype: Functional
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__food_dosing
+   :version: 1
+
+   The control system shall allow the user to stop feed operations indefinitely.
+
+.. Legacy OFT ID: sysreq~food6~1
+.. sys_req:: Restart Feed Operations
+   :id: SYS_REQ__food__restart_operations
+   :reqtype: Functional
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__food_dosing
+   :version: 1
+
+   The control system shall allow the user to restart feed operations.
+
+.. Legacy OFT ID: sysreq~food7~1
+.. sys_req:: Log Feed Operation in Database
+   :id: SYS_REQ__food__log_database
+   :reqtype: Functional
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__food_dosing
+   :version: 1
+
+   The control system shall log any feed operation in the database.
+
+Mineral (Balling Dosing)
+========================
+
+.. Legacy OFT ID: sysreq~mineral1~1
+.. sys_req:: Read Balling Dosing Profiles
+   :id: SYS_REQ__mineral__read_profiles
+   :reqtype: Functional
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__mineral_dosing
+   :version: 1
+
+   The control system shall repeatedly read the Balling pump profiles from the database.
+
+.. Legacy OFT ID: sysreq~mineral2~1
+.. sys_req:: Compute Next Mineral Injection Due Time
+   :id: SYS_REQ__mineral__compute_next_due_time
+   :reqtype: Functional
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__mineral_dosing
+   :version: 1
+
+   The control system shall compute when the next mineral injection is due based on the
+   log of previous mineral injections.
+
+.. Legacy OFT ID: sysreq~mineral3~1
+.. sys_req:: Calculate Mineral Injection Duration
+   :id: SYS_REQ__mineral__calculate_injection_duration
+   :reqtype: Functional
+   :safety: livestock
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__mineral_dosing
+   :version: 1
+
+   The control system shall calculate the injection duration of each Balling pump based on
+   the volume flow of each pump and the desired mineral dosing quantity.
+
+.. Legacy OFT ID: sysreq~mineral4~1
+.. sys_req:: Log Mineral Dosing Operation in Database
+   :id: SYS_REQ__mineral__log_database
+   :reqtype: Functional
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__mineral_dosing
+   :version: 1
+
+   The control system shall log any mineral dosing operation in the database.
+
+.. Legacy OFT ID: sysreq~mineral5~1
+.. sys_req:: Execute Manual Mineral Dosing
+   :id: SYS_REQ__mineral__execute_manual_dosing
+   :reqtype: Functional
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__mineral_dosing
+   :version: 1
+
+   The control system shall allow the user to execute a mineral dosing for a specific pump.
+
+.. Legacy OFT ID: sysreq~mineral6~1
+.. sys_req:: Stop Mineral Dosing Indefinitely
+   :id: SYS_REQ__mineral__stop_indefinitely
+   :reqtype: Functional
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__mineral_dosing
+   :version: 1
+
+   The control system shall allow the user to stop mineral dosing operations indefinitely.
+
+.. Legacy OFT ID: sysreq~mineral7~1
+.. sys_req:: Restart Mineral Dosing
+   :id: SYS_REQ__mineral__restart_operations
+   :reqtype: Functional
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__mineral_dosing
+   :version: 1
+
+   The control system shall allow the user to restart mineral dosing operations.
+
+Schedule
+========
+
+.. Legacy OFT ID: sysreq~schedule1~1
+.. sys_req:: Read Actuator Schedule Entries
+   :id: SYS_REQ__schedule__read_entries
+   :reqtype: Functional
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__actuator_scheduling
+   :version: 1
+
+   The control system shall repeatedly read the actuator schedule entries from the
+   database. Each actuator schedule entry has a starting time of day and a stop time of
+   day determining the allowed operation window for mineral dosing, fresh water refill,
+   ventilation, and heating.
+
+.. Legacy OFT ID: sysreq~schedule2~1
+.. sys_req:: Inhibit Refill Operations Outside Operational Window
+   :id: SYS_REQ__schedule__inhibit_refill
+   :reqtype: Functional
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__actuator_scheduling
+   :version: 1
+
+   The control system shall inhibit fresh water refill operations if the current daytime
+   is outside the operation window for the actuator.
+
+.. Legacy OFT ID: sysreq~schedule3~1
+.. sys_req:: Inhibit Balling Dosing Outside Operational Window
+   :id: SYS_REQ__schedule__inhibit_mineral
+   :reqtype: Functional
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__actuator_scheduling
+   :version: 1
+
+   The control system shall inhibit Balling mineral dosing if the current daytime is
+   outside the operation window for the actuator.
+
+.. Legacy OFT ID: sysreq~schedule4~1
+.. sys_req:: Inhibit Heating Operations Outside Operational Window
+   :id: SYS_REQ__schedule__inhibit_heating
+   :reqtype: Functional
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__actuator_scheduling
+   :version: 1
+
+   The control system shall inhibit the use of the heater if the current daytime is
+   outside the operation window for the actuator.
+
+.. Legacy OFT ID: sysreq~schedule5~1
+.. sys_req:: Inhibit Ventilation Operations Outside Operational Window
+   :id: SYS_REQ__schedule__inhibit_ventilation
+   :reqtype: Functional
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__actuator_scheduling
+   :version: 1
+
+   The control system shall inhibit the use of the ventilation if the current daytime is
+   outside the operation window for the actuator.
+
+Relays
+======
+
+.. Legacy OFT ID: sysreq~relay1~1
+.. sys_req:: Control Aquarium System Actuators
+   :id: SYS_REQ__relays__control_actuators
+   :reqtype: Functional
+   :safety: livestock
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__relay_actuation
+   :version: 1
+
+   The control system shall control the following actuators:
+
+   * Protein skimmer
+   * Main pump #1
+   * Main pump #2
+   * Auxiliary pump #1
+   * Auxiliary pump #2
+   * Heater
+   * Feeder
+
+.. sys_req:: Controllino Heartbeat and Safe-State Fallback
+   :id: SYS_REQ__relays__controllino_heartbeat
+   :reqtype: Operational
+   :safety: livestock
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__relay_actuation
+   :mitigates: HAZ__controller_hang_relay_stuck
+   :version: 1
+
+   The control system shall periodically send heartbeats to the Controllino relay actuator
+   so that loss of communication or a controller stall triggers the Controllino silence
+   watchdog ("dead man's switch") and returns relays to their safe default states.
+
+Sensors
+=======
+
+.. Legacy OFT ID: sysreq~sensors1~1
+.. sys_req:: Read Aquarium Sensors
+   :id: SYS_REQ__sensors__read_aquarium_sensors
+   :reqtype: Functional
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__sensor_recording
+   :version: 1
+
+   The control system shall read from the following sensors:
+
+   * Atlas Scientific temperature sensor for water temperature
+   * Atlas Scientific pH sensor
+   * Atlas Scientific conductivity sensor
+   * DHT11/DHT22 ambient temperature and humidity sensor
+   * DS18B20 temperature sensor for water temperature
+   * DS18B20 temperature sensor for ambient temperature
+   * Tank level switch
+
+Thermal (Heating & Ventilation)
+===============================
+
+.. Legacy OFT ID: sysreq~thermal1~1
+.. sys_req:: Reduce Water Temperature via Ventilation
+   :id: SYS_REQ__thermal__ventilation_cooling
+   :reqtype: Functional
+   :safety: livestock
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__thermal_control
+   :version: 1
+
+   The control system shall reduce the water temperature by actuating ventilation fans
+   depending on the actual water temperature.
+
+.. Legacy OFT ID: sysreq~thermal2~1
+.. sys_req:: Read Ventilation Target Temperature Window
+   :id: SYS_REQ__thermal__read_ventilation_window
+   :reqtype: Functional
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__thermal_control
+   :version: 1
+
+   The control system shall repeatedly read the target temperature window for the
+   ventilation control from the database.
+
+.. Legacy OFT ID: sysreq~thermal3~1
+.. sys_req:: Stop Ventilation Control Remotely
+   :id: SYS_REQ__thermal__stop_ventilation_remotely
+   :reqtype: Functional
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__thermal_control
+   :version: 1
+
+   The control system shall allow the user to stop the ventilation control remotely.
+
+.. Legacy OFT ID: sysreq~thermal4~1
+.. sys_req:: Restart Ventilation Control Remotely
+   :id: SYS_REQ__thermal__restart_ventilation_remotely
+   :reqtype: Functional
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__thermal_control
+   :version: 1
+
+   The control system shall allow the user to restart the ventilation control remotely.
+
+.. Legacy OFT ID: sysreq~thermal5~1
+.. sys_req:: Increase Water Temperature via Heater
+   :id: SYS_REQ__thermal__heater_heating
+   :reqtype: Functional
+   :safety: livestock
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__thermal_control
+   :version: 1
+
+   The control system shall increase the water temperature by actuating a heater depending
+   on the actual water temperature.
+
+.. Legacy OFT ID: sysreq~thermal6~1
+.. sys_req:: Read Heating Target Temperature Window
+   :id: SYS_REQ__thermal__read_heating_window
+   :reqtype: Functional
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__thermal_control
+   :version: 1
+
+   The control system shall repeatedly read the target temperature window for the heating
+   control from the database.
+
+.. Legacy OFT ID: sysreq~thermal7~1
+.. sys_req:: Stop Heating Control Remotely
+   :id: SYS_REQ__thermal__stop_heating_remotely
+   :reqtype: Functional
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__thermal_control
+   :version: 1
+
+   The control system shall allow the user to stop the heating control remotely.
+
+.. Legacy OFT ID: sysreq~thermal8~1
+.. sys_req:: Restart Heating Control Remotely
+   :id: SYS_REQ__thermal__restart_heating_remotely
+   :reqtype: Functional
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__thermal_control
+   :version: 1
+
+   The control system shall allow the user to restart the heating control remotely.
+
+.. Legacy OFT ID: sysreq~thermal9~1
 .. sys_req:: Inhibit Heater on Low Sump Water Level
    :id: SYS_REQ__thermal__heater_safety_interlock
    :reqtype: Functional
@@ -38,6 +566,7 @@ Level-1 end-to-end system requirements (``sys_req`` / ``SYS_REQ__``).
    The control system shall inhibit the heater if the tank level switch reports a low water
    level for an extended configured period.
 
+.. Legacy OFT ID: sysreq~thermal10~1
 .. sys_req:: Abort Startup on Overlapping Heating and Ventilation Windows
    :id: SYS_REQ__thermal__distinct_temperature_windows
    :reqtype: Functional
@@ -51,8 +580,36 @@ Level-1 end-to-end system requirements (``sys_req`` / ``SYS_REQ__``).
    Upon startup, the control system shall check whether the target temperature windows for
    heating and ventilation overlap, and shall abort startup if an overlap is detected.
 
-.. sys_req:: Guard System Liveness with Hardware Watchdogs
-   :id: SYS_REQ__watchmen__hardware_watchdog
+.. Legacy OFT ID: sysreq~thermal11~1
+.. sys_req:: Temperature Gradient Calculation
+   :id: SYS_REQ__thermal__temperature_gradient
+   :reqtype: Functional
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__thermal_control
+   :version: 1
+
+   The control system shall calculate the temperature gradient for monitoring purposes.
+
+Watchmen (Self-Monitoring & Watchdog)
+=====================================
+
+.. Legacy OFT ID: sysreq~watchmen~1
+.. sys_req:: Self Monitoring and Liveness
+   :id: SYS_REQ__watchmen__self_monitoring
+   :reqtype: Operational
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__relay_actuation
+   :version: 1
+
+   The control system shall monitor its own execution liveness and timing health.
+
+.. Legacy OFT ID: sysreq~watchmen2~1
+.. sys_req:: Pet Hardware Watchdog
+   :id: SYS_REQ__watchmen__pet_hardware_watchdog
    :reqtype: Operational
    :safety: livestock
    :security: NO
@@ -61,14 +618,172 @@ Level-1 end-to-end system requirements (``sys_req`` / ``SYS_REQ__``).
    :mitigates: HAZ__controller_hang_relay_stuck
    :version: 1
 
-   The control system shall periodically pet the Raspberry Pi hardware watchdog and send
-   heartbeats to the Controllino relay actuator so that any software stall triggers a safe
-   system reboot and returns relays to their safe default states.
+   The control system shall pet the hardware watchdog at regular intervals to verify
+   process liveness.
+
+.. Legacy OFT ID: sysreq~watchmen3~1
+.. sys_req:: Detect Execution Stalls and Trigger Reboot
+   :id: SYS_REQ__watchmen__reboot_on_stall
+   :reqtype: Operational
+   :safety: livestock
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__relay_actuation
+   :mitigates: HAZ__controller_hang_relay_stuck
+   :version: 1
+
+   The control system shall detect execution stalls or component failures and signal the
+   watchdog to trigger a safe system reboot.
+
+Recorder
+========
+
+.. Legacy OFT ID: sysreq~recorder~1
+.. sys_req:: Record Measurement Signals in Database
+   :id: SYS_REQ__recorder__record_measurements
+   :reqtype: Functional
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__sensor_recording
+   :version: 1
+
+   The control system shall regularly record measurement signals in the database.
+
+.. Legacy OFT ID: sysreq~recorder2~1
+.. sys_req:: Filter Raw Sensor Readings
+   :id: SYS_REQ__recorder__iir_filter_readings
+   :reqtype: Functional
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__sensor_recording
+   :version: 1
+
+   The control system shall filter raw sensor readings using an infinite impulse response
+   (IIR) filter to eliminate measurement noise.
+
+Utilities
+=========
+
+.. Legacy OFT ID: sysreq~utilities1~1
+.. sys_req:: Process OS Shutdown Signals
+   :id: SYS_REQ__utilities__process_os_signals
+   :reqtype: Operational
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__system_infrastructure
+   :version: 1
+
+   The control system shall receive signals from the operating system and react
+   accordingly.
+
+.. Legacy OFT ID: sysreq~utilities2~1
+.. sys_req:: Read Configuration File on Startup
+   :id: SYS_REQ__utilities__read_configuration
+   :reqtype: Operational
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__system_infrastructure
+   :version: 1
+
+   The control system shall read all configuration parameters from a local configuration
+   file on startup.
+
+.. Legacy OFT ID: sysreq~utilities3~1
+.. sys_req:: Verify Version Hash Compatibility
+   :id: SYS_REQ__utilities__verify_version_compatibility
+   :reqtype: Operational
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__system_infrastructure
+   :version: 1
+
+   The control system shall verify that its internal version information and hash are
+   compatible with the database schema on startup.
+
+.. Legacy OFT ID: sysreq~utilities4~1
+.. sys_req:: Publish Process ID File
+   :id: SYS_REQ__utilities__publish_pid_file
+   :reqtype: Operational
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__system_infrastructure
+   :version: 1
+
+   The control system shall publish its process ID (PID) to a file on startup to prevent
+   duplicate running instances.
+
+Dispatch (IPC Messaging)
+========================
+
+.. Legacy OFT ID: sysreq~messaging~1
+.. sys_req:: Receive POSIX Queue Messages
+   :id: SYS_REQ__dispatch__receive_posix_messages
+   :reqtype: Interface
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__system_infrastructure
+   :version: 1
+
+   The control system shall receive POSIX messages from the operating system and react
+   accordingly.
+
+Simulator
+=========
+
+.. Legacy OFT ID: sysreq~simulator1~1
+.. sys_req:: Simulator Interface for Virtual Sensor Readings
+   :id: SYS_REQ__simulator__virtual_sensor_readings
+   :reqtype: Interface
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__hardware_simulator
+   :version: 1
+
+   If configured to do so, the control system shall allow replacing the sensor readings
+   with artificial values generated by a test server application.
+
+.. Legacy OFT ID: sysreq~simulator2~1
+.. sys_req:: Simulator Interface for Virtual Actuator Commands
+   :id: SYS_REQ__simulator__virtual_actuator_commands
+   :reqtype: Interface
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__hardware_simulator
+   :version: 1
+
+   If configured to do so, the control system shall communicate actuator commands to a
+   test server application instead of the real actuators.
+
+Database
+========
+
+.. Legacy OFT ID: sysreq~database1~1
+.. sys_req:: Low-Level Database Communication Interface
+   :id: SYS_REQ__database__low_level_interface
+   :reqtype: Interface
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__system_infrastructure
+   :version: 1
+
+   The control system shall provide a reliable low-level database communication interface
+   supporting connection pooling, startup schema and timeout validation, connection
+   keep-alive checks, and typed query and timestamp helpers shared across all subsystems.
 
 Traceability Overview
 =====================
 
 .. needtable:: System Requirements Allocation
    :types: sys_req
-   :columns: id, title, safety, security, status, satisfied_by, mitigates
+   :columns: id, title, reqtype, safety, status, satisfied_by, mitigates
    :style: table

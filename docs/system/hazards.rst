@@ -66,7 +66,7 @@ property, and system security using the ``hazard`` need type defined in
    :effect: Dosing pump, refill pump, or heater remains active indefinitely if the Raspberry Pi software stalls.
    :root_cause: Process deadlock, kernel panic, or lost serial communication between Raspberry Pi and Controllino.
    :affects: FEAT__relay_actuation
-   :mitigated_by: SYS_REQ__watchmen__hardware_watchdog
+   :mitigated_by: SYS_REQ__watchmen__pet_hardware_watchdog, SYS_REQ__watchmen__reboot_on_stall, SYS_REQ__relays__controllino_heartbeat
    :version: 1
 
    If the control daemon stalls while an actuator relay is energized, both the Raspberry Pi

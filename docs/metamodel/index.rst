@@ -11,10 +11,6 @@ the scope, safety profile, and polyglot multi-repository architecture of Aquariu
 The machine-readable definition lives in ``metamodel/metamodel.yaml`` (validated against
 ``metamodel/metamodel-schema.json``) and is loaded directly by Sphinx in ``docs/conf.py``.
 
-.. contents:: Contents
-   :depth: 2
-   :local:
-
 Comparison: Eclipse S-CORE vs. AquariumControl
 ==============================================
 

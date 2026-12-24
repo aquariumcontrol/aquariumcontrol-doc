@@ -76,3 +76,34 @@ Component repositories link their ``comp`` elements to these features via ``:bel
 
    Provides authenticated monitoring and configuration through the PHP REST API, dynamic
    webpage, Android app (KMP), and iOS app.
+
+.. feat:: Actuator Operational Scheduling
+   :id: FEAT__actuator_scheduling
+   :status: valid
+   :safety: none
+   :security: NO
+   :version: 1
+
+   Loads per-actuator daily operational time windows from MariaDB and inhibits fresh water
+   refill, Balling dosing, heating, or ventilation outside their configured windows.
+
+.. feat:: Core System Infrastructure
+   :id: FEAT__system_infrastructure
+   :status: valid
+   :safety: none
+   :security: NO
+   :version: 1
+
+   Provides shared platform infrastructure including configuration loading, OS signal
+   handling, PID lock files, database connection pooling, version compatibility checks,
+   POSIX message queue IPC, and log flood suppression.
+
+.. feat:: Hardware-in-the-Loop Simulator Interface
+   :id: FEAT__hardware_simulator
+   :status: valid
+   :safety: none
+   :security: NO
+   :version: 1
+
+   Allows replacing physical sensors and actuators with a virtual TCP test server for
+   development and automated system testing.
