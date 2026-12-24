@@ -42,14 +42,14 @@ loop up to 1 + actuation_retries attempts
         fw --> drv : 8-byte error frame\n['C', 0, 0, cs1, 0, 0, 0, cs2]
     end
 
-    drv -> drv : read_exact(8 bytes) &\ncheck_controllino_checksums()
+    drv -> drv : read_exact(8 bytes) &\nvalidate_controllino_response(sent, received)
 
-    alt response checksums valid
+    alt valid XOR checksums, not 'C'/'E', and received == sent
         drv --> rm : Ok(())
         rm --> sub : true (actuation confirmed)
         note over rm : exit retry loop
-    else IncorrectChecksum (line noise / framing desync)
-        drv --> rm : Err(RelayError::IncorrectChecksum)
+    else bad XOR / 'C' / 'E' / mismatched frame
+        drv --> rm : Err(IncorrectChecksum | ControllinoCommandError | UnexpectedResponse)
         rm -> drv : flush_buffer()\n[ClearBuffer::All + processing wait]
         note right of rm
             sleep pause_between_retries_millis
