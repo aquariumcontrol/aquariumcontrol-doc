@@ -20,6 +20,7 @@ author = "Uwe Martin"
 extensions = [
     "sphinx_needs",
     "sphinx.ext.graphviz",
+    "sphinxcontrib.plantuml",
     "myst_parser",
 ]
 
@@ -30,6 +31,8 @@ html_theme = "furo"
 html_static_path = ["_assets"]
 html_logo = "_assets/images/Logo.png"
 graphviz_output_format = "svg"
+plantuml = "plantuml"
+plantuml_output_format = "svg"
 
 # ------------------------------------------------------------------------------
 # Load Sphinx-Needs metamodel from metamodel/metamodel.yaml (S-CORE-inspired)
