@@ -28,4 +28,15 @@ interact.
       by Apache alongside native **Android (Kotlin/KMP)** and **iOS (Swift + KMP)**
       clients communicating with the REST API.
 
-   See :doc:`/hardware/control_cabinet` for physical wiring and hardware assembly details.
+   In addition, ``aquariumcontrol-core`` ships two on-demand operator tools invoked from
+   the Raspberry Pi shell (not persistent daemons):
+
+   * **aquarium_commissioning** (:need:`COMP__core__commissioning`) — interactive TUI
+     accessing sensors and the Controllino/GPIO actuators directly for hardware
+     commissioning (must not run concurrently with ``aquarium_control``).
+   * **aquarium_client** (:need:`COMP__core__cli_client`) — CLI client sharing the POSIX
+     message queue binary protocol with ``aquarium_control`` and the PHP REST API to send
+     control commands from the shell.
+
+   See :doc:`/hardware/control_cabinet` for physical wiring and :doc:`/operations/commissioning`
+   for commissioning usage.

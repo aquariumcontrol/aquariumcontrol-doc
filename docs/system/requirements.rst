@@ -727,6 +727,34 @@ Database
    supporting connection pooling, startup schema and timeout validation, connection
    keep-alive checks, and typed query and timestamp helpers shared across all subsystems.
 
+Local Admin & Commissioning Tools
+=================================
+
+.. sys_req:: Interactive Hardware Commissioning Tool
+   :id: SYS_REQ__tools__hardware_commissioning
+   :reqtype: Operational
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__local_admin_tools
+   :version: 1
+
+   The system shall provide an interactive terminal tool allowing an operator to inspect
+   live sensor readings and manually actuate individual relays directly against hardware
+   during installation and maintenance when the main control daemon is stopped.
+
+.. sys_req:: Local Shell Control Client
+   :id: SYS_REQ__tools__shell_client
+   :reqtype: Operational
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__local_admin_tools
+   :version: 1
+
+   The system shall provide a command-line client allowing an operator to send remote
+   control commands from the shell to the running control daemon via POSIX message queues.
+
 Traceability Overview
 =====================
 

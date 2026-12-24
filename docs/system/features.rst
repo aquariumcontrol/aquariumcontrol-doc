@@ -109,3 +109,14 @@ Component repositories link their ``comp`` elements to these features via ``:bel
 
    Allows replacing physical sensors and actuators with a virtual TCP test server for
    development and automated system testing.
+
+.. feat:: Hardware Commissioning and Local CLI Tools
+   :id: FEAT__local_admin_tools
+   :status: valid
+   :safety: none
+   :security: NO
+   :version: 1
+
+   Provides on-demand operator tools executed directly in the Raspberry Pi shell: an
+   interactive TUI for low-level sensor/actuator hardware commissioning and a CLI client
+   for sending control commands to the running control daemon over POSIX message queues.
