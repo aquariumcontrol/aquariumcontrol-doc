@@ -228,7 +228,6 @@ needs_types:
     optional_links:
       implements: arc_int
       uses: arc_int
-      consists_of: comp
     tags:
       - architecture_element
       - component_level

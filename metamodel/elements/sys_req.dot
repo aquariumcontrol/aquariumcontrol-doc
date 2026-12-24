@@ -1,0 +1,40 @@
+digraph Element_sys_req {
+    graph [
+        rankdir=LR,
+        splines=true,
+        nodesep=0.40,
+        ranksep=0.95,
+        pad=0.20,
+        bgcolor="white"
+    ];
+    node [
+        shape=box,
+        style="rounded,filled",
+        fontname="Helvetica",
+        fontsize=10,
+        margin="0.14,0.09"
+    ];
+    edge [
+        fontname="Helvetica",
+        fontsize=9,
+        arrowsize=0.75
+    ];
+
+    sys_req [fillcolor="#DAE8FC", color="#6C8EBF", penwidth=2.6, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="2"><TR><TD><B><FONT POINT-SIZE="12">sys_req</FONT></B>  <FONT POINT-SIZE="9">(SYS_REQ__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="9" COLOR="#333333">System Requirement</FONT></TD></TR></TABLE>>];
+    hazard [fillcolor="#F8CECC", color="#B85450", penwidth=1.2, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1"><TR><TD><B>hazard</B>  <FONT POINT-SIZE="8">(HAZ__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="8" COLOR="#555555">Operational Hazard</FONT></TD></TR></TABLE>>];
+    feat [fillcolor="#FFF2CC", color="#D6B656", penwidth=1.2, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1"><TR><TD><B>feat</B>  <FONT POINT-SIZE="8">(FEAT__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="8" COLOR="#555555">System Feature</FONT></TD></TR></TABLE>>];
+    sys_arc [fillcolor="#FFF2CC", color="#D6B656", penwidth=1.2, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1"><TR><TD><B>sys_arc</B>  <FONT POINT-SIZE="8">(SYS_ARC__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="8" COLOR="#555555">System Architecture View</FONT></TD></TR></TABLE>>];
+    sw_req [fillcolor="#D5E8D4", color="#82B366", penwidth=1.2, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1"><TR><TD><B>sw_req</B>  <FONT POINT-SIZE="8">(SW_REQ__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="8" COLOR="#555555">Software Requirement</FONT></TD></TR></TABLE>>];
+    arc_int [fillcolor="#D5E8D4", color="#82B366", penwidth=1.2, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1"><TR><TD><B>arc_int</B>  <FONT POINT-SIZE="8">(INT__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="8" COLOR="#555555">Architecture Interface</FONT></TD></TR></TABLE>>];
+    dec_rec [fillcolor="#E1D5E7", color="#9673A6", penwidth=1.2, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1"><TR><TD><B>dec_rec</B>  <FONT POINT-SIZE="8">(ADR__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="8" COLOR="#555555">Architecture Decision Record</FONT></TD></TR></TABLE>>];
+    test_case [fillcolor="#FFE6CC", color="#D79B00", penwidth=1.2, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1"><TR><TD><B>test_case</B>  <FONT POINT-SIZE="8">(TC__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="8" COLOR="#555555">Test Case</FONT></TD></TR></TABLE>>];
+
+    arc_int -> sys_req [label=" fulfils ", style=dashed, color="#444444", penwidth=1.2];
+    dec_rec -> sys_req [label=" affects ", style=dashed, color="#B85450", penwidth=1.2];
+    hazard -> sys_req [label=" mitigated_by ", style=dashed, color="#B85450", penwidth=1.2];
+    sw_req -> sys_req [label=" derived_from ", style=dashed, color="#2B5B84", penwidth=1.2];
+    sys_arc -> sys_req [label=" fulfils ", style=dashed, color="#444444", penwidth=1.2];
+    sys_req -> feat [label=" satisfied_by ", style=solid, color="#444444", penwidth=1.6];
+    sys_req -> hazard [label=" mitigates ", style=dashed, color="#B85450", penwidth=1.2];
+    test_case -> sys_req [label=" fully_verifies / partially_verifies ", style=dashed, color="#D79B00", penwidth=1.2];
+}

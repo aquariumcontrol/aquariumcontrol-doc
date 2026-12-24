@@ -1,0 +1,27 @@
+digraph Element_code_impl {
+    graph [
+        rankdir=LR,
+        splines=true,
+        nodesep=0.40,
+        ranksep=0.95,
+        pad=0.20,
+        bgcolor="white"
+    ];
+    node [
+        shape=box,
+        style="rounded,filled",
+        fontname="Helvetica",
+        fontsize=10,
+        margin="0.14,0.09"
+    ];
+    edge [
+        fontname="Helvetica",
+        fontsize=9,
+        arrowsize=0.75
+    ];
+
+    code_impl [fillcolor="#E8F5E9", color="#2E7D32", penwidth=2.6, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="2"><TR><TD><B><FONT POINT-SIZE="12">code_impl</FONT></B>  <FONT POINT-SIZE="9">(IMPL__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="9" COLOR="#333333">Code Implementation Trace</FONT></TD></TR></TABLE>>];
+    sw_req [fillcolor="#D5E8D4", color="#82B366", penwidth=1.2, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1"><TR><TD><B>sw_req</B>  <FONT POINT-SIZE="8">(SW_REQ__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="8" COLOR="#555555">Software Requirement</FONT></TD></TR></TABLE>>];
+
+    code_impl -> sw_req [label=" implements ", style=solid, color="#2E7D32", penwidth=1.6];
+}

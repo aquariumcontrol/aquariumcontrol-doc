@@ -274,7 +274,6 @@ digraph AquariumControlMetamodel {
     comp -> comp_arc     [dir=back, label=" belongs_to", penwidth=1.5];
     sw_req -> comp_arc   [dir=back, label=" fulfils", style=dashed, color="#666666"];
     comp -> arc_int      [label=" implements / uses", style=dashed, color="#666666"];
-    comp:w -> comp:sw    [label=" consists_of ", style=dashed, color="#666666"];
     comp_arc -> arc_int  [label=" uses", style=dashed, color="#666666", constraint=false];
     sw_req -> arc_int    [dir=back, label=" fulfils", style=dashed, color="#666666", constraint=false];
 

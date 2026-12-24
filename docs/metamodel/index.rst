@@ -118,6 +118,140 @@ available as ``metamodel/metamodel.svg`` / ``metamodel/metamodel.png``).
    :alt: AquariumControl Sphinx-Needs Metamodel Diagram
    :width: 100%
 
+Metamodel Element Linkages
+==========================
+
+Each diagram below is automatically generated from ``metamodel/metamodel.yaml``
+(via ``scripts/generate_element_diagrams.py``) and shows a single metamodel element
+(highlighted in bold) together with its direct incoming and outgoing linkages.
+Solid arrows indicate **mandatory** links; dashed arrows indicate **optional** links.
+
+``hazard`` (``HAZ__``)
+----------------------
+
+.. figure:: /_assets/metamodel/elements/hazard.svg
+   :alt: Incoming and outgoing linkages of hazard (HAZ__)
+   :align: center
+
+   Operational Hazard — incoming and outgoing linkages.
+
+``sys_req`` (``SYS_REQ__``)
+---------------------------
+
+.. figure:: /_assets/metamodel/elements/sys_req.svg
+   :alt: Incoming and outgoing linkages of sys_req (SYS_REQ__)
+   :align: center
+
+   System Requirement — incoming and outgoing linkages.
+
+``feat`` (``FEAT__``)
+---------------------
+
+.. figure:: /_assets/metamodel/elements/feat.svg
+   :alt: Incoming and outgoing linkages of feat (FEAT__)
+   :align: center
+
+   System Feature — incoming and outgoing linkages.
+
+``sys_arc`` (``SYS_ARC__``)
+---------------------------
+
+.. figure:: /_assets/metamodel/elements/sys_arc.svg
+   :alt: Incoming and outgoing linkages of sys_arc (SYS_ARC__)
+   :align: center
+
+   System Architecture View — incoming and outgoing linkages.
+
+``sw_req`` (``SW_REQ__``)
+-------------------------
+
+.. figure:: /_assets/metamodel/elements/sw_req.svg
+   :alt: Incoming and outgoing linkages of sw_req (SW_REQ__)
+   :align: center
+
+   Software Requirement — incoming and outgoing linkages.
+
+``sw_mod`` (``MOD__``)
+----------------------
+
+.. figure:: /_assets/metamodel/elements/sw_mod.svg
+   :alt: Incoming and outgoing linkages of sw_mod (MOD__)
+   :align: center
+
+   Software Module — incoming and outgoing linkages.
+
+``comp`` (``COMP__``)
+---------------------
+
+.. figure:: /_assets/metamodel/elements/comp.svg
+   :alt: Incoming and outgoing linkages of comp (COMP__)
+   :align: center
+
+   Component — incoming and outgoing linkages.
+
+``comp_arc`` (``COMP_ARC__``)
+-----------------------------
+
+.. figure:: /_assets/metamodel/elements/comp_arc.svg
+   :alt: Incoming and outgoing linkages of comp_arc (COMP_ARC__)
+   :align: center
+
+   Component Architecture View — incoming and outgoing linkages.
+
+``arc_int`` (``INT__``)
+-----------------------
+
+.. figure:: /_assets/metamodel/elements/arc_int.svg
+   :alt: Incoming and outgoing linkages of arc_int (INT__)
+   :align: center
+
+   Architecture Interface — incoming and outgoing linkages.
+
+``dec_rec`` (``ADR__``)
+-----------------------
+
+.. figure:: /_assets/metamodel/elements/dec_rec.svg
+   :alt: Incoming and outgoing linkages of dec_rec (ADR__)
+   :align: center
+
+   Architecture Decision Record — incoming and outgoing linkages.
+
+``code_impl`` (``IMPL__``)
+--------------------------
+
+.. figure:: /_assets/metamodel/elements/code_impl.svg
+   :alt: Incoming and outgoing linkages of code_impl (IMPL__)
+   :align: center
+
+   Code Implementation Trace — incoming and outgoing linkages.
+
+``test_case`` (``TC__``)
+------------------------
+
+.. figure:: /_assets/metamodel/elements/test_case.svg
+   :alt: Incoming and outgoing linkages of test_case (TC__)
+   :align: center
+
+   Test Case — incoming and outgoing linkages.
+
+``ver_report`` (``VREP__``)
+---------------------------
+
+.. figure:: /_assets/metamodel/elements/ver_report.svg
+   :alt: Incoming and outgoing linkages of ver_report (VREP__)
+   :align: center
+
+   Release Verification Report — incoming and outgoing linkages.
+
+``doc_guide`` (``DOC__``)
+-------------------------
+
+.. figure:: /_assets/metamodel/elements/doc_guide.svg
+   :alt: Incoming and outgoing linkages of doc_guide (DOC__)
+   :align: center
+
+   User or Developer Guide — incoming and outgoing linkages.
+
 Base Options (Inherited by All Need Types)
 ==========================================
 
@@ -231,7 +365,7 @@ Software or firmware component inside a repository (e.g. ``COMP__CORE_REFILL``, 
 * **Color:** ``#D5E8D4`` | **Tags:** ``architecture_element``, ``component_level``
 * **Mandatory options:** ``id`` (``^COMP__[a-z0-9_]+(__[a-z0-9_]+)?$``), ``repo``, ``language`` (``rust|kotlin|swift|php|javascript|sql|cpp_arduino|bash``), ``status``, ``safety``, ``security``, ``version``
 * **Mandatory links:** ``belongs_to`` → ``feat``
-* **Optional links:** ``implements`` → ``arc_int``, ``uses`` → ``arc_int``, ``consists_of`` → ``comp``
+* **Optional links:** ``implements`` → ``arc_int``, ``uses`` → ``arc_int``
 
 ``comp_arc`` — Component Architecture View (Prefix: ``COMP_ARC__``)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -335,7 +469,7 @@ Link Types
    * - ``consists_of``
      - consists of
      - part of
-     - ``sw_mod`` → ``comp``, ``comp`` → sub-``comp``
+     - ``sw_mod`` → ``comp``
    * - ``includes``
      - includes
      - included by

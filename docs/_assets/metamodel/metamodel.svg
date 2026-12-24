@@ -149,7 +149,7 @@
 <text xml:space="preserve" text-anchor="start" x="713.75" y="-159.1" font-family="Helvetica,sans-Serif" font-size="8.00">test_level, framework, file, line, result</text>
 </g>
 <!-- sys_req&#45;&gt;test_case -->
-<g id="edge24" class="edge">
+<g id="edge23" class="edge">
 <title>sys_req&#45;&gt;test_case</title>
 <path fill="none" stroke="#d79b00" stroke-dasharray="5,2" d="M1364.67,-625.9C1589.15,-594.95 2125.94,-499.28 1941,-310.3 1892.53,-260.77 742.47,-332.83 694,-283.3 670.35,-259.13 699.92,-228.81 730.48,-206.82"/>
 <polygon fill="#d79b00" stroke="#d79b00" points="1364.42,-623.29 1357.34,-626.9 1365.13,-628.49 1364.42,-623.29"/>
@@ -242,7 +242,7 @@
 <text xml:space="preserve" text-anchor="middle" x="1400.62" y="-269.88" font-family="Helvetica,sans-Serif" font-size="9.00"> fulfils</text>
 </g>
 <!-- sw_req&#45;&gt;arc_int -->
-<g id="edge21" class="edge">
+<g id="edge20" class="edge">
 <title>sw_req&#45;&gt;arc_int</title>
 <path fill="none" stroke="#666666" stroke-dasharray="5,2" d="M1433.6,-304.4C1451.85,-290.73 1472.75,-275.96 1492.75,-263.8 1492.84,-263.75 1557.9,-231.7 1608.71,-206.68"/>
 <polygon fill="#666666" stroke="#666666" points="1432.09,-302.25 1427.69,-308.86 1435.26,-306.44 1432.09,-302.25"/>
@@ -259,7 +259,7 @@
 <text xml:space="preserve" text-anchor="start" x="254" y="-159.1" font-family="Helvetica,sans-Serif" font-size="8.00">repo, language, file, line, symbol</text>
 </g>
 <!-- sw_req&#45;&gt;code_impl -->
-<g id="edge22" class="edge">
+<g id="edge21" class="edge">
 <title>sw_req&#45;&gt;code_impl</title>
 <path fill="none" stroke="#2e7d32" stroke-width="1.5" d="M1286.82,-312.32C1283.52,-311.57 1280.24,-310.89 1277,-310.3 1181.35,-292.77 490.02,-325.16 402.25,-283.3 368.53,-267.22 342.36,-232.19 326.86,-206.83"/>
 <polygon fill="#2e7d32" stroke="#2e7d32" stroke-width="1.5" points="1286.02,-314.83 1293.93,-314.06 1287.27,-309.73 1286.02,-314.83"/>
@@ -267,7 +267,7 @@
 <text xml:space="preserve" text-anchor="middle" x="435.62" y="-265" font-family="Helvetica,sans-Serif" font-size="9.00"> (auto&#45;extracted)</text>
 </g>
 <!-- sw_req&#45;&gt;test_case -->
-<g id="edge23" class="edge">
+<g id="edge22" class="edge">
 <title>sw_req&#45;&gt;test_case</title>
 <path fill="none" stroke="#d79b00" stroke-width="1.5" stroke-dasharray="5,2" d="M1286.91,-312.63C1283.58,-311.79 1280.27,-311.01 1277,-310.3 1102.51,-272.51 1039.72,-333.55 879,-255.8 853.19,-243.32 827.81,-223.31 809.07,-206.65"/>
 <polygon fill="#d79b00" stroke="#d79b00" stroke-width="1.5" points="1286.22,-315.16 1294.14,-314.55 1287.56,-310.08 1286.22,-315.16"/>
@@ -292,18 +292,11 @@
 <text xml:space="preserve" text-anchor="start" x="458.88" y="-159.1" font-family="Helvetica,sans-Serif" font-size="8.00">release_version, tests_passed_%, cov_%</text>
 </g>
 <!-- sw_mod&#45;&gt;ver_report -->
-<g id="edge25" class="edge">
+<g id="edge24" class="edge">
 <title>sw_mod&#45;&gt;ver_report</title>
 <path fill="none" stroke="#333333" stroke-width="1.5" d="M1081.28,-340.65C979.35,-332.06 812.38,-310.28 679,-255.8 645.27,-242.02 609.13,-222.83 581.13,-206.9"/>
 <polygon fill="#333333" stroke="#333333" stroke-width="1.5" points="1080.98,-343.26 1088.67,-341.26 1081.41,-338.03 1080.98,-343.26"/>
 <text xml:space="preserve" text-anchor="middle" x="814.14" y="-269.88" font-family="Helvetica,sans-Serif" font-size="9.00"> belongs_to (sw_mod/comp)</text>
-</g>
-<!-- comp&#45;&gt;comp -->
-<g id="edge19" class="edge">
-<title>comp:w&#45;&gt;comp:sw</title>
-<path fill="none" stroke="#666666" stroke-dasharray="5,2" d="M1556.23,-347.12C1542.9,-365.52 1516.23,-365.52 1516.23,-332.21 1516.23,-303.33 1536.28,-299.49 1550.31,-310.98"/>
-<polygon fill="#666666" stroke="#666666" points="1548.15,-312.52 1555.19,-316.2 1551.98,-308.93 1548.15,-312.52"/>
-<text xml:space="preserve" text-anchor="middle" x="1491.11" y="-343.45" font-family="Helvetica,sans-Serif" font-size="9.00"> consists_of </text>
 </g>
 <!-- comp&#45;&gt;comp_arc -->
 <g id="edge16" class="edge">
@@ -330,7 +323,7 @@
 <text xml:space="preserve" text-anchor="start" x="913.25" y="-159.1" font-family="Helvetica,sans-Serif" font-size="8.00">status, context, decision, consequences</text>
 </g>
 <!-- comp&#45;&gt;dec_rec -->
-<g id="edge27" class="edge">
+<g id="edge26" class="edge">
 <title>comp&#45;&gt;dec_rec</title>
 <path fill="none" stroke="#9673a6" stroke-dasharray="5,2" d="M1547.15,-323.14C1526.76,-318.49 1505.21,-313.93 1485,-310.3 1303.2,-277.68 1241.16,-332.21 1073,-255.8 1048.11,-244.49 1024.96,-224.02 1008.37,-206.84"/>
 <polygon fill="#9673a6" stroke="#9673a6" points="1546.43,-325.67 1554.33,-324.8 1547.61,-320.55 1546.43,-325.67"/>
@@ -347,14 +340,14 @@
 <text xml:space="preserve" text-anchor="start" x="31" y="-159.1" font-family="Helvetica,sans-Serif" font-size="8.00">audience: user | operator | developer</text>
 </g>
 <!-- comp&#45;&gt;doc_guide -->
-<g id="edge28" class="edge">
+<g id="edge27" class="edge">
 <title>comp&#45;&gt;doc_guide</title>
 <path fill="none" stroke="#666666" stroke-dasharray="5,2" d="M1547.03,-321.43C1526.74,-316.91 1505.26,-312.83 1485,-310.3 1447.56,-305.63 156.87,-306.35 127,-283.3 103.87,-265.45 97.67,-231.14 96.43,-206.41"/>
 <polygon fill="#666666" stroke="#666666" points="1546.28,-323.95 1554.17,-323.06 1547.44,-318.84 1546.28,-323.95"/>
 <text xml:space="preserve" text-anchor="middle" x="175" y="-269.88" font-family="Helvetica,sans-Serif" font-size="9.00"> belongs_to (feat/comp)</text>
 </g>
 <!-- comp_arc&#45;&gt;arc_int -->
-<g id="edge20" class="edge">
+<g id="edge19" class="edge">
 <title>comp_arc&#45;&gt;arc_int</title>
 <path fill="none" stroke="#666666" stroke-dasharray="5,2" d="M1489.03,-176.48C1520.52,-176.48 1555.6,-176.48 1586.29,-176.48"/>
 <polygon fill="#666666" stroke="#666666" points="1586.23,-179.1 1593.73,-176.48 1586.23,-173.85 1586.23,-179.1"/>
@@ -385,7 +378,7 @@
 </g>
 <!-- test_case&#45;&gt;legend -->
 <!-- ver_report&#45;&gt;test_case -->
-<g id="edge26" class="edge">
+<g id="edge25" class="edge">
 <title>ver_report&#45;&gt;test_case</title>
 <path fill="none" stroke="#d79b00" stroke-dasharray="5,2" d="M620.13,-176.48C642.75,-176.48 667.11,-176.48 689.79,-176.48"/>
 <polygon fill="#d79b00" stroke="#d79b00" points="689.71,-179.1 697.21,-176.48 689.71,-173.85 689.71,-179.1"/>

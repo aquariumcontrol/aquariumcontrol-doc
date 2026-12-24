@@ -25,6 +25,7 @@ metamodel-diagram:
 	dot -Tpng -Gdpi=150 $(METAMODEL)/metamodel.dot -o $(METAMODEL)/metamodel.png
 	mkdir -p $(SOURCEDIR)/_assets/metamodel
 	cp $(METAMODEL)/metamodel.svg $(METAMODEL)/metamodel.png $(SOURCEDIR)/_assets/metamodel/
+	$(PYTHON) scripts/generate_element_diagrams.py
 
 sync-components:
 	$(PYTHON) scripts/sync_components.py --core-dir "$(CORE_DIR)" $(if $(JUNIT_XML),--junit-xml "$(JUNIT_XML)",) --allow-missing

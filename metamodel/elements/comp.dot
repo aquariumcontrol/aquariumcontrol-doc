@@ -1,0 +1,46 @@
+digraph Element_comp {
+    graph [
+        rankdir=LR,
+        splines=true,
+        nodesep=0.40,
+        ranksep=0.95,
+        pad=0.20,
+        bgcolor="white"
+    ];
+    node [
+        shape=box,
+        style="rounded,filled",
+        fontname="Helvetica",
+        fontsize=10,
+        margin="0.14,0.09"
+    ];
+    edge [
+        fontname="Helvetica",
+        fontsize=9,
+        arrowsize=0.75
+    ];
+
+    comp [fillcolor="#D5E8D4", color="#82B366", penwidth=2.6, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="2"><TR><TD><B><FONT POINT-SIZE="12">comp</FONT></B>  <FONT POINT-SIZE="9">(COMP__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="9" COLOR="#333333">Component</FONT></TD></TR></TABLE>>];
+    hazard [fillcolor="#F8CECC", color="#B85450", penwidth=1.2, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1"><TR><TD><B>hazard</B>  <FONT POINT-SIZE="8">(HAZ__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="8" COLOR="#555555">Operational Hazard</FONT></TD></TR></TABLE>>];
+    feat [fillcolor="#FFF2CC", color="#D6B656", penwidth=1.2, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1"><TR><TD><B>feat</B>  <FONT POINT-SIZE="8">(FEAT__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="8" COLOR="#555555">System Feature</FONT></TD></TR></TABLE>>];
+    sys_arc [fillcolor="#FFF2CC", color="#D6B656", penwidth=1.2, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1"><TR><TD><B>sys_arc</B>  <FONT POINT-SIZE="8">(SYS_ARC__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="8" COLOR="#555555">System Architecture View</FONT></TD></TR></TABLE>>];
+    sw_req [fillcolor="#D5E8D4", color="#82B366", penwidth=1.2, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1"><TR><TD><B>sw_req</B>  <FONT POINT-SIZE="8">(SW_REQ__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="8" COLOR="#555555">Software Requirement</FONT></TD></TR></TABLE>>];
+    sw_mod [fillcolor="#C8E6C9", color="#388E3C", penwidth=1.2, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1"><TR><TD><B>sw_mod</B>  <FONT POINT-SIZE="8">(MOD__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="8" COLOR="#555555">Software Module</FONT></TD></TR></TABLE>>];
+    comp_arc [fillcolor="#D5E8D4", color="#82B366", penwidth=1.2, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1"><TR><TD><B>comp_arc</B>  <FONT POINT-SIZE="8">(COMP_ARC__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="8" COLOR="#555555">Component Architecture View</FONT></TD></TR></TABLE>>];
+    arc_int [fillcolor="#D5E8D4", color="#82B366", penwidth=1.2, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1"><TR><TD><B>arc_int</B>  <FONT POINT-SIZE="8">(INT__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="8" COLOR="#555555">Architecture Interface</FONT></TD></TR></TABLE>>];
+    dec_rec [fillcolor="#E1D5E7", color="#9673A6", penwidth=1.2, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1"><TR><TD><B>dec_rec</B>  <FONT POINT-SIZE="8">(ADR__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="8" COLOR="#555555">Architecture Decision Record</FONT></TD></TR></TABLE>>];
+    ver_report [fillcolor="#FFE6CC", color="#D79B00", penwidth=1.2, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1"><TR><TD><B>ver_report</B>  <FONT POINT-SIZE="8">(VREP__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="8" COLOR="#555555">Release Verification Report</FONT></TD></TR></TABLE>>];
+    doc_guide [fillcolor="#F5F5F5", color="#666666", penwidth=1.2, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1"><TR><TD><B>doc_guide</B>  <FONT POINT-SIZE="8">(DOC__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="8" COLOR="#555555">User or Developer Guide</FONT></TD></TR></TABLE>>];
+
+    arc_int -> comp [label=" belongs_to ", style=dashed, color="#444444", penwidth=1.2];
+    comp -> arc_int [label=" implements / uses ", style=dashed, color="#2E7D32", penwidth=1.2];
+    comp -> feat [label=" belongs_to ", style=solid, color="#444444", penwidth=1.6];
+    comp_arc -> comp [label=" belongs_to ", style=solid, color="#444444", penwidth=1.6];
+    dec_rec -> comp [label=" affects ", style=dashed, color="#B85450", penwidth=1.2];
+    doc_guide -> comp [label=" belongs_to ", style=dashed, color="#444444", penwidth=1.2];
+    hazard -> comp [label=" affects ", style=solid, color="#B85450", penwidth=1.6];
+    sw_mod -> comp [label=" consists_of ", style=dashed, color="#388E3C", penwidth=1.2];
+    sw_req -> comp [label=" satisfied_by ", style=solid, color="#444444", penwidth=1.6];
+    sys_arc -> comp [label=" includes ", style=dashed, color="#444444", penwidth=1.2];
+    ver_report -> comp [label=" belongs_to ", style=solid, color="#444444", penwidth=1.6];
+}

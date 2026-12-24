@@ -1,0 +1,37 @@
+digraph Element_hazard {
+    graph [
+        rankdir=LR,
+        splines=true,
+        nodesep=0.40,
+        ranksep=0.95,
+        pad=0.20,
+        bgcolor="white"
+    ];
+    node [
+        shape=box,
+        style="rounded,filled",
+        fontname="Helvetica",
+        fontsize=10,
+        margin="0.14,0.09"
+    ];
+    edge [
+        fontname="Helvetica",
+        fontsize=9,
+        arrowsize=0.75
+    ];
+
+    hazard [fillcolor="#F8CECC", color="#B85450", penwidth=2.6, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="2"><TR><TD><B><FONT POINT-SIZE="12">hazard</FONT></B>  <FONT POINT-SIZE="9">(HAZ__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="9" COLOR="#333333">Operational Hazard</FONT></TD></TR></TABLE>>];
+    sys_req [fillcolor="#DAE8FC", color="#6C8EBF", penwidth=1.2, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1"><TR><TD><B>sys_req</B>  <FONT POINT-SIZE="8">(SYS_REQ__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="8" COLOR="#555555">System Requirement</FONT></TD></TR></TABLE>>];
+    feat [fillcolor="#FFF2CC", color="#D6B656", penwidth=1.2, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1"><TR><TD><B>feat</B>  <FONT POINT-SIZE="8">(FEAT__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="8" COLOR="#555555">System Feature</FONT></TD></TR></TABLE>>];
+    sw_req [fillcolor="#D5E8D4", color="#82B366", penwidth=1.2, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1"><TR><TD><B>sw_req</B>  <FONT POINT-SIZE="8">(SW_REQ__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="8" COLOR="#555555">Software Requirement</FONT></TD></TR></TABLE>>];
+    sw_mod [fillcolor="#C8E6C9", color="#388E3C", penwidth=1.2, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1"><TR><TD><B>sw_mod</B>  <FONT POINT-SIZE="8">(MOD__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="8" COLOR="#555555">Software Module</FONT></TD></TR></TABLE>>];
+    comp [fillcolor="#D5E8D4", color="#82B366", penwidth=1.2, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1"><TR><TD><B>comp</B>  <FONT POINT-SIZE="8">(COMP__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="8" COLOR="#555555">Component</FONT></TD></TR></TABLE>>];
+
+    hazard -> comp [label=" affects ", style=solid, color="#B85450", penwidth=1.6];
+    hazard -> feat [label=" affects ", style=solid, color="#B85450", penwidth=1.6];
+    hazard -> sw_mod [label=" affects ", style=solid, color="#B85450", penwidth=1.6];
+    hazard -> sw_req [label=" mitigated_by ", style=dashed, color="#B85450", penwidth=1.2];
+    hazard -> sys_req [label=" mitigated_by ", style=dashed, color="#B85450", penwidth=1.2];
+    sw_req -> hazard [label=" mitigates ", style=dashed, color="#B85450", penwidth=1.2];
+    sys_req -> hazard [label=" mitigates ", style=dashed, color="#B85450", penwidth=1.2];
+}

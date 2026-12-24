@@ -1,0 +1,31 @@
+digraph Element_ver_report {
+    graph [
+        rankdir=LR,
+        splines=true,
+        nodesep=0.40,
+        ranksep=0.95,
+        pad=0.20,
+        bgcolor="white"
+    ];
+    node [
+        shape=box,
+        style="rounded,filled",
+        fontname="Helvetica",
+        fontsize=10,
+        margin="0.14,0.09"
+    ];
+    edge [
+        fontname="Helvetica",
+        fontsize=9,
+        arrowsize=0.75
+    ];
+
+    ver_report [fillcolor="#FFE6CC", color="#D79B00", penwidth=2.6, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="2"><TR><TD><B><FONT POINT-SIZE="12">ver_report</FONT></B>  <FONT POINT-SIZE="9">(VREP__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="9" COLOR="#333333">Release Verification Report</FONT></TD></TR></TABLE>>];
+    sw_mod [fillcolor="#C8E6C9", color="#388E3C", penwidth=1.2, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1"><TR><TD><B>sw_mod</B>  <FONT POINT-SIZE="8">(MOD__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="8" COLOR="#555555">Software Module</FONT></TD></TR></TABLE>>];
+    comp [fillcolor="#D5E8D4", color="#82B366", penwidth=1.2, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1"><TR><TD><B>comp</B>  <FONT POINT-SIZE="8">(COMP__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="8" COLOR="#555555">Component</FONT></TD></TR></TABLE>>];
+    test_case [fillcolor="#FFE6CC", color="#D79B00", penwidth=1.2, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1"><TR><TD><B>test_case</B>  <FONT POINT-SIZE="8">(TC__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="8" COLOR="#555555">Test Case</FONT></TD></TR></TABLE>>];
+
+    ver_report -> comp [label=" belongs_to ", style=solid, color="#444444", penwidth=1.6];
+    ver_report -> sw_mod [label=" belongs_to ", style=solid, color="#444444", penwidth=1.6];
+    ver_report -> test_case [label=" evidence ", style=dashed, color="#D79B00", penwidth=1.2];
+}

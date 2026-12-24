@@ -1,0 +1,31 @@
+digraph Element_test_case {
+    graph [
+        rankdir=LR,
+        splines=true,
+        nodesep=0.40,
+        ranksep=0.95,
+        pad=0.20,
+        bgcolor="white"
+    ];
+    node [
+        shape=box,
+        style="rounded,filled",
+        fontname="Helvetica",
+        fontsize=10,
+        margin="0.14,0.09"
+    ];
+    edge [
+        fontname="Helvetica",
+        fontsize=9,
+        arrowsize=0.75
+    ];
+
+    test_case [fillcolor="#FFE6CC", color="#D79B00", penwidth=2.6, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="2"><TR><TD><B><FONT POINT-SIZE="12">test_case</FONT></B>  <FONT POINT-SIZE="9">(TC__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="9" COLOR="#333333">Test Case</FONT></TD></TR></TABLE>>];
+    sys_req [fillcolor="#DAE8FC", color="#6C8EBF", penwidth=1.2, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1"><TR><TD><B>sys_req</B>  <FONT POINT-SIZE="8">(SYS_REQ__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="8" COLOR="#555555">System Requirement</FONT></TD></TR></TABLE>>];
+    sw_req [fillcolor="#D5E8D4", color="#82B366", penwidth=1.2, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1"><TR><TD><B>sw_req</B>  <FONT POINT-SIZE="8">(SW_REQ__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="8" COLOR="#555555">Software Requirement</FONT></TD></TR></TABLE>>];
+    ver_report [fillcolor="#FFE6CC", color="#D79B00", penwidth=1.2, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1"><TR><TD><B>ver_report</B>  <FONT POINT-SIZE="8">(VREP__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="8" COLOR="#555555">Release Verification Report</FONT></TD></TR></TABLE>>];
+
+    test_case -> sw_req [label=" fully_verifies / partially_verifies ", style=dashed, color="#D79B00", penwidth=1.2];
+    test_case -> sys_req [label=" fully_verifies / partially_verifies ", style=dashed, color="#D79B00", penwidth=1.2];
+    ver_report -> test_case [label=" evidence ", style=dashed, color="#D79B00", penwidth=1.2];
+}
