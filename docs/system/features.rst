@@ -12,8 +12,10 @@ Component repositories link their ``comp`` elements to these features via ``:bel
    :security: NO
    :version: 1
 
-   Monitors the sump tank level switch, automatically refills evaporated water with
-   hysteresis, enforces hourly/24h safety limits, and logs refill operations to MariaDB.
+   Monitors the sump tank level switch, automatically refills evaporated water applying a
+   hysteresis, enforces safety limits (one-time max refill volume, max hourly and daily
+   refill volume and count), logs refill operations to MariaDB, and allows the user to reset
+   detected errors.
 
 .. feat:: Water Temperature Control (Heating & Ventilation)
    :id: FEAT__thermal_control
@@ -23,8 +25,8 @@ Component repositories link their ``comp`` elements to these features via ``:bel
    :version: 1
 
    Regulates aquarium water temperature using low-frequency PWM control of surface
-   ventilation fans and heater, with temperature gradient monitoring and low-water
-   heater interlocks.
+   ventilation fans and heater, with temperature gradient monitoring and low-water heater
+   interlocks, and allows the user to switch on/off ventilation and heating separately.
 
 .. feat:: Automated Feeding
    :id: FEAT__food_dosing
@@ -43,8 +45,8 @@ Component repositories link their ``comp`` elements to these features via ``:bel
    :security: NO
    :version: 1
 
-   Performs scheduled and manual peristaltic mineral dosing based on calibrated flow rates
-   and historical dosing logs.
+   Performs scheduled and manually triggered mineral dosing using peristaltic pumps based
+   on configured flow rates and logs all dosing events.
 
 .. feat:: Sensor Data Acquisition and Recording
    :id: FEAT__sensor_recording
@@ -75,7 +77,7 @@ Component repositories link their ``comp`` elements to these features via ``:bel
    :version: 1
 
    Provides authenticated monitoring and configuration through the PHP REST API, dynamic
-   webpage, Android app (KMP), and iOS app.
+   webpage, Android and iOS apps.
 
 .. feat:: Actuator Operational Scheduling
    :id: FEAT__actuator_scheduling
