@@ -6,15 +6,15 @@ Development environment setup, release procedures, and component-level architect
 testing guides migrated from the AquariumControl MediaWiki documentation.
 
 .. note::
-   Component-specific pages below are kept here during the initial migration so all
-   documentation remains accessible in one place. As each component repository enables
-   its own local Sphinx + Sphinx-Needs build, its component-level pages and Level-2
-   ``sw_req`` specifications should move into that repository's ``docs/`` folder and be
-   linked back here via ``needs_external_needs``.
+   Component-level prose guides migrated from MediaWiki are kept here for convenience,
+   while structured Level-2 component specifications (``comp``) and software requirements
+   (``sw_req``) live inside each component repository's ``docs/`` directory and are
+   aggregated centrally during builds (see :doc:`documentation_pipeline`).
 
 .. toctree::
    :maxdepth: 2
 
+   documentation_pipeline
    dev_environment
    release_procedure
    control_application

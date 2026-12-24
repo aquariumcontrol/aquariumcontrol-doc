@@ -21,11 +21,11 @@ Coverage Summary
      - Covered
      - Missing
      - Coverage
-   * - Operational Hazards mitigated (``HAZ__`` → ``SYS_REQ__`` / ``SW_REQ__``)
+   * - Operational Hazards mitigated (``HAZ__`` ← ``SYS_REQ__`` / ``SW_REQ__``)
      - :need_count:`type == 'hazard'`
-     - :need_count:`type == 'hazard' and len(mitigated_by) > 0`
-     - :need_count:`type == 'hazard' and len(mitigated_by) == 0`
-     - :need_count:`type == 'hazard' and len(mitigated_by) > 0 ? type == 'hazard'` %
+     - :need_count:`type == 'hazard' and (len(mitigates_back) > 0 or len(mitigated_by) > 0)`
+     - :need_count:`type == 'hazard' and len(mitigates_back) == 0 and len(mitigated_by) == 0`
+     - :need_count:`type == 'hazard' and (len(mitigates_back) > 0 or len(mitigated_by) > 0) ? type == 'hazard'` %
    * - System Requirements derived (``SYS_REQ__`` → ``SW_REQ__``)
      - :need_count:`type == 'sys_req'`
      - :need_count:`type == 'sys_req' and len(derived_from_back) > 0`
@@ -92,7 +92,7 @@ Unmitigated Operational Hazards
 -------------------------------
 
 .. needtable::
-   :filter: type == 'hazard' and len(mitigated_by) == 0
+   :filter: type == 'hazard' and len(mitigates_back) == 0 and len(mitigated_by) == 0
    :columns: id; title; severity; status
    :style: table
 
@@ -152,4 +152,4 @@ Safety Traceability Flow (Watchdog & Thermal Interlocks)
 
 .. needflow::
    :filter: type in ['hazard', 'sys_req', 'sw_req'] and (safety != 'none' or type == 'hazard')
-   :link_types: mitigated_by, derived_from
+   :link_types: mitigates, derived_from

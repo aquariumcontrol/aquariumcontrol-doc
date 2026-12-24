@@ -465,7 +465,7 @@ graph_checks:
       include: hazard
       condition: status == valid
     check_one:
-      mitigated_by: safety != none
+      mitigates_back: safety != none
     explanation: >-
       Every valid operational hazard must be mitigated by at least one
       safety-relevant system or software requirement.

@@ -13,7 +13,6 @@ property, and system security using the ``hazard`` need type defined in
    :effect: Sump overflow causing household water damage and/or freshwater dilution crashing tank salinity.
    :root_cause: Tank level switch stuck in LOW position or relay failure leaving refill pump permanently energized.
    :affects: FEAT__water_refill
-   :mitigated_by: SYS_REQ__water__overfill_protection
    :version: 1
 
    Continuous unmonitored activation of the fresh water refill pump can overflow the sump
@@ -27,7 +26,6 @@ property, and system security using the ``hazard`` need type defined in
    :effect: Heating element overheats when dry, damaging the heater or causing burn injuries to humans touching the element.
    :root_cause: Heater remains energized while the sump water level is low or empty.
    :affects: FEAT__thermal_control
-   :mitigated_by: SYS_REQ__thermal__heater_safety_interlock
    :version: 1
 
    Operating the heater with an empty sump can damage the heating element or injure
@@ -52,7 +50,6 @@ property, and system security using the ``hazard`` need type defined in
    :effect: Continuous ventilation causes excessive evaporation, quickly depleting the fresh water refill reservoir and leading to rising salinity or dry-running pumps.
    :root_cause: Overlapping heating and ventilation target temperature windows cause both actuators to work against each other, keeping surface ventilation permanently active.
    :affects: FEAT__thermal_control, FEAT__water_refill
-   :mitigated_by: SYS_REQ__thermal__distinct_temperature_windows
    :version: 1
 
    If the heating and ventilation target temperature windows overlap, surface ventilation
@@ -66,7 +63,6 @@ property, and system security using the ``hazard`` need type defined in
    :effect: Dosing pump, refill pump, or heater remains active indefinitely if the Raspberry Pi software stalls.
    :root_cause: Process deadlock, kernel panic, or lost serial communication between Raspberry Pi and Controllino.
    :affects: FEAT__relay_actuation
-   :mitigated_by: SYS_REQ__watchmen__pet_hardware_watchdog, SYS_REQ__watchmen__reboot_on_stall, SYS_REQ__relays__controllino_heartbeat
    :version: 1
 
    If the control daemon stalls while an actuator relay is energized, both the Raspberry Pi

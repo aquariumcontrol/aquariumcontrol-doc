@@ -114,7 +114,8 @@ def main() -> int:
 
         # aqua_check__hazard_mitigated (Warning)
         if ntype == "hazard" and n.get("status") == "valid":
-            mits = [needs[m] for m in (n.get("mitigated_by") or []) if m in needs]
+            mit_ids = set(n.get("mitigates_back") or []) | set(n.get("mitigated_by") or [])
+            mits = [needs[m] for m in mit_ids if m in needs]
             if not any(m.get("safety") not in (None, "none") for m in mits):
                 warnings.append(
                     f"[aqua_check__hazard_mitigated] {nid} has no safety-relevant mitigating requirement"
@@ -148,7 +149,7 @@ def main() -> int:
     def pct(num: int, den: int) -> str:
         return "n/a" if den == 0 else f"{num}/{den} ({num / den * 100:.1f}%)"
 
-    haz_mit = sum(1 for h in hazards if h.get("mitigated_by"))
+    haz_mit = sum(1 for h in hazards if (h.get("mitigates_back") or h.get("mitigated_by")))
     sys_cov = sum(1 for s in sys_reqs if s.get("derived_from_back"))
     sw_need_impl = [s for s in sw_reqs if "needs_impl" in (s.get("tags") or [])]
     sw_has_impl = sum(1 for s in sw_need_impl if s.get("implements_back"))

@@ -460,6 +460,7 @@ Thermal (Heating & Ventilation)
    :security: NO
    :status: valid
    :satisfied_by: FEAT__thermal_control
+   :mitigates: HAZ__overheating
    :version: 1
 
    The control system shall reduce the water temperature by actuating ventilation fans
@@ -510,6 +511,7 @@ Thermal (Heating & Ventilation)
    :security: NO
    :status: valid
    :satisfied_by: FEAT__thermal_control
+   :mitigates: HAZ__overheating
    :version: 1
 
    The control system shall increase the water temperature by actuating a heater depending
@@ -523,6 +525,7 @@ Thermal (Heating & Ventilation)
    :security: NO
    :status: valid
    :satisfied_by: FEAT__thermal_control
+   :mitigates: HAZ__overheating
    :version: 1
 
    The control system shall repeatedly read the target temperature window for the heating
