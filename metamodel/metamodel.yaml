@@ -15,6 +15,8 @@ needs_types_base_options:
     testlink: ^(https://github\.com/.*|[a-zA-Z0-9_./-]+(:\d+)?)$
     # Owning repository name (replaces S-CORE's bazel_module/bazel_target/bazel_type)
     repo: ^aquariumcontrol-(core|database|api|website|ios|android|relayactuator|debian|doc)$
+    # Legacy OpenFastTrace requirement ID (for traceability migration & Rust tag resolution)
+    legacy_id: ^(sysreq|swreq)~[a-z0-9_]+~[0-9]+$
   mandatory_options:
     # Monotonic integer revision for change tracking (equivalent to OpenFastTrace ~N)
     version: ^[0-9]+$
@@ -278,6 +280,29 @@ needs_types:
     tags:
       - decision
     parts: 2
+
+  code_impl:
+    title: Code Implementation Trace
+    description: |
+      Auto-extracted source-code implementation trace anchor generated from
+      annotated source files (e.g. Rust `/// [impl->SW_REQ__...]` or legacy
+      `/// [impl->swreq~...~N]` comments). Never hand-authored in RST; emitted
+      automatically by `scripts/sync_components.py` during documentation builds.
+    color: "#E8F5E9"
+    prefix: IMPL__
+    mandatory_options:
+      id: ^IMPL__[a-z0-9_]+__[a-z0-9_]+$
+      repo: ^aquariumcontrol-(core|database|api|website|ios|android|relayactuator|debian|doc)$
+      language: ^(rust|kotlin|swift|php|javascript|sql|cpp_arduino|bash)$
+      file: ^.+$
+      line: ^[0-9]+$
+    optional_options:
+      symbol: ^.*$
+    mandatory_links:
+      implements: sw_req
+    tags:
+      - implementation
+    parts: 3
 
   test_case:
     title: Test Case

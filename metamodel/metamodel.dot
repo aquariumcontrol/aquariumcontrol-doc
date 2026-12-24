@@ -158,6 +158,16 @@ digraph AquariumControlMetamodel {
         color="#D79B00";
         penwidth=1.5;
 
+        code_impl [
+            fillcolor="#E8F5E9",
+            color="#2E7D32",
+            label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1">
+                <TR><TD><B>code_impl</B>  <FONT POINT-SIZE="8">(IMPL__)</FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8" COLOR="#555555">Code Implementation Trace (auto-extracted)</FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8">repo, language, file, line, symbol</FONT></TD></TR>
+            </TABLE>>
+        ];
+
         test_case [
             fillcolor="#FFE6CC",
             color="#D79B00",
@@ -198,7 +208,7 @@ digraph AquariumControlMetamodel {
             </TABLE>>
         ];
 
-        { rank=same; test_case; ver_report; dec_rec; doc_guide; }
+        { rank=same; code_impl; test_case; ver_report; dec_rec; doc_guide; }
     }
 
     // =========================================================================
@@ -216,7 +226,7 @@ digraph AquariumControlMetamodel {
                 <TD ALIGN="LEFT">   </TD>
             </TR>
             <TR>
-                <TD ALIGN="LEFT"><FONT COLOR="#2B5B84"><B>Blue</B></FONT>: cross-repo derivation (needs.json)</TD>
+                <TD ALIGN="LEFT"><FONT COLOR="#2B5B84"><B>Blue</B></FONT>: cross-repo derivation (Option B sync)</TD>
                 <TD ALIGN="LEFT">   </TD>
                 <TD ALIGN="LEFT"><FONT COLOR="#B85450"><B>Red</B></FONT>: hazard/mitigation   <FONT COLOR="#D79B00"><B>Orange</B></FONT>: verification   <FONT COLOR="#9673A6"><B>Purple</B></FONT>: ADR</TD>
                 <TD ALIGN="LEFT">   </TD>
@@ -259,6 +269,7 @@ digraph AquariumControlMetamodel {
     // =========================================================================
     // Layer 3 <-> Layer 4 & 5 links
     // =========================================================================
+    sw_req -> code_impl  [dir=back, label=" implements\n (auto-extracted)", penwidth=1.5, color="#2E7D32"];
     sw_req -> test_case  [dir=back, label=" fully_verifies /\n partially_verifies", style=dashed, color="#D79B00", penwidth=1.5];
     sys_req -> test_case [dir=back, label=" verifies", style=dashed, color="#D79B00", constraint=false];
     comp -> ver_report   [dir=back, label=" belongs_to", penwidth=1.5];

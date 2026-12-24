@@ -1,18 +1,24 @@
-# Standalone Sphinx + Graphviz Makefile for aquariumcontrol-doc (no Bazel required)
+# Standalone Sphinx + Graphviz Makefile for aquariumcontrol-doc (Option B — no Bazel)
 
-SPHINXBUILD ?= sphinx-build
+PYTHON      ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
+SPHINXBUILD ?= $(if $(wildcard .venv/bin/sphinx-build),.venv/bin/sphinx-build,sphinx-build)
 SOURCEDIR   := docs
 BUILDDIR    := docs/_build
 METAMODEL   := metamodel
+CORE_DIR    ?= ../aquariumcontrol-core
+JUNIT_XML   ?=
 
-.PHONY: help html needs metamodel-diagram clean
+.PHONY: help html strict needs sync-components validate metamodel-diagram clean
 
 help:
 	@echo "Targets:"
 	@echo "  make metamodel-diagram  Render metamodel/metamodel.dot to SVG & PNG and sync to docs/_assets/metamodel/"
-	@echo "  make html               Build HTML documentation + needs.json via Sphinx"
-	@echo "  make needs              Build only needs.json (for cross-repo consumption)"
-	@echo "  make clean              Remove Sphinx build artifacts"
+	@echo "  make sync-components    Sync component docs (e.g. aquariumcontrol-core/docs/) and extract Rust traces"
+	@echo "  make html               Sync components, render diagram, build HTML + needs.json, and validate metamodel"
+	@echo "  make strict             Same as html, treating all Sphinx warnings as errors (-W -E)"
+	@echo "  make validate           Validate docs/_build/html/needs.json against metamodel/metamodel.yaml"
+	@echo "  make needs              Build only needs.json"
+	@echo "  make clean              Remove Sphinx build and staged component artifacts"
 
 metamodel-diagram:
 	dot -Tsvg $(METAMODEL)/metamodel.dot -o $(METAMODEL)/metamodel.svg
@@ -20,11 +26,22 @@ metamodel-diagram:
 	mkdir -p $(SOURCEDIR)/_assets/metamodel
 	cp $(METAMODEL)/metamodel.svg $(METAMODEL)/metamodel.png $(SOURCEDIR)/_assets/metamodel/
 
-html: metamodel-diagram
-	$(SPHINXBUILD) -b html $(SOURCEDIR) $(BUILDDIR)/html
+sync-components:
+	$(PYTHON) scripts/sync_components.py --core-dir "$(CORE_DIR)" $(if $(JUNIT_XML),--junit-xml "$(JUNIT_XML)",) --allow-missing
 
-needs:
+html: metamodel-diagram sync-components
+	$(SPHINXBUILD) -b html $(SOURCEDIR) $(BUILDDIR)/html
+	$(PYTHON) scripts/validate_metamodel.py
+
+strict: metamodel-diagram sync-components
+	$(SPHINXBUILD) -W -E -b html $(SOURCEDIR) $(BUILDDIR)/html
+	$(PYTHON) scripts/validate_metamodel.py
+
+validate:
+	$(PYTHON) scripts/validate_metamodel.py
+
+needs: sync-components
 	$(SPHINXBUILD) -b needs $(SOURCEDIR) $(BUILDDIR)/needs
 
 clean:
-	rm -rf $(BUILDDIR)
+	rm -rf $(BUILDDIR) $(SOURCEDIR)/_components

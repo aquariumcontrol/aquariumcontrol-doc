@@ -1,0 +1,155 @@
+=====================================
+Traceability & Coverage Statistics
+=====================================
+
+Live end-to-end traceability statistics aggregated across ``aquariumcontrol-doc``
+(Level 1: ``hazard``, ``sys_req``, ``feat``) and ``aquariumcontrol-core``
+(Level 2: ``sw_req``, ``comp``, auto-extracted ``code_impl`` and ``test_case``).
+
+All counts and percentages below are computed dynamically by Sphinx-Needs on every
+documentation build.
+
+Coverage Summary
+================
+
+.. list-table::
+   :header-rows: 1
+   :widths: 34 14 16 16 20
+
+   * - Traceability Metric
+     - Total
+     - Covered
+     - Missing
+     - Coverage
+   * - Operational Hazards mitigated (``HAZ__`` → ``SYS_REQ__`` / ``SW_REQ__``)
+     - :need_count:`type == 'hazard'`
+     - :need_count:`type == 'hazard' and len(mitigated_by) > 0`
+     - :need_count:`type == 'hazard' and len(mitigated_by) == 0`
+     - :need_count:`type == 'hazard' and len(mitigated_by) > 0 ? type == 'hazard'` %
+   * - System Requirements derived (``SYS_REQ__`` → ``SW_REQ__``)
+     - :need_count:`type == 'sys_req'`
+     - :need_count:`type == 'sys_req' and len(derived_from_back) > 0`
+     - :need_count:`type == 'sys_req' and len(derived_from_back) == 0`
+     - :need_count:`type == 'sys_req' and len(derived_from_back) > 0 ? type == 'sys_req'` %
+   * - Software Requirements implemented (``SW_REQ__`` ← ``IMPL__``)
+     - :need_count:`type == 'sw_req' and 'needs_impl' in tags`
+     - :need_count:`type == 'sw_req' and 'needs_impl' in tags and len(implements_back) > 0`
+     - :need_count:`type == 'sw_req' and 'needs_impl' in tags and len(implements_back) == 0`
+     - :need_count:`type == 'sw_req' and 'needs_impl' in tags and len(implements_back) > 0 ? type == 'sw_req' and 'needs_impl' in tags` %
+   * - Software Requirements unit-tested (``SW_REQ__`` ← ``TC__*_utest__*``)
+     - :need_count:`type == 'sw_req' and 'needs_utest' in tags`
+     - :need_count:`type == 'sw_req' and 'needs_utest' in tags and any('utest' in x for x in fully_verifies_back)`
+     - :need_count:`type == 'sw_req' and 'needs_utest' in tags and not any('utest' in x for x in fully_verifies_back)`
+     - :need_count:`type == 'sw_req' and 'needs_utest' in tags and any('utest' in x for x in fully_verifies_back) ? type == 'sw_req' and 'needs_utest' in tags` %
+   * - Software Requirements integration-tested (``SW_REQ__`` ← ``TC__*_itest__*``)
+     - :need_count:`type == 'sw_req' and 'needs_itest' in tags`
+     - :need_count:`type == 'sw_req' and 'needs_itest' in tags and any('itest' in x for x in fully_verifies_back)`
+     - :need_count:`type == 'sw_req' and 'needs_itest' in tags and not any('itest' in x for x in fully_verifies_back)`
+     - :need_count:`type == 'sw_req' and 'needs_itest' in tags and any('itest' in x for x in fully_verifies_back) ? type == 'sw_req' and 'needs_itest' in tags` %
+
+Artifact Inventory
+==================
+
+.. list-table::
+   :header-rows: 1
+   :widths: 45 20 35
+
+   * - Artifact Type
+     - Count
+     - Source
+   * - Operational Hazards (``hazard``)
+     - :need_count:`type == 'hazard'`
+     - ``aquariumcontrol-doc``
+   * - System Features (``feat``)
+     - :need_count:`type == 'feat'`
+     - ``aquariumcontrol-doc``
+   * - System Requirements (``sys_req``)
+     - :need_count:`type == 'sys_req'`
+     - ``aquariumcontrol-doc``
+   * - System Architecture Views (``sys_arc``)
+     - :need_count:`type == 'sys_arc'`
+     - ``aquariumcontrol-doc``
+   * - Components (``comp``)
+     - :need_count:`type == 'comp'`
+     - ``aquariumcontrol-core/docs/``
+   * - Software Requirements (``sw_req``)
+     - :need_count:`type == 'sw_req'`
+     - ``aquariumcontrol-core/docs/``
+   * - Implementation Traces (``code_impl``)
+     - :need_count:`type == 'code_impl'`
+     - Auto-extracted from Rust ``src/``
+   * - Unit Tests (``test_case``, ``unit``)
+     - :need_count:`type == 'test_case' and test_level == 'unit'`
+     - Auto-extracted from Rust ``src/``
+   * - Integration Tests (``test_case``, ``integration``)
+     - :need_count:`type == 'test_case' and test_level == 'integration'`
+     - Auto-extracted from Rust ``tests/``
+
+Gap Analysis (Missing Traces)
+=============================
+
+Unmitigated Operational Hazards
+-------------------------------
+
+.. needtable::
+   :filter: type == 'hazard' and len(mitigated_by) == 0
+   :columns: id; title; severity; status
+   :style: table
+
+System Requirements Without Derived Software Requirements
+---------------------------------------------------------
+
+.. needtable::
+   :filter: type == 'sys_req' and len(derived_from_back) == 0
+   :columns: id; title; safety; satisfied_by
+   :style: table
+
+Software Requirements Missing Implementation Traces
+---------------------------------------------------
+
+.. needtable::
+   :filter: type == 'sw_req' and 'needs_impl' in tags and len(implements_back) == 0
+   :columns: id; title; safety; derived_from
+   :style: table
+
+Software Requirements Missing Unit Tests
+----------------------------------------
+
+.. needtable::
+   :filter: type == 'sw_req' and 'needs_utest' in tags and not any('utest' in x for x in fully_verifies_back)
+   :columns: id; title; safety; derived_from
+   :style: table
+
+Software Requirements Missing Integration Tests
+-----------------------------------------------
+
+.. needtable::
+   :filter: type == 'sw_req' and 'needs_itest' in tags and not any('itest' in x for x in fully_verifies_back)
+   :columns: id; title; safety; derived_from
+   :style: table
+
+End-to-End Traceability Matrices
+================================
+
+System → Software Requirements Matrix
+-------------------------------------
+
+.. needtable::
+   :types: sys_req
+   :columns: id; title; safety; derived_from_back as "Derived SW Reqs"; mitigates
+   :style: datatables
+
+Software Requirements → Implementation & Verification Matrix
+------------------------------------------------------------
+
+.. needtable::
+   :types: sw_req
+   :columns: id; title; safety; derived_from as "System Req"; implements_back as "Code Impl"; fully_verifies_back as "Verifying Tests"
+   :style: datatables
+
+Safety Traceability Flow (Watchdog & Thermal Interlocks)
+========================================================
+
+.. needflow::
+   :filter: type in ['hazard', 'sys_req', 'sw_req'] and (safety != 'none' or type == 'hazard')
+   :link_types: mitigated_by, derived_from

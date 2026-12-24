@@ -17,3 +17,4 @@ by ``aquariumcontrol-doc``:
    features
    requirements
    architecture
+   traceability

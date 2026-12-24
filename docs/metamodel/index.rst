@@ -25,7 +25,7 @@ Comparison: Eclipse S-CORE vs. AquariumControl
    * - **Domain & Team**
      - Multi-organization automotive middleware platform (hundreds of contributors, C++/Rust modules).
      - Single-owner / small-team full-stack saltwater aquarium automation (**8 repos**: Rust, SQL, PHP, JS, Kotlin/KMP, Swift, Arduino C, Bash/Debian).
-     - Reduce ~45 S-CORE types to **12 focused types**.
+     - Reduce ~45 S-CORE types to **13 focused types**.
    * - **Safety & Certification**
      - ISO 26262 (QM / ASIL-B), ISO/SAE 21434 cybersecurity, ASPICE 4.0, ISO/PAS 8926 tool qualification.
      - No regulatory certification; practical **livestock & household property safety** (preventing tank flood, heater runaway, dosing overdose, relay hang) + basic API auth.
@@ -33,7 +33,7 @@ Comparison: Eclipse S-CORE vs. AquariumControl
    * - **Build System**
      - Unified **Bazel** monorepo-style build (``docs.bzl``, ``bazel_module/target/type``).
      - **No Bazel** — each repository keeps its native build system (Cargo, Gradle, Xcode, PHP/Docker, Arduino, dpkg-deb, Make/Python).
-     - Drop ``bazel_*`` options; add ``repo`` option. Use native Sphinx-Needs ``needs.json`` + ``needs_external_needs`` for cross-repo links.
+     - Drop ``bazel_*`` options; add ``repo`` option. Component repos author plain Sphinx-Needs RST under ``docs/``, aggregated centrally by ``aquariumcontrol-doc`` (Option B).
    * - **Requirement Levels**
      - 3 core tiers (``stkh_req`` → ``feat_req`` → ``comp_req``) + ``aou_req``, ``gd_req``, ``tool_req``.
      - Existing 2-tier model (``sysreq`` → ``swreq``) across system and component repositories.
@@ -74,11 +74,11 @@ Distribution Across Repositories (Without Bazel)
    * - ``aquariumcontrol-doc`` (hub)
      - Sphinx (Make/Python)
      - ``hazard``, ``sys_req``, ``feat``, ``sys_arc``, system ``dec_rec``, hardware/ops ``doc_guide``
-     - Exports ``needs.json`` (system level); aggregates all repos' ``needs.json`` for full traceability dashboards.
+     - Syncs component ``docs/``, extracts code/test traces, runs single-pass Sphinx build, exports ``needs.json`` and traceability dashboards.
    * - ``aquariumcontrol-core``
      - Cargo (Rust)
-     - ``comp``, ``sw_req``, ``comp_arc``, ``arc_int`` (mqueue, RAM-disk, TCP sim), ``test_case``, ``ver_report``
-     - Consumes ``aquariumcontrol-doc`` ``needs.json``; exports own ``needs.json``.
+     - ``comp``, ``sw_req``, ``comp_arc``, ``arc_int`` (mqueue, RAM-disk, TCP sim), auto-extracted ``code_impl`` & ``test_case``, ``ver_report``
+     - Pure Rust repo (no local Sphinx). Plain RST in ``docs/`` + Rust trace tags in ``src/`` and ``tests/``.
    * - ``aquariumcontrol-database``
      - SQL / Shell
      - ``comp``, ``sw_req``, ``arc_int`` (MariaDB schema)
@@ -147,6 +147,10 @@ Defined under ``needs_types_base_options`` in ``metamodel/metamodel.yaml``:
      - Optional
      - GitHub URL or repo-relative ``path:line``
      - Traceability link to verifying test file or report.
+   * - ``legacy_id``
+     - Optional
+     - ``^(sysreq|swreq)~[a-z0-9_]+~[0-9]+$``
+     - Legacy OpenFastTrace identifier used during migration and automatic Rust tag resolution.
 
 Need Types Reference
 ====================
@@ -252,6 +256,17 @@ Layer 4: Decisions and Verification
 * **Optional options:** ``consequences``, ``tracking``
 * **Optional links:** ``affects`` → ``feat, comp, arc_int, sys_req, sw_req``
 
+``code_impl`` — Code Implementation Trace (Prefix: ``IMPL__``)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Auto-extracted source-code implementation anchor replacing OpenFastTrace ``[impl->swreq~...]``
+tags. Never hand-authored in RST; generated automatically by ``scripts/sync_components.py``.
+
+* **Color:** ``#E8F5E9`` | **Tags:** ``implementation``
+* **Mandatory options:** ``id`` (``^IMPL__[a-z0-9_]+__[a-z0-9_]+$``), ``repo``, ``language``, ``file``, ``line``, ``version``
+* **Optional options:** ``symbol``, ``source_code_link``
+* **Mandatory links:** ``implements`` → ``sw_req``
+
 ``test_case`` — Test Case (Prefix: ``TC__``)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -319,7 +334,7 @@ Link Types
    * - ``implements``
      - implements
      - implemented by
-     - ``comp`` → ``arc_int``
+     - ``comp`` → ``arc_int``, ``code_impl`` → ``sw_req``
    * - ``provides`` / ``uses``
      - provides / uses
      - provided by / used by
@@ -376,13 +391,78 @@ Graph Checks
      - Info
      - Every ``valid`` safety-relevant ``sw_req`` (``livestock`` or ``property``) must be linked via ``fully_verifies`` by at least one ``test_case``.
 
-Multi-Repository & Test Tracing Workflow (Without Bazel)
-========================================================
+Multi-Repository & Test Tracing Workflow (Option B — Central Sphinx Build)
+==========================================================================
 
-1. **Per-repo local builds:** Each repository runs its native build/test tool (``cargo``, ``gradle``, ``xcodebuild``, ``newman``) and optionally a lightweight local ``sphinx-build`` that exports ``_build/needs/needs.json``.
-2. **Cross-repo traceability via ``needs_external_needs``:**
-   * Component repos import ``aquariumcontrol-doc``'s ``needs.json`` so ``sw_req`` can link ``:derived_from: SYS_REQ__...`` and ``comp`` can link ``:belongs_to: FEAT__...``.
-   * ``aquariumcontrol-doc`` imports every component repo's ``needs.json`` to render system-wide traceability matrices and coverage dashboards.
-3. **Code & test tracing (migrating from OpenFastTrace):**
-   * **Source code links:** Existing Rust comments (``// [impl->swreq~...]``) can be migrated to ``// req-Id: SW_REQ__...`` (or scanned directly via a lightweight Python script / ``sphinx-codelinks`` during doc build) without Bazel.
-   * **Test case ingestion:** Generate JUnit XML from each repo's native test runner (``cargo nextest`` / ``cargo test``, Gradle JUnit, Newman/Postman, XCTest) combined with test-to-requirement annotations, then emit ``test_case`` entries into ``needs.json`` (mirroring S-CORE's ``test.xml`` → ``testcase`` pattern).
+AquariumControl uses **Option B: Central Sphinx Build over Distributed Component Docs**
+rather than Bazel or per-repository Sphinx installations:
+
+Why Option B?
+-------------
+
+* **Single-pass bidirectional links:** ``sys_req`` ↔ ``sw_req`` ↔ ``code_impl`` / ``test_case``
+  links resolve natively inside one Sphinx environment without circular ``needs.json``
+  two-pass build orchestration.
+* **Component repositories stay pure:** ``aquariumcontrol-core`` (Rust/Cargo),
+  ``aquariumcontrol-android`` (Kotlin/Gradle), ``aquariumcontrol-ios`` (Swift/Xcode),
+  ``aquariumcontrol-api`` (PHP), and ``aquariumcontrol-relayactuator`` (Arduino) do **not**
+  need Python or Sphinx installed locally. They author plain Sphinx-Needs RST files under
+  their own ``docs/`` directory alongside code so changes stay atomic in one commit.
+* **One documentation toolchain:** Only ``aquariumcontrol-doc`` maintains a Python virtual
+  environment, Sphinx-Needs configuration, and CI build workflow.
+
+How the Pipeline Works
+----------------------
+
+1. **Author requirements alongside code:**
+
+   * System-level items (``hazard``, ``feat``, ``sys_req``, ``sys_arc``) live in
+     ``aquariumcontrol-doc/docs/system/``.
+   * Component-level items (``comp``, ``sw_req``) live in each component repository's
+     ``docs/`` directory — for example ``aquariumcontrol-core/docs/components.rst`` and
+     ``aquariumcontrol-core/docs/requirements/*.rst``.
+   * Each ``sw_req`` declares its expected trace coverage via Sphinx-Needs tags
+     (``needs_impl``, ``needs_utest``, ``needs_itest``) and optionally records its
+     ``:legacy_id: swreq~...~N`` for backwards-compatible Rust tag resolution.
+
+2. **Sync & Rust trace extraction (``scripts/sync_components.py``):**
+
+   * Copies each component repository's ``docs/`` into the gitignored staging directory
+     ``aquariumcontrol-doc/docs/_components/<component>/`` (locating the sibling checkout
+     automatically in ``aquariumcontrol-workspace``, or via ``AQUARIUMCONTROL_CORE_DIR`` /
+     ``--core-dir`` in CI).
+   * Scans ``aquariumcontrol-core/src/**/*.rs`` and ``tests/**/*.rs`` for trace comments:
+
+     * Native Sphinx-Needs syntax: ``/// [impl->SW_REQ__watchmen__pet_watchdog]``,
+       ``/// [utest->SW_REQ__...]``, ``/// [itest->SW_REQ__...]``
+     * Legacy OpenFastTrace syntax: ``/// [impl->swreq~watchmen_pet_watchdog~1]``,
+       ``/// [utest->swreq~...]``, ``/// [itest->swreq~...]`` (resolved automatically via
+       each ``sw_req``'s ``:legacy_id:``)
+
+   * Resolves each tag to its Rust function/macro symbol, file path, line number, and
+     clickable GitHub URL, grouping multiple tags on the same function into a single
+     ``code_impl`` (``IMPL__core__*``) or ``test_case`` (``TC__core_utest__*`` /
+     ``TC__core_itest__*``) need.
+   * Optionally ingests a JUnit XML report (``--junit-xml <path>``, e.g. from
+     ``cargo nextest``) so each ``test_case`` records its live ``passed`` / ``failed`` /
+     ``skipped`` result.
+   * Writes ``docs/_components/core/generated_traces.rst``.
+
+3. **Central Sphinx build & validation (``make html``):**
+
+   * Renders ``metamodel/metamodel.dot`` to SVG/PNG.
+   * Runs ``scripts/sync_components.py``.
+   * Runs ``sphinx-build -W -E -b html docs docs/_build/html``, computing live coverage
+     percentages, gap tables, and traceability graphs on :doc:`/system/traceability` and
+     exporting ``docs/_build/html/needs.json``.
+   * Runs ``scripts/validate_metamodel.py`` against ``needs.json`` to enforce ID regexes,
+     prohibited-word rules, link integrity, and all ``graph_checks`` defined in
+     ``metamodel/metamodel.yaml``.
+
+4. **Onboarding additional repositories:**
+
+   * Any sibling repository (``api``, ``database``, ``website``, ``android``, ``ios``,
+     ``relayactuator``, ``debian``) plugs into the same pipeline by adding a ``docs/``
+     folder with ``components.rst`` and ``requirements/*.rst``, registering a sync entry
+     in ``scripts/sync_components.py``, and adding a checkout step in
+     ``.github/workflows/docs.yml``.

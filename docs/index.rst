@@ -80,6 +80,7 @@ Documentation Contents
 
    metamodel/index
    system/index
+   components/index
    hardware/index
    operations/index
    development/index

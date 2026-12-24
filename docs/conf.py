@@ -74,6 +74,7 @@ needs_links = {
 # Export needs.json on every build so sibling repos can reference SYS_REQ__ / FEAT__ / HAZ__
 needs_build_json = True
 needs_id_required = True
+needs_id_regex = r"^[A-Z_]+__[a-zA-Z0-9_]+$"
 
 # Component repositories can be plugged in here once they export needs.json:
 # needs_external_needs = [
