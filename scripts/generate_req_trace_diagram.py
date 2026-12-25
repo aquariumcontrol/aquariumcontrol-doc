@@ -133,6 +133,7 @@ def parse_rst_needs(
 
 def nice_domain_label(domain: str) -> str:
     mapping = {
+        "android_ui": "Android UI",
         "api": "REST API",
         "balling": "Balling",
         "database": "Database",
@@ -150,6 +151,7 @@ def nice_domain_label(domain: str) -> str:
         "schedule": "Schedule",
         "schedule_and_timedata": "Schedule & Time Data",
         "sensors": "Sensors",
+        "shared_kmp": "Shared KMP",
         "simulator": "Simulator",
         "thermal": "Thermal",
         "tools": "Admin & Commissioning Tools",

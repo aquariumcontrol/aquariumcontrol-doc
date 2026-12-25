@@ -93,8 +93,8 @@ Distribution Across Repositories (Without Bazel)
      - Plain RST in ``docs/``, JS ``// [impl->...]`` tags, plus static Website-to-API contract check.
    * - ``aquariumcontrol-android``
      - Gradle / KMP
-     - ``comp`` (Android + Shared KMP), ``sw_req``, ``comp_arc``, ``arc_int`` (KMP bridge), ``test_case`` (Gradle JUnit XML)
-     - Consumes hub & API ``needs.json``; exports own ``needs.json``.
+     - ``sw_mod``, ``comp`` (13 modules incl. ``:shared``), ``comp_arc``, ``sw_req``, auto-extracted ``code_impl`` (Kotlin) & ``test_case`` (JUnit + XML)
+     - Plain RST in ``docs/``, Kotlin ``// [impl->...]`` & ``// [utest->...]`` tags, plus static ``WebApiUrls.kt``-to-API check.
    * - ``aquariumcontrol-ios``
      - Xcode / Swift
      - ``comp``, ``sw_req``, ``test_case`` (XCTest)

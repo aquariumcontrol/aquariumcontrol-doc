@@ -38,40 +38,39 @@ How the Pipeline Works
    * Copies each onboarded component repository's ``docs/`` into the gitignored staging
      directory ``aquariumcontrol-doc/docs/_components/<component>/`` (currently
      ``aquariumcontrol-core``, ``aquariumcontrol-relayactuator``,
-     ``aquariumcontrol-database``, ``aquariumcontrol-api``, and
-     ``aquariumcontrol-website``, located automatically as siblings in
-     ``aquariumcontrol-workspace``, or via ``--core-dir``, ``--relayactuator-dir``,
-     ``--database-dir``, ``--api-dir``, and ``--website-dir``).
+     ``aquariumcontrol-database``, ``aquariumcontrol-api``,
+     ``aquariumcontrol-website``, and ``aquariumcontrol-android``, located
+     automatically as siblings in ``aquariumcontrol-workspace``, or via
+     ``--core-dir``, ``--relayactuator-dir``, ``--database-dir``, ``--api-dir``,
+     ``--website-dir``, and ``--android-dir``).
    * Scans ``aquariumcontrol-core/src/**/*.rs`` and ``tests/**/*.rs`` for Rust trace
-     comments (``/// [impl->SW_REQ__...]``, ``/// [utest->SW_REQ__...]``,
-     ``/// [itest->SW_REQ__...]``), ``aquariumcontrol-relayactuator/**/*.ino`` for
-     C++/Arduino implementation comments (``// [impl->SW_REQ__...]``),
+     comments, ``aquariumcontrol-relayactuator/**/*.ino`` for C++/Arduino comments,
      ``aquariumcontrol-api/*.php`` (excluding ``test*.php``) plus
-     ``aquariumcontrol-api/tests/*.hurl`` for PHP implementation and Hurl
-     integration test comments (``// [impl->SW_REQ__...]`` /
-     ``# [itest->SW_REQ__...]``), and ``aquariumcontrol-website/*.html`` for
-     JavaScript implementation comments (``// [impl->SW_REQ__...]``).
-   * Resolves each tag to its function, switch action, Hurl test suite, JS handler, or
-     macro symbol, file path, line number, and clickable GitHub URL, grouping multiple
-     tags on the same symbol/file into a single ``code_impl``
+     ``aquariumcontrol-api/tests/*.hurl`` for PHP & Hurl comments,
+     ``aquariumcontrol-website/*.html`` for JavaScript comments, and
+     ``aquariumcontrol-android/**/src/**/*.kt`` for Kotlin/KMP implementation and
+     JUnit test comments (``// [impl->SW_REQ__...]`` / ``// [utest->SW_REQ__...]``).
+   * Resolves each tag to its function, class, switch action, Hurl test suite, JS
+     handler, or macro symbol, file path, line number, and clickable GitHub URL,
+     grouping multiple tags on the same symbol/file into a single ``code_impl``
      (``IMPL__core__*`` / ``IMPL__relayactuator__*`` / ``IMPL__api__*`` /
-     ``IMPL__website__*``) or ``test_case`` (``TC__core_utest__*`` /
-     ``TC__core_itest__*`` / ``TC__api_itest__*``) need.
+     ``IMPL__website__*`` / ``IMPL__android__*``) or ``test_case``
+     (``TC__core_utest__*`` / ``TC__core_itest__*`` / ``TC__api_itest__*`` /
+     ``TC__android_utest__*``) need.
    * Optionally ingests JUnit XML reports (``--junit-xml <path>`` from
-     ``cargo nextest`` and ``--api-junit-xml <path>`` from ``hurl --report-junit``)
+     ``cargo nextest``, ``--api-junit-xml <path>`` from ``hurl --report-junit``,
+     and ``--android-junit-dir <path>`` for Gradle ``TEST-*.xml`` reports)
      so each ``test_case`` records its live ``passed`` / ``failed`` / ``skipped``
      result.
-   * Writes ``docs/_components/core/generated_traces.rst``,
-     ``docs/_components/relayactuator/generated_traces.rst``,
-     ``docs/_components/api/generated_traces.rst``, and
-     ``docs/_components/website/generated_traces.rst``.
+   * Writes ``generated_traces.rst`` into each staged component directory.
 
 3. **Central Sphinx build, rustdoc bundling & validation** (``make html`` / ``make strict``):
 
    * Renders ``metamodel/metamodel.dot`` to SVG/PNG and copies it to ``docs/_assets/metamodel/``.
-   * Runs ``scripts/sync_components.py`` and ``scripts/check_website_api_contract.py``
-     (verifying that every REST API action called by ``aquariumcontrol-website``
-     exists in ``aquariumcontrol-api/api.php``).
+   * Runs ``scripts/sync_components.py``, ``scripts/check_website_api_contract.py``,
+     and ``scripts/check_android_api_contract.py`` (verifying that every REST API
+     action called by ``aquariumcontrol-website`` and ``:shared``'s
+     ``WebApiUrls.kt`` exists in ``aquariumcontrol-api/api.php``).
    * Runs ``sphinx-build``, computing live coverage percentages, gap tables, and
      traceability graphs on :doc:`/system/traceability` and exporting
      ``docs/_build/html/needs.json``.
@@ -84,7 +83,7 @@ How the Pipeline Works
 
 4. **Onboarding additional repositories:**
 
-   * Remaining sibling repositories (``android``, ``ios``, ``debian``)
+   * Remaining sibling repositories (``ios``, ``debian``)
      plug into the same pipeline by adding a ``docs/`` folder with ``components.rst``
      and ``requirements/*.rst``, registering a sync entry in
      ``scripts/sync_components.py``, and adding a checkout step in
@@ -134,9 +133,10 @@ when ``.venv`` exists, so activating the virtual environment is optional.
 
    # Individual pipeline steps
    make metamodel-diagram  # Render metamodel/metamodel.dot -> SVG & PNG
-   make sync-components    # Copy component docs & extract Rust/Arduino/PHP/Hurl/JS traces
+   make sync-components    # Copy component docs & extract Rust/Arduino/PHP/Hurl/JS/Kotlin traces
    make req-trace-diagram  # Render Graphviz SVG linking Features, System & Software Reqs
    make check-website-api  # Verify website API actions match aquariumcontrol-api/api.php
+   make check-android-api  # Verify Android/KMP WebApiUrls.kt actions match api.php
    make rustdoc            # Build cargo doc and bundle into docs/_build/html/rustdoc/
    make validate           # Validate docs/_build/html/needs.json against metamodel.yaml
    make clean              # Remove docs/_build/ and staged docs/_components/
@@ -173,7 +173,7 @@ GitHub Actions CI
 
 ``.github/workflows/docs.yml`` checks out ``aquariumcontrol-doc``,
 ``aquariumcontrol-core``, ``aquariumcontrol-relayactuator``,
-``aquariumcontrol-database``, ``aquariumcontrol-api``, and
-``aquariumcontrol-website``, installs Graphviz, PlantUML, Rust (for ``cargo doc``),
-and ``requirements.txt``, and runs ``make strict`` on every push and pull request
-targeting ``main``.
+``aquariumcontrol-database``, ``aquariumcontrol-api``,
+``aquariumcontrol-website``, and ``aquariumcontrol-android``, installs Graphviz,
+PlantUML, Rust (for ``cargo doc``), and ``requirements.txt``, and runs
+``make strict`` on every push and pull request targeting ``main``.

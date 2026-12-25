@@ -5,9 +5,10 @@ Shared KMP Module
 =================
 
 .. note::
-   This page was migrated from the legacy MediaWiki documentation. In the
-   distributed multi-repository Sphinx-Needs setup, component-level requirements,
-   architecture, and developer documentation here belong in ``aquariumcontrol-android/docs/``.
+   Component specification, cross-platform software requirements, and
+   auto-extracted Kotlin traces for ``:shared`` live under
+   :need:`COMP__android__shared_kmp` (:doc:`/_components/android/requirements/shared_kmp`),
+   implementing :need:`INT__kmp_shared_bridge` and :need:`COMP_ARC__android__kmp_and_module_architecture`.
 
 Aquarium Control Shared Module (KMP)
 ------------------------------------
@@ -20,22 +21,19 @@ Architecture
 
 The shared module follows a clean architecture approach, serving as the Data and Domain layer for the MVVM (Model-View-ViewModel) pattern used by the client
 
-* **Domain Layer**: Contains the core entities (e.g., ``FeedProfile ``, ``\ HeatingSetVals ``, ``\ SummaryData``) and repository
-
-interfaces. These define the strict contracts that the applications interact with.
+* **Domain Layer**: Contains the core entities (e.g., ``FeedProfile``, ``HeatingSetVals``, ``SummaryData``) and repository
+  interfaces. These define the strict contracts that the applications interact with.
 
 * **Data Layer**: Contains the concrete implementations of the repositories.
 
    * **Networking**: Utilizes `Ktor <https://ktor.io/>`_ for all REST API communication with the aquarium controller hardware.
    * **Persistence**: Uses `Room <https://developer.android.com/training/data-storage/room>`_ (KMP compatible) for complex local relational data storage (such as history logs and controller profiles) and `DataStore <https://developer.android.com/topic/libraries/architecture/datastore>`_ for lightweight preferences (such as the default server profile ID).
 
-* **Reactive State**: Data is exposed to the presentation layers exclusively via Kotlin Coroutines and ``StateFlow `` / ``\ SharedFlow``.
-
-This ensures the UI is always reacting to a single source of truth.
+* **Reactive State**: Data is exposed to the presentation layers exclusively via Kotlin Coroutines and ``StateFlow`` / ``SharedFlow``.
+  This ensures the UI is always reacting to a single source of truth.
 
 * **Dependency Injection**: Managed cross-platform using `kotlin-inject <https://github.com/evant/kotlin-inject>`_, providing compile-time safe dependency
-
-graphs for both Android (``AppComponent ``) and iOS (``\ IosComponent``).
+  graphs for both Android (``AppComponent``) and iOS (``IosComponent``).
 
 Functional Content
 ^^^^^^^^^^^^^^^^^^
@@ -60,7 +58,7 @@ On Android, the shared module is consumed as a standard Gradle project dependenc
 1. Gradle Configuration
 """""""""""""""""""""""
 
-In the ``app `` module and feature modules, the shared module is included in the ``\ build.gradle.kts``:
+In the ``app`` module and feature modules, the shared module is included in ``build.gradle.kts``:
 
 .. code-block:: kotlin
 
@@ -71,7 +69,7 @@ In the ``app `` module and feature modules, the shared module is included in the
 2. Dependency Injection
 """""""""""""""""""""""
 
-The Android app utilizes ``kotlin-inject `` to build the final dependency graph. The ``\ AppComponent `` inside the ``\ app`` module
+The Android app utilizes ``kotlin-inject`` to build the final dependency graph. The ``AppComponent`` inside the ``app`` module
 inherits from the ``SharedModule`` interface defined in the KMP code.
 
 .. code-block:: text
@@ -113,7 +111,7 @@ The Xcode project uses a "Run Script" build phase to automatically compile the K
 2. Swift Dependency Injection Bridge
 """"""""""""""""""""""""""""""""""""
 
-Because Swift cannot directly evaluate Kotlin's ``@Inject `` annotations, the shared module defines an ``\ IosComponent`` and a factory
+Because Swift cannot directly evaluate Kotlin's ``@Inject`` annotations, the shared module defines an ``IosComponent`` and a factory
 function to instantiate the graph natively.
 In Swift, a Singleton wrapper (``DependencyInjection.shared``) is created to hold this component and expose the repositories to the SwiftUI views:
 
@@ -140,9 +138,9 @@ In Swift, a Singleton wrapper (``DependencyInjection.shared``) is created to hol
 3. Flow Collection in Swift
 """""""""""""""""""""""""""
 
-Kotlin's ``StateFlow `` is not automatically bridged to Swift's ``\ AsyncSequence `` or ``@Published`` properties. To consume the
+Kotlin's ``StateFlow`` is not automatically bridged to Swift's ``AsyncSequence`` or ``@Published`` properties. To consume the
 reactive streams, the iOS app uses a custom ``FlowCollector`` wrapper class.
-Swift UI DataProviders initialize a ``Task `` to collect these flows and update their local ``@Observable`` properties:
+Swift UI DataProviders initialize a ``Task`` to collect these flows and update their local ``@Observable`` properties:
 
 .. code-block:: swift
 

@@ -46,6 +46,12 @@ jobs:
           repository: aquariumcontrol/aquariumcontrol-website
           path: aquariumcontrol-website
 
+      - name: Checkout aquariumcontrol-android (for Android/KMP docs & Kotlin traces)
+        uses: actions/checkout@v4
+        with:
+          repository: aquariumcontrol/aquariumcontrol-android
+          path: aquariumcontrol-android
+
       - name: Install Graphviz and PlantUML
         run: sudo apt-get update && sudo apt-get install -y graphviz plantuml
 
@@ -70,4 +76,4 @@ jobs:
       - name: Sync components, render metamodel diagram, build HTML, and validate
         working-directory: aquariumcontrol-doc
         run: |
-          make strict CORE_DIR=../aquariumcontrol-core RELAYACTUATOR_DIR=../aquariumcontrol-relayactuator DATABASE_DIR=../aquariumcontrol-database API_DIR=../aquariumcontrol-api WEBSITE_DIR=../aquariumcontrol-website
+          make strict CORE_DIR=../aquariumcontrol-core RELAYACTUATOR_DIR=../aquariumcontrol-relayactuator DATABASE_DIR=../aquariumcontrol-database API_DIR=../aquariumcontrol-api WEBSITE_DIR=../aquariumcontrol-website ANDROID_DIR=../aquariumcontrol-android

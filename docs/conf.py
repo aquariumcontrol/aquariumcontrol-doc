@@ -29,6 +29,7 @@ exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 
 html_theme = "furo"
 html_static_path = ["_assets"]
+html_css_files = ["css/custom.css"]
 html_logo = "_assets/images/Logo.png"
 graphviz_output_format = "svg"
 plantuml = "plantuml"

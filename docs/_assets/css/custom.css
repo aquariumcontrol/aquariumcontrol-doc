@@ -1,0 +1,15 @@
+/* Prevent long unbroken paths, need IDs, or URLs inside Sphinx-Needs cards
+   and tables from overflowing Furo's content column. */
+table.need {
+    max-width: 100%;
+    table-layout: fixed;
+    width: 100%;
+}
+
+table.need td,
+table.need th,
+table.need span.needs_label,
+table.need span.needs_data {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}

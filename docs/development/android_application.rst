@@ -1,305 +1,281 @@
-.. Migrated from MediaWiki page: Android_application
-
 ==========================
 Android Mobile Application
 ==========================
 
 .. note::
-   This page was migrated from the legacy MediaWiki documentation. In the
-   distributed multi-repository Sphinx-Needs setup, component-level requirements,
-   architecture, and developer documentation here belong in ``aquariumcontrol-android/docs/``.
+   Component architecture, per-module software requirements, auto-extracted
+   Kotlin & JUnit traces, and verification details live in
+   ``aquariumcontrol-android/docs/``:
 
-The app is available in the `Play store <https://play.google.com/store/apps/details?id=com.laimburggasse.aquariumcontroller>`_.
+   * **Module & Components:** :need:`MOD__android` (:doc:`/_components/android/components`)
+   * **Architecture View:** :need:`COMP_ARC__android__kmp_and_module_architecture` (:doc:`/_components/android/architecture`)
+   * **Software Requirements:** :doc:`/_components/android/requirements/index`
+   * **Auto-Extracted Kotlin & JUnit Traces:** :doc:`/_components/android/generated_traces`
+   * **Shared KMP Developer Guide:** :doc:`/development/shared_kmp_module`
 
-Requirements
-^^^^^^^^^^^^
+The app is available in the `Google Play Store <https://play.google.com/store/apps/details?id=com.laimburggasse.aquariumcontroller>`_.
 
 Architecture
-^^^^^^^^^^^^
+============
 
-The app is written completely in Kotlin
+The app is written completely in Kotlin:
 
-* using Jetpack Compose
-* using `Kotlin-inject <https://github.com/evant/kotlin-inject>`_ for dependency injection
-* using `Ktor <https://ktor.io>`_ for server communication
-* aiming to implement clean architecture
+* **UI:** Jetpack Compose
+* **Shared Data & Domain Layer:** Kotlin Multiplatform (:doc:`Shared KMP module </development/shared_kmp_module>`)
+* **Dependency Injection:** `kotlin-inject <https://github.com/evant/kotlin-inject>`_
+* **Networking:** `Ktor <https://ktor.io>`_ for REST API communication (:need:`INT__rest_api`)
+* **Persistence:** Room (KMP) for local profiles and cached history logs, DataStore for lightweight preferences
+* **Pattern:** Clean Architecture with MVVM presentation
 
-Module structure
-""""""""""""""""
+Module Structure
+----------------
 
-Besides the main app module, the app consists of the following library modules:
+Besides the main ``:app`` module, the Gradle build (``settings.gradle.kts``) consists
+of the following library modules:
 
-* balling
-* common
-* controller
-* feed
-* heating
-* info
-* summary
-* refill
-* schedule
-* timedata
-* ventilation
+* ``:shared`` — Cross-platform KMP Data & Domain layer shared with iOS
+* ``:common`` — Android-specific shared Compose UI components, theme, routing constants, and test helpers
+* ``:balling``
+* ``:controller``
+* ``:feed``
+* ``:heating``
+* ``:info``
+* ``:refill``
+* ``:schedule``
+* ``:summary``
+* ``:timedata``
+* ``:ventilation``
 
-The main ``app`` module contains the AndroidManifest and the main activity (As of November 2025, the app only uses one activity).
-The activity contains the navigation ``NavHost `` in ``\ onCreate``.
+The main ``:app`` module contains ``AndroidManifest.xml``, the custom ``Application``
+class initializing the ``kotlin-inject`` graph, and the single ``MainActivity``
+hosting the Compose ``NavHost`` in ``onCreate``. None of the library modules depend
+on ``:app``.
 
-None of the other modules has a dependency to the main ``app`` module.
+Shared KMP vs. Android ``:common``
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The ``common`` module provides low-level functionalities and layout elements used in various places.
-The following functionalities are located in ``common`` module:
+* **Shared KMP Module** (``:shared`` — Data & Domain): Holds ``DataFetchResult`` (``Success``,
+  ``Error``, ``Loading``, ``Empty``), ``WebApiParams``, ``WebApiUrls``,
+  ``HistoryRemoteMediator``, Ktor ``*ApiService`` / ``Ktor*ApiService`` clients,
+  Room database and DAOs, ``SessionManager`` / ``ControllerProfile``,
+  ``SetValsSanityCheckResult`` (heating/ventilation sanity checks),
+  ``GlobalConstants``, and shared ``kotlin-inject`` DI modules.
+* **Android Common Module** (``:common`` — Presentation): Holds ``MainScaffold``, the main
+  drop-down navigation menu (``MainDropDownMenu*``), ``GenericHistoryScreen`` and
+  ``HistoryViewModel``, Material theme composables, shared input/display
+  composables (``HyperlinkTextComposable``, ``NumericDoubleOutlinedTextFieldComposable``,
+  ``NumericIntOutlinedTextFieldComposable``, ``ScreenHeadlineComposable``,
+  ``RoundRefreshButtonComposable``), ``ViewNavigationRoutes``, and
+  ``ScreenshotTestHelper``.
 
-* ``DataFetchResult ``: A wrapper class indicating the status of data fetching operation (``\ Success ``, ``\ Error ``, ``\ Loading ``, ``\ Empty``).
-* ``WebApiParams ``, ``\ WebApiPostRequest ``, ``\ WebApiPostRequestExecution ``, ``\ WebApiUrls``: Classes and objects used for communication from the app to the server.
-* ``ControllerProfileDao ``, ``\ ControllerProfileDatabase``: Classes which provide Room database functionality.
-* Various classes used for dependency injection
-* ``SetValsSanityCheckResult ``: Class used for to communicate status of set values for ``\ heating `` and ``\ ventilation`` module.
-* ``ControllerProfile``: Class containing the profile data of the server (address, port, credentials, ...)
-* ``GlobalConstants``: Mainly UI-related strings (non-context-related) and some minor functional constants
-* Composable functions for the main drop down menu
-* Composable functions for the theme
-* Composable functions for hyperlinks, text edit fields, headline
-* ``ViewNavigationRoutes ``: Object containing the routing information processed in main ``\ app`` module
-* ``ScreenshotTestHelper``: Helper class for executing the instrumented snapshot testing using the emulator.
+Layer Structure
+---------------
 
-Layer structure
-"""""""""""""""
+Clean Architecture layers are split across ``:shared`` (data & domain) and each
+Android feature module (presentation & navigation):
 
-The code is separated into the following layers:
-<code>
+.. code-block:: text
 
-[module]/
+   shared/src/commonMain/kotlin/com/laimburggasse/aquariumcontrol/<feature>/
+   ├── data/
+   │   ├── di/                       // kotlin-inject data bindings
+   │   ├── local/                    // Room DAOs & entities (where cached)
+   │   ├── remote/
+   │   │   ├── dto/                  // Serializable DTOs (<Name>Dto / <Name>Import.kt)
+   │   │   ├── <Name>ApiService.kt   // Ktor API service interface
+   │   │   ├── Ktor<Name>ApiService.kt // Concrete Ktor HTTP client implementation
+   │   │   └── <Name>Reader.kt       // GET request helper / wrapper
+   │   └── repository/
+   │       └── <Name>RepositoryImpl.kt // Concrete repository implementation
+   └── domain/
+       ├── model/                    // Domain models (<Name>.kt)
+       └── repository/               // Repository interfaces used by ViewModels
 
-├── src/main/kotlin/com/laimburggasse/aquariumcontrol/[module]/data/
+   <feature>/src/main/kotlin/com/laimburggasse/aquariumcontrol/<feature>/
+   └── presentation/
+       ├── entry/                    // Entry screen of the feature
+       ├── <components>/             // Reusable composables within the feature
+       ├── <screen>/
+       │   ├── <Name>Screen.kt       // Full-screen composable
+       │   ├── <Name>Composable.kt   // Sub-element composables
+       │   ├── <Name>UiEvent.kt      // Sealed interface: Composable -> ViewModel intents
+       │   ├── <Name>UiState.kt      // Immutable state rendered by the composable
+       │   └── <Name>ViewModel.kt    // ViewModel exposing StateFlow<UiState>
+       └── navigation/
+           ├── <Feature>NavigationEvent.kt // Sealed class of module navigation intents
+           └── <Feature>Navigator.kt       // NavHostController extension functions
 
-│   ├── remote/                   // Folder for data retrieval functionality
+Screen Navigation
+-----------------
 
-│   │   └── dto/                  // Folder for Data Transfer Objects
+Screen navigation is controlled by a ``NavHostController`` created in
+``MainActivity`` via ``rememberNavController``.
 
-│   │       └── [module][name]Import.kt
+Modular & Event-Driven Navigation
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-│   │   └── [module][name]Reader.kt      // Implementation of GET server request
+Each feature module defines its own ``NavHostController`` extension functions in
+``<feature>/presentation/navigation/<Feature>Navigator.kt``, accepting a
+module-specific sealed class ``<Feature>NavigationEvent``.
 
-│   ├── [module][name]RepositoryImpl.kt  // Repositories (implementation of interface)
+* Navigation functions are invoked inside the ``NavHost`` lambdas in
+  ``MainActivity`` and passed down to composables as plain callbacks so
+  composables stay decoupled from ``NavHostController``.
+* Routes and embedded navigation arguments are centralized in
+  ``ViewNavigationRoutes`` inside ``:common``.
 
-├── src/main/kotlin/com/laimburggasse/aquariumcontrol/[module]/domain/
-
-│   ├── model/                    // Folder for data definition classes
-
-│   │   └── [module][name].kt.    // Classes for data definition
-
-│   ├── repository/               // Folder containing repository interface definitions
-
-│   │   └── [module][name]Repository.kt.  // Interface defining the repository, used by view model
-
-├── src/main/kotlin/com/laimburggasse/aquariumcontrol/[module]/presentation/
-
-│   ├── entry/                    // First screen of feature
-
-│   ├── [components]/             // Shared code between different screens
-
-│   ├── [screen name]/            // Folder for each screen
-
-│   │   └── [module][name]Screen.kt       // Composable showing the complete screen
-
-│   │   └── [module][name]Composable.kt   // Composable showing elements inside the screen
-
-│   │   └── [module][name]UiEvent.kt      // Sealed interface describing the communication from the composable to the view model
-
-│   │   └── [module][name]UiState.kt      // Data class describing the content to be rendered by the composable
-
-│   │   └── [module][name]ViewModel.kt    // Class implementing the view model
-
-│   ├── navigation/               // Folder containing class and functionality related to screen navigation
-
-│   │   └── [module]NavigationEvent.kt  // One sealed class per module containing the navigation intent of the user
-
-│   │   └── [module]Navigator.kt  // Module-specific navigation functionality
-
-│
-└── build.gradle                  // Plugins, setting, dependencies
-</code>
-
-Screen navigation
-"""""""""""""""""
-
-The screen navigation is controlled by a ``NavHostController `` which is created in ``\ MainActivity `` and remembered using ``\ rememberNavController``.
-
-Modular navigation
-~~~~~~~~~~~~~~~~~~
-
-Each module adds its own navigation function to ``NavHostController``.
-These extension functions are stored in ``[module]/presentation/navigation/[module]Navigator.kt``.
-They encapsulate the routing logic for that specific module.
-
-Event-Driven Navigation
-~~~~~~~~~~~~~~~~~~~~~~~
-
-The functions receive as parameter a specific sealed class ``[module]NavigationEvent``.
-These sealed classes contain objects for each navigation event inside the module.
-
-Implementation pattern
-~~~~~~~~~~~~~~~~~~~~~~
-
-The navigation functions are used in the following locations:
-
-* inside the lambda function passed to ``NavHost `` in ``\ MainActivity`` for each screen.
-* inside composables themselves being passed as lambda function from within ``MainActivity``
-
-   * The composable remain unaware of ``NavHostController``
-
-Routes and arguments
-~~~~~~~~~~~~~~~~~~~~
-
-Source and destination of the routing is defined using strings from the object ``ViewNavigationRoutes`` where data that needs to be transferred between screens is embedded in the strings.
-
-Example workflow for adding API communication
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Example Workflow for Adding API Communication
+=============================================
 
 Implementation
-""""""""""""""
+--------------
 
-Create the model: ``RefillState `` as ``\ enum``
+Using ``RefillState`` as a concrete example:
 
-Add a reader ``class `` ``\ RefillStateReader`` which uses the injected interface (Retrofit)
+1. **Shared KMP layer** (``:shared``):
 
-Update the ``RefillStateApiService``: Add a function to load the state via Retrofit
+   * Create the domain model ``RefillState`` (``enum``) and response wrapper
+     ``RefillStateResponse``.
+   * Add JSON property keys in ``WebApiParams`` and endpoint paths in ``WebApiUrls``.
+   * Define ``RefillStateApiService`` and implement the Ktor request in
+     ``KtorRefillStateApiService`` (plus ``RefillStateReader`` if used).
+   * Update ``RefillRepository`` and ``RefillRepositoryImpl`` to expose a
+     ``Flow`` / ``StateFlow`` of ``DataFetchResult<RefillState>`` and a refresh
+     trigger.
+   * Bind any new services or repositories in ``RefillDataModule`` (``kotlin-inject``).
 
-Add the label for the JSON property in ``WebApiParams``
+2. **Android Presentation layer** (``:refill`` & ``:app``):
 
-Add the URL for the end point in ``WebApiUrls``
-
-Add a wrapper ``RefillStateResponse`` for the model to allow Retrofit parsing the JSON
-
-Update the repository interface and the repository interface implementation:
-
-* Add a flow that delivers a ``DataFetchResult `` of the ``\ RefillState``
-* Add a function that allows the view model to trigger a refresh
-
-Add a wrapper ``class `` ``\ RefillStateUiState``
-Update the view model
-
-* Add a flow that delivers a ``RefillStateUiState `` based on the ``\ DataFetchResult`` from repository
-* Handle the new UI event for refreshing
-
-Add composable ``RefillStateComposable `` for displaying the ``\ RefillState``
-
-Update ``RefillUiEvent`` with an object for the refresh
-
-Update ``RefillScreen``:
-
-* additional parameter (``RefillStateUiState``) in composable function and in previews
-* Added ``PullToRefreshBox``
-* Added parsing of ``RefillUiState`` and display of either
-
-   * ``RefillStateComposable`` in case of success
-   * Text-based error message in case of error
-   * ``CircularProgressIndicator`` in case of loading
-
-Inject ``RefillUiState `` into ``\ RefillScreen `` in the ``\ MainActivity `` and ``\ RefillScreenTest `` as well as in previews of ``\ RefillScreen``
-
-(Optional) Check if ``RefillDataModule`` needs update (not required in this case)
+   * Add ``RefillStateUiState``, extend ``RefillUiEvent`` with a refresh event,
+     and map the repository flow in ``RefillViewModel``.
+   * Add ``RefillStateComposable`` and integrate it into ``RefillScreen``
+     (handling ``Success``, error text, ``CircularProgressIndicator`` for loading,
+     and ``PullToRefreshBox``).
+   * Wire ``RefillUiState`` into ``MainActivity``, previews, and screen tests.
 
 Testing
-"""""""
+-------
 
-Update existing screenshot testing (compose screenshot testing and instrumented tests)
-
-Add compose screenshot testing for new composable
+* Add/update unit tests for the repository (mocking the ``*ApiService`` interface)
+  and ViewModel (using MockK and Turbine).
+* Add/update Compose preview screenshot tests and instrumented tests for the new
+  composable.
 
 Build
-^^^^^
+=====
 
-Sync gradle and build in Android Studio.
-Run ``./gradlew :shared:assemble`` to assemble the shared :doc:`Shared KMP module </development/shared_kmp_module>`.
+Sync Gradle and build in Android Studio, or run via CLI:
 
-Test strategy
-^^^^^^^^^^^^^
+.. code-block:: bash
 
-The app uses different testing approaches:
+   ./gradlew :shared:assemble      # Assemble the Shared KMP module
+   ./gradlew :app:assembleDebug    # Build debug APK
+
+Test Strategy
+=============
+
+The app combines four verification layers:
 
 * Linting
 * Unit tests
-* Compose preview screenshot testing
-* Screenshot tests running as instrumented tests on emulator
+* Compose preview screenshot tests
+* Instrumented tests on an Android emulator
 
 Linting
-"""""""
+-------
 
-Run ``./gradlew lint``: This command shall yield no warnings.
-Use the Android Studio code inspection for more detailed linting - some of the warnings cannot be resolved.
+Run ``./gradlew lint`` — this command shall yield no warnings. Use Android Studio
+code inspection for deeper static analysis (a few IDE-only inspections cannot be
+resolved automatically).
 
-Compose preview screenshot tests
-""""""""""""""""""""""""""""""""
+Compose Preview Screenshot Tests
+--------------------------------
 
-These tests run comparably fast and device-independent.
-
-The compose preview screenshot tests cover portrait mode/landscape mode, light/dark mode (four variants).
-
-Limitations:
-
-* Two tests within ``feed `` module can only run in landscape mode (``\ FeedProfileScheduleScreenTest ``, ``\ FeedHistoryScreenTest``) due to excessive heap memory utilisation.
-* ``Info `` screen is not tested due to ``\ LibrariesContainer`` (dynamic content which cannot be mocked).
-
-The tests are located in ``[module]/src/screenshotTest/kotlin/com/aquariumcontrol/[module]/``.
-
-The references are located in ``[module]/src/screenshotTestDebug/kotlin/com/aquariumcontrol/[module]/``.
-
-The test reports are located in ``build/reports/screenshotTest/preview/debug/``. The test reports for the compose screenshot tests contain reference, actual and delta images.
-
-The images are generated with ``./gradlew [module]:updateDebugScreenshotTest``.
-
-The images are validated with ``./gradlew [module]:validateDebugScreenshotTest``.
-
-Omitting the module will execute all tests.
-
-Instrumented tests
-""""""""""""""""""
-
-The tests run comparably long and are bound to an emulator device.
-As of November 2025, a Pixel 5 API S is used for the instrumented test.
-The instrumented tests contain
-
-* screenshot testing for the complete screens (``ScreenNameTest``)
-* verification if the composable triggers the right event when tapping on buttons bound to navigation to another screen (``ScreenNameUITest``)
+Compose preview screenshot tests run quickly and independently of an emulator,
+covering four variants: portrait/landscape and light/dark mode.
 
 Limitations:
 
-* ``Info `` screen is not tested due to ``\ LibrariesContainer`` (dynamic content which cannot be mocked and also does not allow execution of instrumented test).
+* Two tests inside ``:feed`` (``FeedProfileScheduleScreenTest``,
+  ``FeedHistoryScreenTest``) run in landscape mode only due to heap memory usage.
+* The ``:info`` screen is excluded because ``LibrariesContainer`` renders dynamic
+  content that cannot be mocked.
 
-The test reports are located in ``build/reports/androidTests/connected/debug/``. The test reports for the compose screenshot tests do not contain any images.
+Locations and commands:
 
-The tests are executed with ``./gradlew [module]:connectedDebugAndroidTest``.
-Omitting the module will execute all tests.
+* Tests: ``<module>/src/screenshotTest/kotlin/com/aquariumcontrol/<module>/``
+* Reference images: ``<module>/src/screenshotTestDebug/kotlin/com/aquariumcontrol/<module>/``
+* HTML reports (reference, actual, delta): ``build/reports/screenshotTest/preview/debug/``
 
-A switch called ``recordMode `` inside each test class for screenshot testing determines if the image is generated ``(true)`` or if the image is validated ``(false)``. The images are generated on the device ``(/data/data/com.laimburggasse.aquariumcontrol.[module].test/files/screenshots_output/)`` and need to be downloaded to the repository.
+.. code-block:: bash
 
-Unit tests
-""""""""""
+   ./gradlew :<module>:updateDebugScreenshotTest     # Regenerate reference images
+   ./gradlew :<module>:validateDebugScreenshotTest   # Validate against references
 
-As of April 2026, unit tests are developed for:
+Omitting ``:<module>`` runs across all modules.
 
-* all view models
-* all repositories
+Instrumented Tests
+------------------
 
-The unit test cases for the view models make extensive use of the ``MockK`` library.
+Instrumented tests run against an Android emulator (Pixel 5, API S) and cover:
 
-The unit test cases for the repositories use mock implementations of the ``Retrofit`` interface.
+* Full-screen screenshot verification (``<ScreenName>Test``)
+* Navigation callback verification when tapping UI controls (``<ScreenName>UITest``)
 
-All unit test cases are executed using the command: ``./gradlew :[module]:testDebugUnitTest``
+Limitations:
 
-The code coverage report can be created using: ``./gradlew createDebugUnitTestCoverageReport``
+* The ``:info`` screen is excluded because ``LibrariesContainer`` cannot be mocked
+  in instrumented tests.
 
-The gradle task removes the injected code from the test coverage report: ``./gradlew jacocoTestReport``
+.. code-block:: bash
 
-The report is stored in ``[module]/build/reports/jacoco/jacocoTestReport/html``
+   ./gradlew :<module>:connectedDebugAndroidTest
 
-Release procedure
-^^^^^^^^^^^^^^^^^
+Reports are written to ``build/reports/androidTests/connected/debug/``. Each
+instrumented screenshot test class provides a ``recordMode`` flag: ``true``
+captures new images on the device under
+``/data/data/com.laimburggasse.aquariumcontrol.<module>.test/files/screenshots_output/``
+for download into the repository, while ``false`` validates against existing
+references.
 
-#. Update ``versionCode `` and ``\ versionName `` in ``\ build.gradle.kts `` of ``\ app`` module.
-#. Create a release branch (``release/[version]``), checkout, commit and push.
-#. Change to release build variant.
-#. Build
-#. Generate a signed App bundle
-#. Upload to play store
+Unit Tests
+----------
+
+Unit tests cover all ViewModels (using ``MockK`` and ``Turbine``) and all
+``:shared`` repositories (using mock implementations of the Ktor ``*ApiService``
+interfaces).
+
+.. code-block:: bash
+
+   ./gradlew :<module>:testDebugUnitTest       # Run unit tests for one module
+   ./gradlew testDebugUnitTest                 # Run all unit tests
+   ./gradlew createDebugUnitTestCoverageReport # Generate coverage report
+   ./gradlew jacocoTestReport                  # JaCoCo report (excluding injected code)
+
+JaCoCo HTML reports are written to
+``<module>/build/reports/jacoco/jacocoTestReport/html``.
+
+Mobile-to-API Static Contract Check
+-----------------------------------
+
+``aquariumcontrol-doc`` includes a zero-dependency static check
+(``scripts/check_android_api_contract.py``) verifying that every endpoint
+declared in ``:shared``'s ``WebApiUrls.kt`` exists as a registered ``case`` in
+``aquariumcontrol-api/api.php``:
+
+.. code-block:: bash
+
+   cd aquariumcontrol-doc
+   make check-android-api
+
+This check also runs automatically during ``make html``, ``make strict``, and
+GitHub Actions CI.
+
+Release Procedure
+=================
+
+#. Update ``versionCode`` and ``versionName`` in ``app/build.gradle.kts``.
+#. Create a release branch (``release/<version>``), check it out, commit, and push.
+#. Switch to the ``release`` build variant.
+#. Build and generate a signed Android App Bundle (``.aab``).
+#. Upload the signed bundle to the Google Play Console.

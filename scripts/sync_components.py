@@ -11,8 +11,9 @@ Option B architecture ("Central Sphinx Build over Distributed Component Docs"):
     staging directory ``aquariumcontrol-doc/docs/_components/<component>/``.
   * It scans Rust sources/tests (``aquariumcontrol-core``), C++/Arduino
     sources (``aquariumcontrol-relayactuator``), PHP sources + Hurl tests
-    (``aquariumcontrol-api``), and HTML/JavaScript sources
-    (``aquariumcontrol-website``) for Sphinx-Needs trace tags
+    (``aquariumcontrol-api``), HTML/JavaScript sources
+    (``aquariumcontrol-website``), and Kotlin/KMP sources + JUnit tests
+    (``aquariumcontrol-android``) for Sphinx-Needs trace tags
     (``[impl->SW_REQ__...]``, ``[utest->SW_REQ__...]``,
     ``[itest->SW_REQ__...]``) and rejects any unknown or legacy ``swreq~`` tags.
   * It emits ``generated_traces.rst`` containing ``code_impl`` (``IMPL__*``) and
@@ -62,6 +63,12 @@ PHP_DEFAULT_RE = re.compile(r"^\s*default\s*:")
 JS_FUNC_RE = re.compile(
     r"^\s*(?:(?:const|let|var)\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*=\s*(?:async\s*)?\(|"
     r"(?:async\s+)?function\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*\()"
+)
+
+KOTLIN_ITEM_RE = re.compile(
+    r"^\s*(?:@[A-Za-z0-9_]+(?:\([^)]*\))?\s+)*"
+    r"(?:(?:public|internal|private|protected|open|abstract|sealed|data|value|enum|annotation|expect|actual|suspend|override|inline)\s+)*"
+    r"(?:class|interface|object|fun)\s+([A-Za-z_][A-Za-z0-9_]*)\b"
 )
 
 
@@ -465,6 +472,111 @@ def scan_php_traces(
     return list(grouped.values()), errors
 
 
+def resolve_kotlin_symbol(lines: list[str], tag_idx: int) -> tuple[str, int]:
+    """Resolve the Kotlin class, interface, object, or function for a trace comment."""
+    for j in range(tag_idx + 1, min(len(lines), tag_idx + 18)):
+        stripped = lines[j].strip()
+        if (
+            not stripped
+            or stripped.startswith("//")
+            or stripped.startswith("/*")
+            or stripped.startswith("*")
+            or (stripped.startswith("@") and not KOTLIN_ITEM_RE.match(lines[j]))
+        ):
+            continue
+        m = KOTLIN_ITEM_RE.match(lines[j])
+        if m:
+            return m.group(1), j + 1
+        break
+
+    for j in range(tag_idx - 1, -1, -1):
+        m = KOTLIN_ITEM_RE.match(lines[j])
+        if m:
+            return m.group(1), j + 1
+
+    return "file_scope", tag_idx + 1
+
+
+def scan_kotlin_traces(
+    repo_dir: Path,
+    valid_sw_ids: set[str],
+) -> tuple[list[TraceEntry], list[str]]:
+    """Scan Kotlin source and JUnit test files across Gradle modules."""
+    grouped: OrderedDict[tuple[str, str, int, str], TraceEntry] = OrderedDict()
+    errors: list[str] = []
+
+    skip_parts = {".git", ".gradle", ".kotlin", ".idea", "build", "docs"}
+    src_files = sorted(
+        p
+        for p in repo_dir.rglob("*.kt")
+        if not (skip_parts & set(p.parts))
+    )
+    for src_file in src_files:
+        rel_file = src_file.relative_to(repo_dir).as_posix()
+        lines = src_file.read_text(encoding="utf-8", errors="ignore").splitlines()
+        for idx, line in enumerate(lines):
+            if LEGACY_TAG_RE.search(line):
+                errors.append(f"{rel_file}:{idx + 1}: retired OpenFastTrace tag found ({line.strip()})")
+            for m in TRACE_TAG_RE.finditer(line):
+                kind, sw_id = m.groups()
+                if sw_id not in valid_sw_ids:
+                    errors.append(f"{rel_file}:{idx + 1}: unknown {sw_id}")
+                    continue
+
+                symbol, decl_line = resolve_kotlin_symbol(lines, idx)
+                key = (kind, rel_file, decl_line, symbol)
+                if key not in grouped:
+                    grouped[key] = TraceEntry(
+                        kind=kind,
+                        rel_file=rel_file,
+                        line=decl_line,
+                        symbol=symbol,
+                    )
+                entry = grouped[key]
+                if sw_id not in entry.targets:
+                    entry.targets.append(sw_id)
+
+    return list(grouped.values()), errors
+
+
+def load_gradle_junit_results(junit_dir: Path | None) -> dict[str, tuple[str, str]]:
+    """Parse Gradle JUnit XML testsuite reports under ``**/test-results/**/TEST-*.xml``."""
+    results: dict[str, tuple[str, str]] = {}
+    if not junit_dir or not junit_dir.exists():
+        return results
+
+    xml_files = (
+        [junit_dir]
+        if junit_dir.is_file()
+        else sorted(junit_dir.rglob("TEST-*.xml"))
+    )
+    for xf in xml_files:
+        try:
+            root = ET.parse(xf).getroot()
+        except ET.ParseError:
+            continue
+        suites = [root] if root.tag == "testsuite" else list(root.iter("testsuite"))
+        for suite in suites:
+            sname = suite.attrib.get("name", "")
+            simple = sname.split(".")[-1]
+            failures = int(suite.attrib.get("failures", "0") or 0)
+            errors_cnt = int(suite.attrib.get("errors", "0") or 0)
+            skipped = int(suite.attrib.get("skipped", "0") or 0)
+            tests = int(suite.attrib.get("tests", "0") or 0)
+            if failures > 0 or errors_cnt > 0:
+                status = ("failed", f"{failures} failure(s), {errors_cnt} error(s) of {tests} tests")
+            elif tests > 0 and skipped == tests:
+                status = ("skipped", f"all {tests} tests skipped")
+            elif tests > 0:
+                status = ("passed", "")
+            else:
+                continue
+            for key in (sname, simple):
+                if key:
+                    results[key] = status
+    return results
+
+
 def scan_hurl_traces(
     repo_dir: Path,
     valid_sw_ids: set[str],
@@ -512,25 +624,40 @@ def scan_hurl_traces(
     return entries, errors
 
 
+KOTLIN_PKG_PATH_RE = re.compile(
+    r"/src/(?:commonMain|main|androidMain|iosMain|iosArm64Main|iosSimulatorArm64Main|jvmMain|test)/kotlin/com/laimburggasse/aquariumcontrol/"
+)
+
+
+def short_display_path(rel_file: str) -> str:
+    """Abbreviate verbose Java/Kotlin package prefixes for readable need titles."""
+    return KOTLIN_PKG_PATH_RE.sub("/(...)/", rel_file)
+
+
 def render_impl_generated_traces_rst(
     repo_name: str,
     short_name: str,
     language: str,
     entries: list[TraceEntry],
     github_ref: str,
+    utest_framework: str = "junit_gradle",
     itest_framework: str = "hurl",
     junit_results: dict[str, tuple[str, str]] | None = None,
 ) -> tuple[str, dict[str, int]]:
-    """Render ``code_impl`` (and optional integration ``test_case``) needs into an RST file."""
+    """Render ``code_impl`` and optional unit/integration ``test_case`` needs into an RST file."""
     github_base = f"https://github.com/aquariumcontrol/{repo_name}/blob/{github_ref}"
     impls = [e for e in entries if e.kind == "impl"]
+    utests = [e for e in entries if e.kind == "utest"]
     itests = [e for e in entries if e.kind == "itest"]
     junit_map = junit_results or {}
     used_ids: set[str] = set()
 
     def make_unique_id(prefix: str, rel_file: str, symbol: str, line: int) -> str:
         rel_path = Path(rel_file)
-        if rel_path.parent.name == rel_path.stem:
+        if language == "kotlin" and len(rel_path.parts) >= 2:
+            # Keep Gradle/Kotlin IDs concise: <gradle_module>_<symbol>
+            stem = sanitize_ident(rel_path.parts[0])
+        elif rel_path.parent.name == rel_path.stem:
             stem = sanitize_ident(rel_path.stem)
         else:
             stem = sanitize_ident(rel_path.with_suffix("").as_posix())
@@ -545,9 +672,10 @@ def render_impl_generated_traces_rst(
         used_ids.add(cand)
         return cand
 
+    has_tests = bool(utests or itests)
     title = (
         f"Auto-Extracted {repo_name} Implementation & Test Traces"
-        if itests
+        if has_tests
         else f"Auto-Extracted {repo_name} Implementation Traces"
     )
     underline = "=" * len(title)
@@ -561,6 +689,8 @@ def render_impl_generated_traces_rst(
         "",
         f"* **Implementation traces** (``code_impl``): {len(impls)}",
     ]
+    if utests:
+        lines.append(f"* **Unit tests** (``test_case``, ``{utest_framework}``): {len(utests)}")
     if itests:
         lines.append(f"* **Integration tests** (``test_case``, ``{itest_framework}``): {len(itests)}")
     lines.extend([
@@ -573,8 +703,9 @@ def render_impl_generated_traces_rst(
     for e in impls:
         nid = make_unique_id(f"IMPL__{short_name}__", e.rel_file, e.symbol, e.line)
         url = f"{github_base}/{e.rel_file}#L{e.line}"
+        display_file = short_display_path(e.rel_file)
         lines.extend([
-            f".. code_impl:: {e.symbol} ({e.rel_file}:{e.line})",
+            f".. code_impl:: {e.symbol} ({display_file}:{e.line})",
             f"   :id: {nid}",
             f"   :repo: {repo_name}",
             f"   :language: {language}",
@@ -587,6 +718,42 @@ def render_impl_generated_traces_rst(
             f"   :collapse: true",
             "",
         ])
+
+    if utests:
+        utest_heading = f"Unit Tests (``TC__{short_name}_utest__``)"
+        lines.extend([
+            utest_heading,
+            "=" * len(utest_heading),
+            "",
+        ])
+        for e in utests:
+            nid = make_unique_id(f"TC__{short_name}_utest__", e.rel_file, e.symbol, e.line)
+            url = f"{github_base}/{e.rel_file}#L{e.line}"
+            res_status, res_text = (
+                junit_map.get(e.symbol)
+                or junit_map.get(Path(e.rel_file).stem)
+                or ("not_run", "")
+            )
+            lines.extend([
+                f".. test_case:: {e.symbol}",
+                f"   :id: {nid}",
+                f"   :repo: {repo_name}",
+                f"   :test_level: unit",
+                f"   :framework: {utest_framework}",
+                f"   :name: {e.symbol}",
+                f"   :file: {e.rel_file}",
+                f"   :line: {e.line}",
+                f"   :result: {res_status}",
+                f"   :testlink: {url}",
+                f"   :fully_verifies: {', '.join(e.targets)}",
+                f"   :tags: {short_name}_utest",
+                f"   :version: 1",
+                f"   :collapse: true",
+            ])
+            if res_text:
+                clean_msg = " ".join(res_text.splitlines())[:200]
+                lines.append(f"   :result_text: {clean_msg}")
+            lines.append("")
 
     if itests:
         itest_heading = f"Integration Tests (``TC__{short_name}_itest__``)"
@@ -625,7 +792,7 @@ def render_impl_generated_traces_rst(
                 lines.append(f"   :result_text: {clean_msg}")
             lines.append("")
 
-    return "\n".join(lines), {"impl": len(impls), "itest": len(itests)}
+    return "\n".join(lines), {"impl": len(impls), "utest": len(utests), "itest": len(itests)}
 
 
 def render_generated_traces_rst(
@@ -832,6 +999,10 @@ def main() -> int:
         "AQUARIUMCONTROL_WEBSITE_DIR",
         str((DOC_REPO_ROOT.parent / "aquariumcontrol-website").resolve()),
     )
+    default_android = os.environ.get(
+        "AQUARIUMCONTROL_ANDROID_DIR",
+        str((DOC_REPO_ROOT.parent / "aquariumcontrol-android").resolve()),
+    )
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--core-dir",
@@ -864,6 +1035,12 @@ def main() -> int:
         help="Path to local aquariumcontrol-website checkout (default: ../aquariumcontrol-website)",
     )
     parser.add_argument(
+        "--android-dir",
+        type=Path,
+        default=Path(default_android),
+        help="Path to local aquariumcontrol-android checkout (default: ../aquariumcontrol-android)",
+    )
+    parser.add_argument(
         "--junit-xml",
         type=Path,
         default=None,
@@ -874,6 +1051,12 @@ def main() -> int:
         type=Path,
         default=None,
         help="Optional JUnit XML test report from Hurl (--report-junit) to populate API test results",
+    )
+    parser.add_argument(
+        "--android-junit-dir",
+        type=Path,
+        default=None,
+        help="Optional directory (e.g. aquariumcontrol-android root) to scan Gradle TEST-*.xml JUnit reports",
     )
     parser.add_argument(
         "--github-ref",
@@ -1084,6 +1267,58 @@ def main() -> int:
                 file=sys.stderr,
             )
             for item in web_errors[:20]:
+                print(f"  - {item}", file=sys.stderr)
+            return 1
+
+    # 6. Sync aquariumcontrol-android (Kotlin / KMP + Jetpack Compose)
+    android_dir: Path = args.android_dir.resolve()
+    android_stage = STAGING_ROOT / "android"
+
+    if android_stage.exists():
+        shutil.rmtree(android_stage)
+
+    android_docs_src = android_dir / "docs"
+    if not android_docs_src.exists():
+        if args.allow_missing:
+            print(f"[sync_components] WARNING: {android_docs_src} not found; writing placeholder.")
+            write_missing_repo_placeholder(
+                android_stage,
+                "aquariumcontrol-android",
+                "AQUARIUMCONTROL_ANDROID_DIR",
+                android_dir,
+            )
+        else:
+            print(f"[sync_components] ERROR: {android_docs_src} does not exist.", file=sys.stderr)
+            return 1
+    else:
+        shutil.copytree(android_docs_src, android_stage)
+
+        android_sw_ids = parse_valid_sw_req_ids(android_stage / "requirements")
+        android_entries, android_errors = scan_kotlin_traces(android_dir, android_sw_ids)
+        android_junit = load_gradle_junit_results(args.android_junit_dir)
+        android_traces_rst, android_counts = render_impl_generated_traces_rst(
+            repo_name="aquariumcontrol-android",
+            short_name="android",
+            language="kotlin",
+            entries=android_entries,
+            github_ref=args.github_ref,
+            utest_framework="junit_gradle",
+            junit_results=android_junit,
+        )
+        (android_stage / "generated_traces.rst").write_text(android_traces_rst, encoding="utf-8")
+
+        print(
+            f"[sync_components] Synced aquariumcontrol-android: "
+            f"{len(android_sw_ids)} sw_req, "
+            f"{android_counts['impl']} code_impl, "
+            f"{android_counts['utest']} unit test_case"
+        )
+        if android_errors:
+            print(
+                f"[sync_components] ERROR: {len(android_errors)} android trace error(s):",
+                file=sys.stderr,
+            )
+            for item in android_errors[:20]:
                 print(f"  - {item}", file=sys.stderr)
             return 1
 
