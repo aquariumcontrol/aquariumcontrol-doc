@@ -18,6 +18,7 @@ testing guides migrated from the AquariumControl MediaWiki documentation.
    dev_environment
    release_procedure
    control_application
+   controllino_firmware
    async_runtime
    temperature_gradient
    rest_api
