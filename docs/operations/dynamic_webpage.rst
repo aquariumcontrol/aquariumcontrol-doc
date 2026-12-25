@@ -34,15 +34,15 @@ Webpage
 
 Clone the website and the API to ``/usr/local/src/``:
 
-* git clone https://in-dubio@bitbucket.org/in-dubio/aquariumcontrol-webpage.git
-* git clone https://in-dubio@bitbucket.org/in-dubio/aquariumcontrol-api.git
+* ``git clone https://github.com/aquariumcontrol/aquariumcontrol-website.git``
+* ``git clone https://github.com/aquariumcontrol/aquariumcontrol-api.git``
 
 Remove existing webpage using ``rm /var/www/index.html``.
 
 Assuming the web server is storing the content in ``/var/www/html/``:
 Create symbolic links from the web server directory pointing to the downloaded pages:
 
-* ``sudo ln -s /usr/local/src/aquariumcontrol-webpage/* /var/www/html``
+* ``sudo ln -s /usr/local/src/aquariumcontrol-website/* /var/www/html``
 
 Create symbolic links from the web server directory pointing to the API scripts:
 
@@ -92,10 +92,11 @@ The communication with the web server uses the :doc:`REST API </development/rest
 
 The webpage is divided into several html files:
 
-* index.html: Landing page including time data visualisation
-* logs.html: One page for visualisation of the logs - controlled by a ``GET`` parameter
-* balling-manager.html: One page for configuration of the dosing volumes
-* refill-manager.html: One page for visualisation and control of the refill controller state
-* feed-manager.html: One page for visualisation and editing of feed profiles as well as for visualisation and scheduling of feed profile execution
-* ventilation-manager.html: One page for visualisation and control of the ventilation control parameters
-* heating-manager.html: One page for visualisation and control of the heating control parameters as well as displaying the heating statistics
+* ``index.html``: Landing page including time data visualisation
+* ``logs.html``: One page for visualisation of the logs - controlled by a ``GET`` parameter
+* ``balling-manager.html``: One page for configuration of the dosing volumes
+* ``refill-manager.html``: One page for visualisation and control of the refill controller state
+* ``feed-manager.html``: One page for visualisation and editing of feed profiles as well as for visualisation and scheduling of feed profile execution
+* ``ventilation-manager.html``: One page for visualisation and control of the ventilation control parameters
+* ``heating-manager.html``: One page for visualisation and control of the heating control parameters as well as displaying the heating statistics
+* ``schedule-manager.html``: One page for configuration of the daily actuator operation schedules (Balling, refill, ventilation, heating)
