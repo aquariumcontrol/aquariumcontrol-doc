@@ -21,16 +21,6 @@ Requirements
 #. The control cabinet shall have the possibility to cut off the connection to the power supply (all wires).
 #. The control cabinet shall limit the current drawn from the 230V AC power supply.
 #. The control cabinet shall limit the current drawn by each actuator (all pumps, skimmer, feeder, heater, ventilation fans).
-#. The control cabinet shall provide manual override switches accessible without opening the cabinet allowing to switch off the following devices:
-
-   * Protein skimmer
-   * Main pump #1
-   * Main pump #2
-   * Auxiliary pump #1
-   * Auxiliary pump #2
-   * Heater
-   * Feeder
-
 #. The control cabinet shall provide power sockets for the following devices:
 
    * Protein skimmer

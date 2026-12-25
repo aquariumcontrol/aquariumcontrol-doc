@@ -12,6 +12,5 @@ MediaWiki documentation.
    water_sensors
    refill_control
    metering_pump
-   manual_control
    arduino_relay_actuation
    hw_watchdog
