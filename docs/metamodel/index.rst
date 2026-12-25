@@ -88,9 +88,9 @@ Distribution Across Repositories (Without Bazel)
      - ``sw_mod``, ``comp``, ``sw_req``, auto-extracted ``code_impl`` (PHP) & ``test_case`` (Hurl + JUnit XML)
      - Plain RST in ``docs/``, PHP ``// [impl->...]`` tags, and Hurl ``# [itest->...]`` integration tests.
    * - ``aquariumcontrol-website``
-     - Static HTML/JS
-     - ``comp``, ``sw_req``
-     - Consumes hub & API ``needs.json``.
+     - Static HTML / Vue 3
+     - ``sw_mod``, ``comp`` (8 pages), ``sw_req``, auto-extracted ``code_impl`` (JS), manual ``test_case``
+     - Plain RST in ``docs/``, JS ``// [impl->...]`` tags, plus static Website-to-API contract check.
    * - ``aquariumcontrol-android``
      - Gradle / KMP
      - ``comp`` (Android + Shared KMP), ``sw_req``, ``comp_arc``, ``arc_int`` (KMP bridge), ``test_case`` (Gradle JUnit XML)

@@ -5,9 +5,15 @@ Dynamic Webpage
 ===============
 
 .. note::
-   This page was migrated from the legacy MediaWiki documentation. In the
-   distributed multi-repository Sphinx-Needs setup, component-level requirements,
-   architecture, and developer documentation here belong in ``aquariumcontrol-website/docs/``.
+
+   Component architecture, per-page software requirements, auto-extracted
+   JavaScript implementation traces, and manual smoke-test checklists live in
+   ``aquariumcontrol-website/docs/``:
+
+   * **Software Module & Components:** :need:`MOD__website` (:doc:`/_components/website/components`)
+   * **Software Requirements:** :doc:`/_components/website/requirements/index`
+   * **Auto-Extracted JS Traces:** :doc:`/_components/website/generated_traces`
+   * **Manual Verification Checklist:** :doc:`/_components/website/verification`
 
 The dynamic webpage implements the following features:
 
@@ -100,3 +106,36 @@ The webpage is divided into several html files:
 * ``ventilation-manager.html``: One page for visualisation and control of the ventilation control parameters
 * ``heating-manager.html``: One page for visualisation and control of the heating control parameters as well as displaying the heating statistics
 * ``schedule-manager.html``: One page for configuration of the daily actuator operation schedules (Balling, refill, ventilation, heating)
+
+Verification & Website-to-API Contract Check
+--------------------------------------------
+
+Because the web frontend communicates exclusively with ``api.php`` over
+:need:`INT__rest_api`, ``aquariumcontrol-doc`` includes a zero-dependency static
+contract check (``scripts/check_website_api_contract.py``) that scans every
+``api(...)`` and ``api.php?action=...`` call across
+``aquariumcontrol-website/*.html`` and verifies that each referenced action
+exists as a registered ``case`` in ``aquariumcontrol-api/api.php``.
+
+Run the contract check via ``Makefile`` from ``aquariumcontrol-doc``:
+
+.. code-block:: bash
+
+   cd aquariumcontrol-doc
+   make check-website-api
+
+Or invoke the Python script directly (with optional path overrides):
+
+.. code-block:: bash
+
+   python3 scripts/check_website_api_contract.py \
+       --website-dir ../aquariumcontrol-website \
+       --api-dir ../aquariumcontrol-api
+
+The check exits with status ``0`` when all referenced actions match ``api.php``,
+or fails with the exact HTML filename, line number, and unknown action name if
+the frontend and API drift out of sync. It also runs automatically during
+``make html``, ``make strict``, and GitHub Actions CI.
+
+For interactive browser smoke testing after UI changes, follow the manual
+checklist in :doc:`/_components/website/verification`.

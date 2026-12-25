@@ -11,7 +11,7 @@ interact.
    :view_type: deployment
    :status: valid
    :belongs_to: FEAT__remote_ui
-   :includes: MOD__core, MOD__relayactuator, MOD__database, MOD__api, INT__rest_api, INT__posix_mq, INT__ramdisk_live_data, INT__mariadb_schema, INT__controllino_serial
+   :includes: MOD__core, MOD__relayactuator, MOD__database, MOD__api, MOD__website, INT__rest_api, INT__posix_mq, INT__ramdisk_live_data, INT__mariadb_schema, INT__controllino_serial
    :version: 1
 
    The Raspberry Pi 4 hosts four collaborating runtime components:
@@ -129,7 +129,7 @@ interact.
    :view_type: dynamic
    :status: valid
    :belongs_to: FEAT__remote_ui
-   :includes: MOD__core, MOD__api, MOD__database, COMP__api__rest_service, COMP__core__cli_client, COMP__core__dispatch, INT__rest_api, INT__posix_mq, INT__ramdisk_live_data, INT__mariadb_schema
+   :includes: MOD__core, MOD__api, MOD__database, MOD__website, COMP__api__rest_service, COMP__core__cli_client, COMP__core__dispatch, INT__rest_api, INT__posix_mq, INT__ramdisk_live_data, INT__mariadb_schema
    :fulfils: SYS_REQ__api__authenticate_requests, SYS_REQ__api__expose_telemetry_and_config, SYS_REQ__dispatch__receive_posix_messages, SYS_REQ__tools__shell_client, SYS_REQ__water__reset_errors_remotely, SYS_REQ__food__execute_remote_profile
    :version: 1
 

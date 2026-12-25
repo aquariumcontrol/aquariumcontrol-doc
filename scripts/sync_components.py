@@ -10,8 +10,9 @@ Option B architecture ("Central Sphinx Build over Distributed Component Docs"):
   * This script copies each component repository's ``docs/`` into the gitignored
     staging directory ``aquariumcontrol-doc/docs/_components/<component>/``.
   * It scans Rust sources/tests (``aquariumcontrol-core``), C++/Arduino
-    sources (``aquariumcontrol-relayactuator``), and PHP sources + Hurl tests
-    (``aquariumcontrol-api``) for Sphinx-Needs trace tags
+    sources (``aquariumcontrol-relayactuator``), PHP sources + Hurl tests
+    (``aquariumcontrol-api``), and HTML/JavaScript sources
+    (``aquariumcontrol-website``) for Sphinx-Needs trace tags
     (``[impl->SW_REQ__...]``, ``[utest->SW_REQ__...]``,
     ``[itest->SW_REQ__...]``) and rejects any unknown or legacy ``swreq~`` tags.
   * It emits ``generated_traces.rst`` containing ``code_impl`` (``IMPL__*``) and
@@ -57,6 +58,11 @@ CPP_FUNC_RE = re.compile(
 PHP_FUNC_RE = re.compile(r"^\s*function\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(")
 PHP_CASE_RE = re.compile(r"^\s*case\s+['\"]([A-Za-z0-9_]+)['\"]\s*:")
 PHP_DEFAULT_RE = re.compile(r"^\s*default\s*:")
+
+JS_FUNC_RE = re.compile(
+    r"^\s*(?:(?:const|let|var)\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*=\s*(?:async\s*)?\(|"
+    r"(?:async\s+)?function\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*\()"
+)
 
 
 @dataclass
@@ -151,6 +157,67 @@ def resolve_cpp_symbol(lines: list[str], tag_idx: int) -> tuple[str, int]:
     return "file_scope", tag_idx + 1
 
 
+def resolve_js_symbol(lines: list[str], tag_idx: int) -> tuple[str, int]:
+    """Resolve the JavaScript function or const arrow handler for a trace comment."""
+    for j in range(tag_idx + 1, min(len(lines), tag_idx + 10)):
+        stripped = lines[j].strip()
+        if not stripped or stripped.startswith("//") or stripped.startswith("/*") or stripped.startswith("*"):
+            continue
+        m = JS_FUNC_RE.match(lines[j])
+        if m:
+            return (m.group(1) or m.group(2)), j + 1
+        break
+
+    for j in range(tag_idx - 1, -1, -1):
+        m = JS_FUNC_RE.match(lines[j])
+        if m:
+            return (m.group(1) or m.group(2)), j + 1
+
+    return "script_scope", tag_idx + 1
+
+
+def scan_html_js_traces(
+    repo_dir: Path,
+    valid_sw_ids: set[str],
+) -> tuple[list[TraceEntry], list[str]]:
+    """Scan ``*.html`` and ``*.js`` files for JS implementation trace tags."""
+    grouped: OrderedDict[tuple[str, str, int, str], TraceEntry] = OrderedDict()
+    errors: list[str] = []
+
+    src_files = sorted(
+        p
+        for ext in ("*.html", "*.js")
+        for p in repo_dir.rglob(ext)
+        if ".git" not in p.parts and "docs" not in p.parts
+    )
+    for src_file in src_files:
+        rel_file = src_file.relative_to(repo_dir).as_posix()
+        lines = src_file.read_text(encoding="utf-8", errors="ignore").splitlines()
+        for idx, line in enumerate(lines):
+            if LEGACY_TAG_RE.search(line):
+                errors.append(f"{rel_file}:{idx + 1}: retired OpenFastTrace tag found ({line.strip()})")
+            for m in TRACE_TAG_RE.finditer(line):
+                kind, sw_id = m.groups()
+                if sw_id not in valid_sw_ids:
+                    errors.append(f"{rel_file}:{idx + 1}: unknown {sw_id}")
+                    continue
+
+                symbol, decl_line = resolve_js_symbol(lines, idx)
+                key = (kind, rel_file, decl_line, symbol)
+                if key not in grouped:
+                    grouped[key] = TraceEntry(
+                        kind=kind,
+                        rel_file=rel_file,
+                        line=decl_line,
+                        symbol=symbol,
+                    )
+                entry = grouped[key]
+                if sw_id not in entry.targets:
+                    entry.targets.append(sw_id)
+
+    return list(grouped.values()), errors
+
+
 def resolve_php_symbol(lines: list[str], tag_idx: int) -> tuple[str, int]:
     """Resolve the PHP function, switch action case, or top-level guard for a trace comment."""
     # 1. Look forward across comments and blank lines
@@ -182,6 +249,67 @@ def resolve_php_symbol(lines: list[str], tag_idx: int) -> tuple[str, int]:
             return m_case.group(1), j + 1
 
     return "file_scope", tag_idx + 1
+
+
+def resolve_js_symbol(lines: list[str], tag_idx: int) -> tuple[str, int]:
+    """Resolve the JavaScript function or const arrow handler for a trace comment."""
+    for j in range(tag_idx + 1, min(len(lines), tag_idx + 10)):
+        stripped = lines[j].strip()
+        if not stripped or stripped.startswith("//") or stripped.startswith("/*") or stripped.startswith("*"):
+            continue
+        m = JS_FUNC_RE.match(lines[j])
+        if m:
+            return (m.group(1) or m.group(2)), j + 1
+        break
+
+    for j in range(tag_idx - 1, -1, -1):
+        m = JS_FUNC_RE.match(lines[j])
+        if m:
+            return (m.group(1) or m.group(2)), j + 1
+
+    return "script_scope", tag_idx + 1
+
+
+def scan_html_js_traces(
+    repo_dir: Path,
+    valid_sw_ids: set[str],
+) -> tuple[list[TraceEntry], list[str]]:
+    """Scan ``*.html`` and ``*.js`` files for JS implementation trace tags."""
+    grouped: OrderedDict[tuple[str, str, int, str], TraceEntry] = OrderedDict()
+    errors: list[str] = []
+
+    src_files = sorted(
+        p
+        for ext in ("*.html", "*.js")
+        for p in repo_dir.rglob(ext)
+        if ".git" not in p.parts and "docs" not in p.parts
+    )
+    for src_file in src_files:
+        rel_file = src_file.relative_to(repo_dir).as_posix()
+        lines = src_file.read_text(encoding="utf-8", errors="ignore").splitlines()
+        for idx, line in enumerate(lines):
+            if LEGACY_TAG_RE.search(line):
+                errors.append(f"{rel_file}:{idx + 1}: retired OpenFastTrace tag found ({line.strip()})")
+            for m in TRACE_TAG_RE.finditer(line):
+                kind, sw_id = m.groups()
+                if sw_id not in valid_sw_ids:
+                    errors.append(f"{rel_file}:{idx + 1}: unknown {sw_id}")
+                    continue
+
+                symbol, decl_line = resolve_js_symbol(lines, idx)
+                key = (kind, rel_file, decl_line, symbol)
+                if key not in grouped:
+                    grouped[key] = TraceEntry(
+                        kind=kind,
+                        rel_file=rel_file,
+                        line=decl_line,
+                        symbol=symbol,
+                    )
+                entry = grouped[key]
+                if sw_id not in entry.targets:
+                    entry.targets.append(sw_id)
+
+    return list(grouped.values()), errors
 
 
 def load_junit_results(junit_path: Path | None) -> dict[str, tuple[str, str]]:
@@ -700,6 +828,10 @@ def main() -> int:
         "AQUARIUMCONTROL_API_DIR",
         str((DOC_REPO_ROOT.parent / "aquariumcontrol-api").resolve()),
     )
+    default_website = os.environ.get(
+        "AQUARIUMCONTROL_WEBSITE_DIR",
+        str((DOC_REPO_ROOT.parent / "aquariumcontrol-website").resolve()),
+    )
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--core-dir",
@@ -724,6 +856,12 @@ def main() -> int:
         type=Path,
         default=Path(default_api),
         help="Path to local aquariumcontrol-api checkout (default: ../aquariumcontrol-api)",
+    )
+    parser.add_argument(
+        "--website-dir",
+        type=Path,
+        default=Path(default_website),
+        help="Path to local aquariumcontrol-website checkout (default: ../aquariumcontrol-website)",
     )
     parser.add_argument(
         "--junit-xml",
@@ -898,6 +1036,54 @@ def main() -> int:
                 file=sys.stderr,
             )
             for item in api_errors[:20]:
+                print(f"  - {item}", file=sys.stderr)
+            return 1
+
+    # 5. Sync aquariumcontrol-website (HTML / Vue.js frontend)
+    web_dir: Path = args.website_dir.resolve()
+    web_stage = STAGING_ROOT / "website"
+
+    if web_stage.exists():
+        shutil.rmtree(web_stage)
+
+    web_docs_src = web_dir / "docs"
+    if not web_docs_src.exists():
+        if args.allow_missing:
+            print(f"[sync_components] WARNING: {web_docs_src} not found; writing placeholder.")
+            write_missing_repo_placeholder(
+                web_stage,
+                "aquariumcontrol-website",
+                "AQUARIUMCONTROL_WEBSITE_DIR",
+                web_dir,
+            )
+        else:
+            print(f"[sync_components] ERROR: {web_docs_src} does not exist.", file=sys.stderr)
+            return 1
+    else:
+        shutil.copytree(web_docs_src, web_stage)
+
+        web_sw_ids = parse_valid_sw_req_ids(web_stage / "requirements")
+        web_entries, web_errors = scan_html_js_traces(web_dir, web_sw_ids)
+        web_traces_rst, web_counts = render_impl_generated_traces_rst(
+            repo_name="aquariumcontrol-website",
+            short_name="website",
+            language="javascript",
+            entries=web_entries,
+            github_ref=args.github_ref,
+        )
+        (web_stage / "generated_traces.rst").write_text(web_traces_rst, encoding="utf-8")
+
+        print(
+            f"[sync_components] Synced aquariumcontrol-website: "
+            f"{len(web_sw_ids)} sw_req, "
+            f"{web_counts['impl']} code_impl"
+        )
+        if web_errors:
+            print(
+                f"[sync_components] ERROR: {len(web_errors)} website trace error(s):",
+                file=sys.stderr,
+            )
+            for item in web_errors[:20]:
                 print(f"  - {item}", file=sys.stderr)
             return 1
 

@@ -9,16 +9,18 @@ CORE_DIR          ?= ../aquariumcontrol-core
 RELAYACTUATOR_DIR ?= ../aquariumcontrol-relayactuator
 DATABASE_DIR      ?= ../aquariumcontrol-database
 API_DIR           ?= ../aquariumcontrol-api
+WEBSITE_DIR       ?= ../aquariumcontrol-website
 JUNIT_XML         ?=
 API_JUNIT_XML     ?=
 BUILD_RUSTDOC     ?= 1
 
-.PHONY: help html strict needs sync-components rustdoc validate metamodel-diagram clean
+.PHONY: help html strict needs sync-components rustdoc check-website-api validate metamodel-diagram clean
 
 help:
 	@echo "Targets:"
 	@echo "  make metamodel-diagram  Render metamodel/metamodel.dot to SVG & PNG and sync to docs/_assets/metamodel/"
-	@echo "  make sync-components    Sync component docs (e.g. aquariumcontrol-core/docs/) and extract code/test traces"
+	@echo "  make sync-components    Sync component docs and extract Rust/Arduino/PHP/Hurl/JS traces"
+	@echo "  make check-website-api  Verify all API actions called in aquariumcontrol-website exist in api.php"
 	@echo "  make rustdoc            Build cargo doc in aquariumcontrol-core and bundle into docs/_build/html/rustdoc/"
 	@echo "  make html               Sync components, render diagram, build HTML + rustdoc + needs.json, and validate"
 	@echo "  make strict             Same as html, treating all Sphinx warnings as errors (-W -E)"
@@ -34,17 +36,20 @@ metamodel-diagram:
 	$(PYTHON) scripts/generate_element_diagrams.py
 
 sync-components:
-	$(PYTHON) scripts/sync_components.py --core-dir "$(CORE_DIR)" --relayactuator-dir "$(RELAYACTUATOR_DIR)" --database-dir "$(DATABASE_DIR)" --api-dir "$(API_DIR)" $(if $(JUNIT_XML),--junit-xml "$(JUNIT_XML)",) $(if $(API_JUNIT_XML),--api-junit-xml "$(API_JUNIT_XML)",) --allow-missing
+	$(PYTHON) scripts/sync_components.py --core-dir "$(CORE_DIR)" --relayactuator-dir "$(RELAYACTUATOR_DIR)" --database-dir "$(DATABASE_DIR)" --api-dir "$(API_DIR)" --website-dir "$(WEBSITE_DIR)" $(if $(JUNIT_XML),--junit-xml "$(JUNIT_XML)",) $(if $(API_JUNIT_XML),--api-junit-xml "$(API_JUNIT_XML)",) --allow-missing
+
+check-website-api:
+	$(PYTHON) scripts/check_website_api_contract.py --website-dir "$(WEBSITE_DIR)" --api-dir "$(API_DIR)" --allow-missing
 
 rustdoc:
 	$(PYTHON) scripts/sync_rustdoc.py --core-dir "$(CORE_DIR)" --output-dir "$(BUILDDIR)/html/rustdoc" $(if $(filter 0,$(BUILD_RUSTDOC)),--skip-build,) --allow-missing
 
-html: metamodel-diagram sync-components
+html: metamodel-diagram sync-components check-website-api
 	$(SPHINXBUILD) -b html $(SOURCEDIR) $(BUILDDIR)/html
 	$(MAKE) rustdoc
 	$(PYTHON) scripts/validate_metamodel.py
 
-strict: metamodel-diagram sync-components
+strict: metamodel-diagram sync-components check-website-api
 	$(SPHINXBUILD) -W -E -b html $(SOURCEDIR) $(BUILDDIR)/html
 	$(MAKE) rustdoc
 	$(PYTHON) scripts/validate_metamodel.py

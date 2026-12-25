@@ -19,3 +19,4 @@ extracts code/test trace annotations before ``sphinx-build`` runs.
    /_components/relayactuator/index
    /_components/database/index
    /_components/api/index
+   /_components/website/index
