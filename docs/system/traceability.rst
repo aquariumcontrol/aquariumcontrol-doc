@@ -3,10 +3,11 @@ Traceability & Coverage Statistics
 =====================================
 
 Live end-to-end traceability statistics aggregated across ``aquariumcontrol-doc``
-(Level 1: ``hazard``, ``sys_req``, ``feat``, ``sys_arc``, ``arc_int``) and
-onboarded component repositories — ``aquariumcontrol-core`` and
-``aquariumcontrol-relayactuator`` (Level 2: ``sw_mod``, ``comp``, ``sw_req``,
-auto-extracted ``code_impl`` and ``test_case``).
+(Level 1: ``hazard``, ``sys_req``, ``feat``, ``sys_arc``, ``arc_int``, ``dec_rec``)
+and onboarded component repositories — ``aquariumcontrol-core``,
+``aquariumcontrol-relayactuator``, ``aquariumcontrol-database``, and
+``aquariumcontrol-api`` (Level 2: ``sw_mod``, ``comp``, ``comp_arc``,
+``sw_req``, ``code_impl``, and ``test_case``).
 
 All counts and percentages below are computed dynamically by Sphinx-Needs on every
 documentation build.
@@ -74,15 +75,21 @@ Artifact Inventory
    * - Architecture Interfaces (``arc_int``)
      - :need_count:`type == 'arc_int'`
      - ``aquariumcontrol-doc``
+   * - Architecture Decision Records (``dec_rec``)
+     - :need_count:`type == 'dec_rec'`
+     - ``aquariumcontrol-doc``
+   * - Component Architecture Views (``comp_arc``)
+     - :need_count:`type == 'comp_arc'`
+     - ``aquariumcontrol-core/docs/``
    * - Software Modules (``sw_mod``)
      - :need_count:`type == 'sw_mod'`
-     - ``aquariumcontrol-core/docs/``, ``aquariumcontrol-relayactuator/docs/``
+     - ``core``, ``relayactuator``, ``database``, ``api``
    * - Components (``comp``)
      - :need_count:`type == 'comp'`
-     - ``aquariumcontrol-core/docs/``, ``aquariumcontrol-relayactuator/docs/``
+     - ``core``, ``relayactuator``, ``database``, ``api``
    * - Software Requirements (``sw_req``)
      - :need_count:`type == 'sw_req'`
-     - ``aquariumcontrol-core/docs/``, ``aquariumcontrol-relayactuator/docs/``
+     - ``core``, ``relayactuator``, ``database``, ``api``
    * - Implementation Traces (``code_impl``)
      - :need_count:`type == 'code_impl'`
      - Auto-extracted from Rust ``src/`` & Arduino ``*.ino``
@@ -91,7 +98,7 @@ Artifact Inventory
      - Auto-extracted from Rust ``src/``
    * - Integration Tests (``test_case``, ``integration``)
      - :need_count:`type == 'test_case' and test_level == 'integration'`
-     - Auto-extracted from Rust ``tests/``
+     - Rust ``tests/`` & API Postman suite
    * - Manual / Bench Tests (``test_case``, ``manual``)
      - :need_count:`type == 'test_case' and test_level == 'manual'`
      - ``aquariumcontrol-relayactuator/docs/``

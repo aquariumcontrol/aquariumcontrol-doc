@@ -37,9 +37,10 @@ How the Pipeline Works
 
    * Copies each onboarded component repository's ``docs/`` into the gitignored staging
      directory ``aquariumcontrol-doc/docs/_components/<component>/`` (currently
-     ``aquariumcontrol-core`` and ``aquariumcontrol-relayactuator``, located automatically
-     as siblings in ``aquariumcontrol-workspace``, or via ``AQUARIUMCONTROL_CORE_DIR`` /
-     ``--core-dir`` and ``AQUARIUMCONTROL_RELAYACTUATOR_DIR`` / ``--relayactuator-dir``).
+     ``aquariumcontrol-core``, ``aquariumcontrol-relayactuator``,
+     ``aquariumcontrol-database``, and ``aquariumcontrol-api``, located automatically
+     as siblings in ``aquariumcontrol-workspace``, or via ``--core-dir``,
+     ``--relayactuator-dir``, ``--database-dir``, and ``--api-dir``).
    * Scans ``aquariumcontrol-core/src/**/*.rs`` and ``tests/**/*.rs`` for Rust trace
      comments (``/// [impl->SW_REQ__...]``, ``/// [utest->SW_REQ__...]``,
      ``/// [itest->SW_REQ__...]``) and ``aquariumcontrol-relayactuator/**/*.ino`` for
@@ -67,9 +68,9 @@ How the Pipeline Works
 
 4. **Onboarding additional repositories:**
 
-   * Remaining sibling repositories (``api``, ``database``, ``website``, ``android``,
-     ``ios``, ``debian``) plug into the same pipeline by adding a ``docs/`` folder with
-     ``components.rst`` and ``requirements/*.rst``, registering a sync entry in
+   * Remaining sibling repositories (``website``, ``android``, ``ios``, ``debian``)
+     plug into the same pipeline by adding a ``docs/`` folder with ``components.rst``
+     and ``requirements/*.rst``, registering a sync entry in
      ``scripts/sync_components.py``, and adding a checkout step in
      ``.github/workflows/docs.yml``.
 
@@ -148,7 +149,7 @@ GitHub Actions CI
 =================
 
 ``.github/workflows/docs.yml`` checks out ``aquariumcontrol-doc``,
-``aquariumcontrol-core``, and ``aquariumcontrol-relayactuator``, installs Graphviz,
-PlantUML, and ``requirements.txt``, and runs
-``make strict CORE_DIR=../aquariumcontrol-core RELAYACTUATOR_DIR=../aquariumcontrol-relayactuator``
-on every push and pull request targeting ``main``.
+``aquariumcontrol-core``, ``aquariumcontrol-relayactuator``,
+``aquariumcontrol-database``, and ``aquariumcontrol-api``, installs Graphviz,
+PlantUML, and ``requirements.txt``, and runs ``make strict`` on every push and
+pull request targeting ``main``.

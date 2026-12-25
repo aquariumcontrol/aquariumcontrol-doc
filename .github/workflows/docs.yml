@@ -28,6 +28,18 @@ jobs:
           repository: aquariumcontrol/aquariumcontrol-relayactuator
           path: aquariumcontrol-relayactuator
 
+      - name: Checkout aquariumcontrol-database (for schema & retention docs)
+        uses: actions/checkout@v4
+        with:
+          repository: aquariumcontrol/aquariumcontrol-database
+          path: aquariumcontrol-database
+
+      - name: Checkout aquariumcontrol-api (for REST API docs & test specs)
+        uses: actions/checkout@v4
+        with:
+          repository: aquariumcontrol/aquariumcontrol-api
+          path: aquariumcontrol-api
+
       - name: Install Graphviz and PlantUML
         run: sudo apt-get update && sudo apt-get install -y graphviz plantuml
 
@@ -44,4 +56,4 @@ jobs:
       - name: Sync components, render metamodel diagram, build HTML, and validate
         working-directory: aquariumcontrol-doc
         run: |
-          make strict CORE_DIR=../aquariumcontrol-core RELAYACTUATOR_DIR=../aquariumcontrol-relayactuator
+          make strict CORE_DIR=../aquariumcontrol-core RELAYACTUATOR_DIR=../aquariumcontrol-relayactuator DATABASE_DIR=../aquariumcontrol-database API_DIR=../aquariumcontrol-api

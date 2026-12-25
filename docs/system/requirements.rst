@@ -741,6 +741,47 @@ Database
    supporting connection pooling, startup schema and timeout validation, connection
    keep-alive checks, and typed query and timestamp helpers shared across all subsystems.
 
+.. sys_req:: Automated Database Retention Cleanup
+   :id: SYS_REQ__database__automated_retention_cleanup
+   :reqtype: Operational
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__system_infrastructure
+   :version: 1
+
+   The database subsystem shall automatically prune aged telemetry and operational log
+   records on a daily schedule to prevent unbounded storage growth on the Raspberry Pi.
+
+Remote Monitoring & Control API
+===============================
+
+.. sys_req:: Authenticate Remote REST API Requests
+   :id: SYS_REQ__api__authenticate_requests
+   :reqtype: Non-Functional
+   :safety: none
+   :security: YES
+   :status: valid
+   :satisfied_by: FEAT__remote_ui
+   :version: 1
+
+   The REST API shall authenticate every request (excluding CORS preflight ``OPTIONS``)
+   using HTTP Basic Authentication verified against salted bcrypt password hashes stored in
+   the MariaDB ``users`` table and reject invalid credentials with HTTP ``401``.
+
+.. sys_req:: Expose Authenticated Telemetry, Configuration, and Control Endpoints
+   :id: SYS_REQ__api__expose_telemetry_and_config
+   :reqtype: Interface
+   :safety: none
+   :security: YES
+   :status: valid
+   :satisfied_by: FEAT__remote_ui
+   :version: 1
+
+   The REST API shall provide authenticated HTTPS/JSON endpoints allowing web and mobile
+   clients to read live RAM-disk telemetry, query historical logs, update setpoints,
+   schedules, and feed profiles in MariaDB, and trigger remote actuator commands.
+
 Local Admin & Commissioning Tools
 =================================
 

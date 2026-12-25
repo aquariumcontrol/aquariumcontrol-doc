@@ -290,7 +290,7 @@ def render_cpp_generated_traces_rst(
         f"This page is **automatically generated** by ``scripts/sync_components.py`` from",
         f"source annotations inside ``{repo_name}``. Do not edit manually.",
         "",
-        f"* **Implementation traces (``code_impl``):** {len(impls)}",
+        f"* **Implementation traces** (``code_impl``): {len(impls)}",
         "",
         "Implementation Traces (``IMPL__``)",
         "==================================",
@@ -354,9 +354,9 @@ def render_generated_traces_rst(
         "source and test annotations inside ``aquariumcontrol-core`` (``src/`` and",
         "``tests/``). Do not edit manually.",
         "",
-        f"* **Implementation traces (``code_impl``):** {len(impls)}",
-        f"* **Unit tests (``test_case``, ``unit``):** {len(utests)}",
-        f"* **Integration tests (``test_case``, ``integration``):** {len(itests)}",
+        f"* **Implementation traces** (``code_impl``): {len(impls)}",
+        f"* **Unit tests** (``test_case``, ``unit``): {len(utests)}",
+        f"* **Integration tests** (``test_case``, ``integration``): {len(itests)}",
         "",
         "Implementation Traces (``IMPL__``)",
         "==================================",
@@ -474,6 +474,33 @@ def write_missing_repo_placeholder(
     )
 
 
+def sync_plain_docs_repo(
+    repo_dir: Path,
+    stage_name: str,
+    repo_name: str,
+    env_var: str,
+    allow_missing: bool,
+) -> int:
+    """Copy a component repository's ``docs/`` folder without source-tag scanning."""
+    stage_dir = STAGING_ROOT / stage_name
+    if stage_dir.exists():
+        shutil.rmtree(stage_dir)
+
+    docs_src = repo_dir / "docs"
+    if not docs_src.exists():
+        if allow_missing:
+            print(f"[sync_components] WARNING: {docs_src} not found; writing placeholder.")
+            write_missing_repo_placeholder(stage_dir, repo_name, env_var, repo_dir)
+            return 0
+        print(f"[sync_components] ERROR: {docs_src} does not exist.", file=sys.stderr)
+        return 1
+
+    shutil.copytree(docs_src, stage_dir)
+    sw_ids = parse_valid_sw_req_ids(stage_dir / "requirements")
+    print(f"[sync_components] Synced {repo_name}: {len(sw_ids)} sw_req")
+    return 0
+
+
 def main() -> int:
     default_core = os.environ.get(
         "AQUARIUMCONTROL_CORE_DIR",
@@ -482,6 +509,14 @@ def main() -> int:
     default_relayactuator = os.environ.get(
         "AQUARIUMCONTROL_RELAYACTUATOR_DIR",
         str((DOC_REPO_ROOT.parent / "aquariumcontrol-relayactuator").resolve()),
+    )
+    default_database = os.environ.get(
+        "AQUARIUMCONTROL_DATABASE_DIR",
+        str((DOC_REPO_ROOT.parent / "aquariumcontrol-database").resolve()),
+    )
+    default_api = os.environ.get(
+        "AQUARIUMCONTROL_API_DIR",
+        str((DOC_REPO_ROOT.parent / "aquariumcontrol-api").resolve()),
     )
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -495,6 +530,18 @@ def main() -> int:
         type=Path,
         default=Path(default_relayactuator),
         help="Path to local aquariumcontrol-relayactuator checkout (default: ../aquariumcontrol-relayactuator)",
+    )
+    parser.add_argument(
+        "--database-dir",
+        type=Path,
+        default=Path(default_database),
+        help="Path to local aquariumcontrol-database checkout (default: ../aquariumcontrol-database)",
+    )
+    parser.add_argument(
+        "--api-dir",
+        type=Path,
+        default=Path(default_api),
+        help="Path to local aquariumcontrol-api checkout (default: ../aquariumcontrol-api)",
     )
     parser.add_argument(
         "--junit-xml",
@@ -601,6 +648,26 @@ def main() -> int:
             for item in ra_errors[:20]:
                 print(f"  - {item}", file=sys.stderr)
             return 1
+
+    # 3. Sync aquariumcontrol-database (MariaDB SQL & cleanup scripts)
+    if sync_plain_docs_repo(
+        repo_dir=args.database_dir.resolve(),
+        stage_name="database",
+        repo_name="aquariumcontrol-database",
+        env_var="AQUARIUMCONTROL_DATABASE_DIR",
+        allow_missing=args.allow_missing,
+    ) != 0:
+        return 1
+
+    # 4. Sync aquariumcontrol-api (PHP REST API)
+    if sync_plain_docs_repo(
+        repo_dir=args.api_dir.resolve(),
+        stage_name="api",
+        repo_name="aquariumcontrol-api",
+        env_var="AQUARIUMCONTROL_API_DIR",
+        allow_missing=args.allow_missing,
+    ) != 0:
+        return 1
 
     return 0
 

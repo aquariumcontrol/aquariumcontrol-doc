@@ -17,3 +17,5 @@ extracts code/test trace annotations before ``sphinx-build`` runs.
 
    /_components/core/index
    /_components/relayactuator/index
+   /_components/database/index
+   /_components/api/index
