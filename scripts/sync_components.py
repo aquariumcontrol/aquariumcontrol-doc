@@ -9,8 +9,9 @@ Option B architecture ("Central Sphinx Build over Distributed Component Docs"):
     locally.
   * This script copies each component repository's ``docs/`` into the gitignored
     staging directory ``aquariumcontrol-doc/docs/_components/<component>/``.
-  * It scans Rust sources/tests (``aquariumcontrol-core``) and C++/Arduino
-    sources (``aquariumcontrol-relayactuator``) for Sphinx-Needs trace tags
+  * It scans Rust sources/tests (``aquariumcontrol-core``), C++/Arduino
+    sources (``aquariumcontrol-relayactuator``), and PHP sources
+    (``aquariumcontrol-api``) for Sphinx-Needs trace tags
     (``[impl->SW_REQ__...]``, ``[utest->SW_REQ__...]``,
     ``[itest->SW_REQ__...]``) and rejects any unknown or legacy ``swreq~`` tags.
   * It emits ``generated_traces.rst`` containing ``code_impl`` (``IMPL__*``) and
@@ -52,6 +53,10 @@ CPP_FUNC_RE = re.compile(
     r"(?:void|bool|char|int|long|short|float|double|uint8_t|uint16_t|uint32_t|int8_t|int16_t|int32_t|size_t)\s*\*?\s*"
     r"([A-Za-z_][A-Za-z0-9_]*)\s*\("
 )
+
+PHP_FUNC_RE = re.compile(r"^\s*function\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(")
+PHP_CASE_RE = re.compile(r"^\s*case\s+['\"]([A-Za-z0-9_]+)['\"]\s*:")
+PHP_DEFAULT_RE = re.compile(r"^\s*default\s*:")
 
 
 @dataclass
@@ -142,6 +147,39 @@ def resolve_cpp_symbol(lines: list[str], tag_idx: int) -> tuple[str, int]:
         m = CPP_FUNC_RE.match(lines[j])
         if m:
             return m.group(1), j + 1
+
+    return "file_scope", tag_idx + 1
+
+
+def resolve_php_symbol(lines: list[str], tag_idx: int) -> tuple[str, int]:
+    """Resolve the PHP function, switch action case, or top-level guard for a trace comment."""
+    # 1. Look forward across comments and blank lines
+    for j in range(tag_idx + 1, min(len(lines), tag_idx + 10)):
+        stripped = lines[j].strip()
+        if not stripped or stripped.startswith("//") or stripped.startswith("/*") or stripped.startswith("*"):
+            continue
+        m_case = PHP_CASE_RE.match(lines[j])
+        if m_case:
+            return m_case.group(1), j + 1
+        if PHP_DEFAULT_RE.match(lines[j]):
+            return "default_action", j + 1
+        m_func = PHP_FUNC_RE.match(lines[j])
+        if m_func:
+            return m_func.group(1), j + 1
+        if "REQUEST_METHOD" in stripped and "OPTIONS" in stripped:
+            return "cors_preflight", j + 1
+        if "PHP_AUTH_USER" in stripped:
+            return "basic_auth", j + 1
+        return "top_level", j + 1
+
+    # 2. Otherwise look backward for an enclosing function or switch case
+    for j in range(tag_idx - 1, -1, -1):
+        m_func = PHP_FUNC_RE.match(lines[j])
+        if m_func:
+            return m_func.group(1), j + 1
+        m_case = PHP_CASE_RE.match(lines[j])
+        if m_case:
+            return m_case.group(1), j + 1
 
     return "file_scope", tag_idx + 1
 
@@ -254,14 +292,57 @@ def scan_cpp_traces(
     return list(grouped.values()), errors
 
 
-def render_cpp_generated_traces_rst(
+def scan_php_traces(
+    repo_dir: Path,
+    valid_sw_ids: set[str],
+) -> tuple[list[TraceEntry], list[str]]:
+    """Scan production PHP files (excluding ``test*.php``) for trace tags."""
+    grouped: OrderedDict[tuple[str, str, int, str], TraceEntry] = OrderedDict()
+    errors: list[str] = []
+
+    src_files = sorted(
+        p
+        for p in repo_dir.rglob("*.php")
+        if ".git" not in p.parts
+        and "docs" not in p.parts
+        and not p.name.startswith("test")
+    )
+    for src_file in src_files:
+        rel_file = src_file.relative_to(repo_dir).as_posix()
+        lines = src_file.read_text(encoding="utf-8", errors="ignore").splitlines()
+        for idx, line in enumerate(lines):
+            if LEGACY_TAG_RE.search(line):
+                errors.append(f"{rel_file}:{idx + 1}: retired OpenFastTrace tag found ({line.strip()})")
+            for m in TRACE_TAG_RE.finditer(line):
+                kind, sw_id = m.groups()
+                if sw_id not in valid_sw_ids:
+                    errors.append(f"{rel_file}:{idx + 1}: unknown {sw_id}")
+                    continue
+
+                symbol, decl_line = resolve_php_symbol(lines, idx)
+                key = (kind, rel_file, decl_line, symbol)
+                if key not in grouped:
+                    grouped[key] = TraceEntry(
+                        kind=kind,
+                        rel_file=rel_file,
+                        line=decl_line,
+                        symbol=symbol,
+                    )
+                entry = grouped[key]
+                if sw_id not in entry.targets:
+                    entry.targets.append(sw_id)
+
+    return list(grouped.values()), errors
+
+
+def render_impl_generated_traces_rst(
     repo_name: str,
     short_name: str,
     language: str,
     entries: list[TraceEntry],
     github_ref: str,
 ) -> tuple[str, dict[str, int]]:
-    """Render C++/Arduino ``code_impl`` needs into an RST file."""
+    """Render ``code_impl`` needs into an RST file (shared by C++/Arduino and PHP)."""
     github_base = f"https://github.com/aquariumcontrol/{repo_name}/blob/{github_ref}"
     impls = [e for e in entries if e.kind == "impl"]
     used_ids: set[str] = set()
@@ -626,7 +707,7 @@ def main() -> int:
 
         ra_sw_ids = parse_valid_sw_req_ids(ra_stage / "requirements")
         ra_entries, ra_errors = scan_cpp_traces(ra_dir, ra_sw_ids)
-        ra_traces_rst, ra_counts = render_cpp_generated_traces_rst(
+        ra_traces_rst, ra_counts = render_impl_generated_traces_rst(
             repo_name="aquariumcontrol-relayactuator",
             short_name="relayactuator",
             language="cpp_arduino",
@@ -660,14 +741,52 @@ def main() -> int:
         return 1
 
     # 4. Sync aquariumcontrol-api (PHP REST API)
-    if sync_plain_docs_repo(
-        repo_dir=args.api_dir.resolve(),
-        stage_name="api",
-        repo_name="aquariumcontrol-api",
-        env_var="AQUARIUMCONTROL_API_DIR",
-        allow_missing=args.allow_missing,
-    ) != 0:
-        return 1
+    api_dir: Path = args.api_dir.resolve()
+    api_stage = STAGING_ROOT / "api"
+
+    if api_stage.exists():
+        shutil.rmtree(api_stage)
+
+    api_docs_src = api_dir / "docs"
+    if not api_docs_src.exists():
+        if args.allow_missing:
+            print(f"[sync_components] WARNING: {api_docs_src} not found; writing placeholder.")
+            write_missing_repo_placeholder(
+                api_stage,
+                "aquariumcontrol-api",
+                "AQUARIUMCONTROL_API_DIR",
+                api_dir,
+            )
+        else:
+            print(f"[sync_components] ERROR: {api_docs_src} does not exist.", file=sys.stderr)
+            return 1
+    else:
+        shutil.copytree(api_docs_src, api_stage)
+
+        api_sw_ids = parse_valid_sw_req_ids(api_stage / "requirements")
+        api_entries, api_errors = scan_php_traces(api_dir, api_sw_ids)
+        api_traces_rst, api_counts = render_impl_generated_traces_rst(
+            repo_name="aquariumcontrol-api",
+            short_name="api",
+            language="php",
+            entries=api_entries,
+            github_ref=args.github_ref,
+        )
+        (api_stage / "generated_traces.rst").write_text(api_traces_rst, encoding="utf-8")
+
+        print(
+            f"[sync_components] Synced aquariumcontrol-api: "
+            f"{len(api_sw_ids)} sw_req, "
+            f"{api_counts['impl']} code_impl"
+        )
+        if api_errors:
+            print(
+                f"[sync_components] ERROR: {len(api_errors)} api trace error(s):",
+                file=sys.stderr,
+            )
+            for item in api_errors[:20]:
+                print(f"  - {item}", file=sys.stderr)
+            return 1
 
     return 0
 

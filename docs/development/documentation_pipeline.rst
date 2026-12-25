@@ -43,17 +43,21 @@ How the Pipeline Works
      ``--relayactuator-dir``, ``--database-dir``, and ``--api-dir``).
    * Scans ``aquariumcontrol-core/src/**/*.rs`` and ``tests/**/*.rs`` for Rust trace
      comments (``/// [impl->SW_REQ__...]``, ``/// [utest->SW_REQ__...]``,
-     ``/// [itest->SW_REQ__...]``) and ``aquariumcontrol-relayactuator/**/*.ino`` for
-     C++/Arduino implementation comments (``// [impl->SW_REQ__...]``).
-   * Resolves each tag to its function/macro symbol, file path, line number, and
-     clickable GitHub URL, grouping multiple tags on the same function into a single
-     ``code_impl`` (``IMPL__core__*`` / ``IMPL__relayactuator__*``) or ``test_case``
-     (``TC__core_utest__*`` / ``TC__core_itest__*``) need.
+     ``/// [itest->SW_REQ__...]``), ``aquariumcontrol-relayactuator/**/*.ino`` for
+     C++/Arduino implementation comments (``// [impl->SW_REQ__...]``), and
+     ``aquariumcontrol-api/*.php`` (excluding ``test*.php``) for PHP implementation
+     comments (``// [impl->SW_REQ__...]``).
+   * Resolves each tag to its function, switch action, or macro symbol, file path, line
+     number, and clickable GitHub URL, grouping multiple tags on the same symbol into a
+     single ``code_impl`` (``IMPL__core__*`` / ``IMPL__relayactuator__*`` /
+     ``IMPL__api__*``) or ``test_case`` (``TC__core_utest__*`` / ``TC__core_itest__*``)
+     need.
    * Optionally ingests a JUnit XML report (``--junit-xml <path>``, e.g. from
      ``cargo nextest``) so each ``test_case`` records its live ``passed`` / ``failed`` /
      ``skipped`` result.
-   * Writes ``docs/_components/core/generated_traces.rst`` and
-     ``docs/_components/relayactuator/generated_traces.rst``.
+   * Writes ``docs/_components/core/generated_traces.rst``,
+     ``docs/_components/relayactuator/generated_traces.rst``, and
+     ``docs/_components/api/generated_traces.rst``.
 
 3. **Central Sphinx build & validation (``make html`` / ``make strict``):**
 

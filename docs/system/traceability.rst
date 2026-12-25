@@ -92,7 +92,7 @@ Artifact Inventory
      - ``core``, ``relayactuator``, ``database``, ``api``
    * - Implementation Traces (``code_impl``)
      - :need_count:`type == 'code_impl'`
-     - Auto-extracted from Rust ``src/`` & Arduino ``*.ino``
+     - Auto-extracted from Rust ``src/``, Arduino ``*.ino``, PHP ``*.php``
    * - Unit Tests (``test_case``, ``unit``)
      - :need_count:`type == 'test_case' and test_level == 'unit'`
      - Auto-extracted from Rust ``src/``
