@@ -10,6 +10,7 @@ by ``aquariumcontrol-doc``:
 * **System Requirements** (``sys_req`` / ``SYS_REQ__``) — end-to-end requirements derived into repo-local ``sw_req`` items
 * **System Architecture** (``sys_arc`` / ``SYS_ARC__``) — system-wide structure, deployment, and dynamic interaction views
 * **Architecture Interfaces** (``arc_int`` / ``INT__``) — cross-repository and hardware/software interface contracts
+* **Architecture Decision Records** (``dec_rec`` / ``ADR__``) — key architectural decisions, context, and trade-offs
 
 .. toctree::
    :maxdepth: 2
@@ -19,4 +20,5 @@ by ``aquariumcontrol-doc``:
    requirements
    architecture
    interfaces
+   decisions
    traceability
