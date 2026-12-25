@@ -1,0 +1,57 @@
+@startuml
+title Remote Monitoring & Command Flow (SYS_ARC~__remote_ui~__command_and_telemetry_flow)
+
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 11
+skinparam roundcorner 8
+skinparam sequenceMessageAlign center
+
+skinparam participant {
+    BorderColor #666666
+}
+skinparam note {
+    BackgroundColor #F8FAFF
+    BorderColor #6C8EBF
+}
+
+participant "Web / Android / iOS\nClient" as client #DAE8FC
+participant "PHP REST API\n(api.php)" as api #D5E8D4
+database "MariaDB\n(INT__mariadb_schema)" as db #FFF2CC
+collections "RAM-Disk\n(INT__ramdisk_live_data)" as ram #F5F5F5
+participant "aquarium_client\n(COMP~__core~__cli_client)" as cli #F5F5F5
+queue "POSIX MQ\n(INT__posix_mq)" as mq #FFE6CC
+participant "aquarium_control\n(COMP~__core~__dispatch\n& Controllers)" as core #D5E8D4
+
+== Phase A: Authenticated Live Telemetry Poll ==
+
+client -> api : GET api.php?action=load_overview_signals\n[Authorization: Basic ...] (INT__rest_api)
+api -> db : SELECT password FROM users WHERE name=?
+db --> api : bcrypt hash
+api -> api : password_verify() (401 on failure)
+api -> ram : read /var/local/aquarium-ctrl/*\n(written periodically by aquarium_control)
+ram --> api : live sensor & actuator values
+api --> client : 200 OK JSON (camelCase)
+
+== Phase B: Configuration & Historical Telemetry ==
+
+client -> api : GET/POST api.php?action=load_* / update_*\n[Authorization: Basic ...] (INT__rest_api)
+api -> api : verify credentials & convert camelCase <-> snake_case
+api -> db : prepared SELECT / INSERT / UPDATE / DELETE
+db --> api : rows / status
+api --> client : 200 OK JSON (camelCase)
+core -> db : periodic reload of setpoints,\nschedules & feed profiles
+
+== Phase C: Remote Actuator Control Command (e.g. Feed / Refill) ==
+
+client -> api : GET api.php?action=execute_feed_profile\n(or set_refill_state) [Authorization: Basic ...]
+api -> api : authenticate & validate parameters
+api -> cli : exec("/usr/local/bin/aquarium_client ...")
+cli -> mq : send 20-byte LE binary Message\n[pad, domain, cmd, param1, param2]
+cli --> api : exit status / output
+api --> client : 200 OK {"status": "executed"}
+mq -> core : AsyncFd wakeup & Message::from_bytes()
+core -> core : route MessagingDomain -> Tokio MPSC\n-> subsystem -> RelayManager
+
+@enduml

@@ -1,0 +1,50 @@
+@startuml
+title Startup Gating & Graceful Shutdown Sequence (SYS_ARC~__system~__startup_and_shutdown)
+
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 11
+skinparam roundcorner 8
+skinparam sequenceMessageAlign center
+
+skinparam participant {
+    BorderColor #666666
+}
+skinparam note {
+    BackgroundColor #F8FAFF
+    BorderColor #6C8EBF
+}
+
+participant "systemd / OS" as os #F5F5F5
+participant "launch::run()\n(MOD__core)" as run #D5E8D4
+participant "Utilities &\nConfig / PID" as util #D5E8D4
+database "MariaDB\n(INT__mariadb_schema)" as db #FFF2CC
+participant "Tokio Tasks &\nOS Threads" as tasks #DAE8FC
+participant "Watchdog\n(/dev/watchdog)" as wd #F8CECC
+
+== Phase A: Gated Startup ==
+
+os -> run : start aquarium_control [config.toml]
+run -> util : setup_logger() (preliminary) &\nparse CLI flags (-h / -v)
+run -> util : is_running_as_root() &\nread_config_file()
+run -> util : PublishPid::write_pid() &\nregister panic cleanup hook
+run -> db : check MariaDB version table\n(SYS_REQ~__utilities~__verify_version_compatibility)
+db --> run : major/minor/patch match
+run -> db : load heating & ventilation setpoints
+run -> run : distinct_thermal_control_interval_check()\n(abort on overlap -> HAZ__excessive_evaporation)
+run -> run : initialize SQL interfaces, MPSC channels &\nshared Arc<Mutex<...>> sensor containers
+run -> tasks : build Tokio runtime (1 worker, 3 blocking)\n& spawn async tasks + OS threads (Dht, TcpCommunication)
+tasks -> tasks : initial sensor acquisition & stabilization
+tasks -> wd : periodic hardware watchdog petting
+
+== Phase B: Graceful Shutdown (SIGINT / SIGTERM) ==
+
+os -> tasks : SIGINT / SIGTERM -> SignalHandler
+tasks -> tasks : broadcast InternalCommand::Quit\nto all Tokio tasks & OS threads
+tasks -> wd : write watchdog deactivation sequence\n(prevent unintended reboot on clean exit)
+tasks --> run : all Tokio tasks confirm & terminate;\nOS threads join()
+run -> util : PublishPid::erase_pid()
+run --> os : exit(0)
+
+@enduml

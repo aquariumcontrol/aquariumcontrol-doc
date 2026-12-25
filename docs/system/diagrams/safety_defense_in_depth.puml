@@ -1,0 +1,53 @@
+@startuml
+title AquariumControl Safety Defense-in-Depth (SYS_ARC~__safety~__defense_in_depth)
+
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 11
+skinparam roundcorner 8
+skinparam packageStyle rectangle
+
+package "Layer 1: Startup & Configuration Gates" as l1 #DAE8FC {
+    component "Distinct Thermal Window Check\n(inhibit startup on overlap)" as distinct_win
+    component "MariaDB Version Gate &\nPID Single-Instance Lock" as startup_gates
+}
+
+package "Layer 2: Application Control Guards (MOD__core)" as l2 #D5E8D4 {
+    component "Refill Overfill & Stuck-Switch Guard\n(single / hourly / 24h limits,\nCOMP~__core~__water)" as refill_guard
+    component "Heater Low-Water Interlock &\nGradient Monitor\n(COMP~__core~__thermal)" as thermal_guard
+    component "Loop & Mutex Timing Monitors\n(COMP~__core~__watchmen)" as loop_monitors
+}
+
+package "Layer 3: Raspberry Pi OS Watchdog" as l3 #FFE6CC {
+    component "Linux Hardware Watchdog\n(/dev/watchdog)\nforced reboot on daemon/kernel stall" as rpi_wd
+}
+
+package "Layer 4: Independent Microcontroller Failsafe (Controllino MEGA)" as l4 #FFF2CC {
+    component "3-Minute Silence Watchdog\n(initPins() -> safe defaults,\n100 ms stagger)" as ctrl_silence
+    component "1-Minute Runtime Cutoff\n(R4 Refill Pump & R6 Feeder,\nindependent of heartbeats)" as ctrl_runtime
+}
+
+package "Mitigated Operational Hazards" as hazards #F8CECC {
+    card "HAZ__excessive_evaporation" as h_evap #F8CECC
+    card "HAZ__water_overfill" as h_overfill #F8CECC
+    card "HAZ__thermal_runaway_heater" as h_runaway #F8CECC
+    card "HAZ__overheating" as h_overheat #F8CECC
+    card "HAZ__controller_hang_relay_stuck" as h_hang #F8CECC
+}
+
+' Layer -> Hazard mitigations
+distinct_win --> h_evap : blocks overlapping\nheating/ventilation
+refill_guard --> h_overfill : latches refill error\n& inhibits pump
+thermal_guard --> h_runaway : blocks heater on\nlow sump level
+thermal_guard --> h_overheat : cuts heater &\nactivates ventilation
+loop_monitors --> rpi_wd : stops petting\non stall
+rpi_wd --> h_hang : reboots stalled\nRaspberry Pi
+ctrl_silence --> h_hang : safe defaults if\nPi silent > 3 min
+ctrl_runtime --> h_overfill : forces R4 off\n> 1 min active
+ctrl_runtime --> h_hang : forces R4/R6 off\neven if Pi alive
+
+' Cross-layer supervision
+loop_monitors ..> ctrl_silence : periodic 'H' heartbeat\nover INT__controllino_serial
+
+@enduml
