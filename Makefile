@@ -11,14 +11,16 @@ DATABASE_DIR      ?= ../aquariumcontrol-database
 API_DIR           ?= ../aquariumcontrol-api
 JUNIT_XML         ?=
 API_JUNIT_XML     ?=
+BUILD_RUSTDOC     ?= 1
 
-.PHONY: help html strict needs sync-components validate metamodel-diagram clean
+.PHONY: help html strict needs sync-components rustdoc validate metamodel-diagram clean
 
 help:
 	@echo "Targets:"
 	@echo "  make metamodel-diagram  Render metamodel/metamodel.dot to SVG & PNG and sync to docs/_assets/metamodel/"
-	@echo "  make sync-components    Sync component docs (e.g. aquariumcontrol-core/docs/) and extract Rust traces"
-	@echo "  make html               Sync components, render diagram, build HTML + needs.json, and validate metamodel"
+	@echo "  make sync-components    Sync component docs (e.g. aquariumcontrol-core/docs/) and extract code/test traces"
+	@echo "  make rustdoc            Build cargo doc in aquariumcontrol-core and bundle into docs/_build/html/rustdoc/"
+	@echo "  make html               Sync components, render diagram, build HTML + rustdoc + needs.json, and validate"
 	@echo "  make strict             Same as html, treating all Sphinx warnings as errors (-W -E)"
 	@echo "  make validate           Validate docs/_build/html/needs.json against metamodel/metamodel.yaml"
 	@echo "  make needs              Build only needs.json"
@@ -34,12 +36,17 @@ metamodel-diagram:
 sync-components:
 	$(PYTHON) scripts/sync_components.py --core-dir "$(CORE_DIR)" --relayactuator-dir "$(RELAYACTUATOR_DIR)" --database-dir "$(DATABASE_DIR)" --api-dir "$(API_DIR)" $(if $(JUNIT_XML),--junit-xml "$(JUNIT_XML)",) $(if $(API_JUNIT_XML),--api-junit-xml "$(API_JUNIT_XML)",) --allow-missing
 
+rustdoc:
+	$(PYTHON) scripts/sync_rustdoc.py --core-dir "$(CORE_DIR)" --output-dir "$(BUILDDIR)/html/rustdoc" $(if $(filter 0,$(BUILD_RUSTDOC)),--skip-build,) --allow-missing
+
 html: metamodel-diagram sync-components
 	$(SPHINXBUILD) -b html $(SOURCEDIR) $(BUILDDIR)/html
+	$(MAKE) rustdoc
 	$(PYTHON) scripts/validate_metamodel.py
 
 strict: metamodel-diagram sync-components
 	$(SPHINXBUILD) -W -E -b html $(SOURCEDIR) $(BUILDDIR)/html
+	$(MAKE) rustdoc
 	$(PYTHON) scripts/validate_metamodel.py
 
 validate:

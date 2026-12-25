@@ -33,7 +33,7 @@ How the Pipeline Works
    * Each ``sw_req`` declares its expected trace coverage via Sphinx-Needs tags
      (``needs_impl``, ``needs_utest``, ``needs_itest``).
 
-2. **Sync & source/test trace extraction (``scripts/sync_components.py``):**
+2. **Sync & source/test trace extraction** (``scripts/sync_components.py``):
 
    * Copies each onboarded component repository's ``docs/`` into the gitignored staging
      directory ``aquariumcontrol-doc/docs/_components/<component>/`` (currently
@@ -63,13 +63,16 @@ How the Pipeline Works
      ``docs/_components/relayactuator/generated_traces.rst``, and
      ``docs/_components/api/generated_traces.rst``.
 
-3. **Central Sphinx build & validation (``make html`` / ``make strict``):**
+3. **Central Sphinx build, rustdoc bundling & validation** (``make html`` / ``make strict``):
 
    * Renders ``metamodel/metamodel.dot`` to SVG/PNG and copies it to ``docs/_assets/metamodel/``.
    * Runs ``scripts/sync_components.py``.
    * Runs ``sphinx-build``, computing live coverage percentages, gap tables, and
      traceability graphs on :doc:`/system/traceability` and exporting
      ``docs/_build/html/needs.json``.
+   * Runs ``scripts/sync_rustdoc.py`` (``cargo doc --no-deps --document-private-items``
+     in ``aquariumcontrol-core``) and bundles ``target/doc/`` into
+     ``docs/_build/html/rustdoc/`` (linked from :doc:`/_components/core/rustdoc`).
    * Runs ``scripts/validate_metamodel.py`` against ``needs.json`` to enforce ID regexes,
      prohibited-word rules, link integrity, and all ``graph_checks`` defined in
      ``metamodel/metamodel.yaml``.
@@ -121,9 +124,13 @@ when ``.venv`` exists, so activating the virtual environment is optional.
    # Override paths to sibling component repositories
    make html CORE_DIR=/path/to/aquariumcontrol-core RELAYACTUATOR_DIR=/path/to/aquariumcontrol-relayactuator
 
+   # Fast Sphinx-only rebuild skipping cargo doc invocation (reuses existing target/doc)
+   make html BUILD_RUSTDOC=0
+
    # Individual pipeline steps
    make metamodel-diagram  # Render metamodel/metamodel.dot -> SVG & PNG
-   make sync-components    # Copy component docs & extract Rust traces only
+   make sync-components    # Copy component docs & extract Rust/Arduino/PHP/Hurl traces
+   make rustdoc            # Build cargo doc and bundle into docs/_build/html/rustdoc/
    make validate           # Validate docs/_build/html/needs.json against metamodel.yaml
    make clean              # Remove docs/_build/ and staged docs/_components/
 
@@ -131,6 +138,7 @@ Generated Outputs
 -----------------
 
 * **HTML documentation:** ``docs/_build/html/index.html``
+* **Bundled Rust API docs (rustdoc):** ``docs/_build/html/rustdoc/aquarium_control/index.html``
 * **Traceability dashboard:** ``docs/_build/html/system/traceability.html``
 * **Exported Sphinx-Needs index:** ``docs/_build/html/needs.json``
 

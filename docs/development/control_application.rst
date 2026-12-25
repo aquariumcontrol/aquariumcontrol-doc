@@ -5,9 +5,10 @@ Control Application (Rust Core)
 ===============================
 
 .. note::
-   This page was migrated from the legacy MediaWiki documentation. In the
-   distributed multi-repository Sphinx-Needs setup, component-level requirements,
-   architecture, and developer documentation here belong in ``aquariumcontrol-core/docs/``.
+   This page was migrated from the legacy MediaWiki documentation. Component-level
+   requirements, architecture, and auto-extracted traces live in
+   :doc:`/_components/core/index`, and the bundled Rust API documentation is
+   available at :doc:`/_components/core/rustdoc`.
 
 The main control application of Aquarium control implements the following features:
 

@@ -43,6 +43,14 @@ jobs:
       - name: Install Graphviz and PlantUML
         run: sudo apt-get update && sudo apt-get install -y graphviz plantuml
 
+      - name: Set up Rust toolchain (for cargo doc bundling)
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: aquariumcontrol-core
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
