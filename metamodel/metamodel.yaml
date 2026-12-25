@@ -332,7 +332,7 @@ needs_types:
     description: |
       Automated or manual test case verifying requirements. Can be authored
       directly in RST or generated automatically from test suites (Cargo
-      nextest/JUnit XML, Gradle JUnit XML, XCTest, Newman/Postman) and source
+      nextest/JUnit XML, Gradle JUnit XML, XCTest, Hurl) and source
       annotations (`[utest->SW_REQ__...]` / `[itest->SW_REQ__...]`).
     color: "#FFE6CC"
     prefix: TC__
@@ -345,7 +345,7 @@ needs_types:
       line: ^[0-9]*$
       result: ^(passed|failed|skipped|not_run)$
       result_text: ^.*$
-      framework: ^(cargo_test|pytest|junit_gradle|xctest|postman|manual)$
+      framework: ^(cargo_test|pytest|junit_gradle|xctest|hurl|manual)$
     optional_links:
       fully_verifies: sys_req, sw_req
       partially_verifies: sys_req, sw_req

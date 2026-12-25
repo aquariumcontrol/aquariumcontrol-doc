@@ -80,8 +80,9 @@ Cross-Repository Software & IPC Interfaces
         - ``load_actuator_schedule``, ``update_actuator_schedule``
         - MariaDB ``schedule``
 
-   See :doc:`/development/rest_api` for per-endpoint payload examples and
-   ``aquariumcontrol-api/postman/`` for API test collections.
+   See :doc:`/development/rest_api` for developer & deployment notes,
+   :doc:`/_components/api/requirements/index` for atomic endpoint requirements,
+   and ``aquariumcontrol-api/tests/*.hurl`` for the Hurl integration test suite.
 
 .. arc_int:: POSIX Message Queue Binary IPC Protocol
    :id: INT__posix_mq

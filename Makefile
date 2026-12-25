@@ -10,6 +10,7 @@ RELAYACTUATOR_DIR ?= ../aquariumcontrol-relayactuator
 DATABASE_DIR      ?= ../aquariumcontrol-database
 API_DIR           ?= ../aquariumcontrol-api
 JUNIT_XML         ?=
+API_JUNIT_XML     ?=
 
 .PHONY: help html strict needs sync-components validate metamodel-diagram clean
 
@@ -31,7 +32,7 @@ metamodel-diagram:
 	$(PYTHON) scripts/generate_element_diagrams.py
 
 sync-components:
-	$(PYTHON) scripts/sync_components.py --core-dir "$(CORE_DIR)" --relayactuator-dir "$(RELAYACTUATOR_DIR)" --database-dir "$(DATABASE_DIR)" --api-dir "$(API_DIR)" $(if $(JUNIT_XML),--junit-xml "$(JUNIT_XML)",) --allow-missing
+	$(PYTHON) scripts/sync_components.py --core-dir "$(CORE_DIR)" --relayactuator-dir "$(RELAYACTUATOR_DIR)" --database-dir "$(DATABASE_DIR)" --api-dir "$(API_DIR)" $(if $(JUNIT_XML),--junit-xml "$(JUNIT_XML)",) $(if $(API_JUNIT_XML),--api-junit-xml "$(API_JUNIT_XML)",) --allow-missing
 
 html: metamodel-diagram sync-components
 	$(SPHINXBUILD) -b html $(SOURCEDIR) $(BUILDDIR)/html

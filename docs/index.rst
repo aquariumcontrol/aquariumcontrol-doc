@@ -45,7 +45,7 @@ All software repositories are aggregated as Git submodules under the umbrella re
    * - ``aquariumcontrol-api``
      - :doc:`REST API <development/rest_api>` backend
      - PHP
-     - Docker / Postman
+     - Docker / Hurl
    * - ``aquariumcontrol-website``
      - :doc:`Dynamic Webpage <operations/dynamic_webpage>` frontend
      - HTML / JavaScript

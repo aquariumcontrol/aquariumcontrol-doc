@@ -84,9 +84,9 @@ Distribution Across Repositories (Without Bazel)
      - ``comp``, ``sw_req``, ``arc_int`` (MariaDB schema)
      - Consumes hub ``needs.json``; exports own ``needs.json``.
    * - ``aquariumcontrol-api``
-     - PHP / Docker / Postman
-     - ``comp``, ``sw_req``, ``arc_int`` (HTTP/JSON REST API), ``test_case`` (Newman JUnit XML)
-     - Consumes hub & DB ``needs.json``; exports own ``needs.json``.
+     - PHP / Docker / Hurl
+     - ``sw_mod``, ``comp``, ``sw_req``, auto-extracted ``code_impl`` (PHP) & ``test_case`` (Hurl + JUnit XML)
+     - Plain RST in ``docs/``, PHP ``// [impl->...]`` tags, and Hurl ``# [itest->...]`` integration tests.
    * - ``aquariumcontrol-website``
      - Static HTML/JS
      - ``comp``, ``sw_req``
@@ -417,7 +417,7 @@ Automated or manual test case verifying requirements (auto-extracted from
 
 * **Color:** ``#FFE6CC`` | **Tags:** ``verification``
 * **Mandatory options:** ``id`` (``^TC__[a-z0-9_]+__[a-z0-9_]+$``), ``test_level`` (``unit|integration|system|manual``), ``version``
-* **Optional options:** ``name``, ``file``, ``line``, ``result`` (``passed|failed|skipped|not_run``), ``result_text``, ``framework`` (``cargo_test|pytest|junit_gradle|xctest|postman|manual``)
+* **Optional options:** ``name``, ``file``, ``line``, ``result`` (``passed|failed|skipped|not_run``), ``result_text``, ``framework`` (``cargo_test|pytest|junit_gradle|xctest|hurl|manual``)
 * **Optional links:** ``fully_verifies`` → ``sys_req, sw_req``, ``partially_verifies`` → ``sys_req, sw_req``
 
 ``ver_report`` — Release Verification Report (Prefix: ``VREP__``)

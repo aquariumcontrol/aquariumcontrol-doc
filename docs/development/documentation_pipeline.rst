@@ -45,16 +45,20 @@ How the Pipeline Works
      comments (``/// [impl->SW_REQ__...]``, ``/// [utest->SW_REQ__...]``,
      ``/// [itest->SW_REQ__...]``), ``aquariumcontrol-relayactuator/**/*.ino`` for
      C++/Arduino implementation comments (``// [impl->SW_REQ__...]``), and
-     ``aquariumcontrol-api/*.php`` (excluding ``test*.php``) for PHP implementation
-     comments (``// [impl->SW_REQ__...]``).
-   * Resolves each tag to its function, switch action, or macro symbol, file path, line
-     number, and clickable GitHub URL, grouping multiple tags on the same symbol into a
-     single ``code_impl`` (``IMPL__core__*`` / ``IMPL__relayactuator__*`` /
-     ``IMPL__api__*``) or ``test_case`` (``TC__core_utest__*`` / ``TC__core_itest__*``)
-     need.
-   * Optionally ingests a JUnit XML report (``--junit-xml <path>``, e.g. from
-     ``cargo nextest``) so each ``test_case`` records its live ``passed`` / ``failed`` /
-     ``skipped`` result.
+     ``aquariumcontrol-api/*.php`` (excluding ``test*.php``) plus
+     ``aquariumcontrol-api/tests/*.hurl`` for PHP implementation and Hurl
+     integration test comments (``// [impl->SW_REQ__...]`` /
+     ``# [itest->SW_REQ__...]``).
+   * Resolves each tag to its function, switch action, Hurl test suite, or macro
+     symbol, file path, line number, and clickable GitHub URL, grouping multiple
+     tags on the same symbol/file into a single ``code_impl``
+     (``IMPL__core__*`` / ``IMPL__relayactuator__*`` / ``IMPL__api__*``) or
+     ``test_case`` (``TC__core_utest__*`` / ``TC__core_itest__*`` /
+     ``TC__api_itest__*``) need.
+   * Optionally ingests JUnit XML reports (``--junit-xml <path>`` from
+     ``cargo nextest`` and ``--api-junit-xml <path>`` from ``hurl --report-junit``)
+     so each ``test_case`` records its live ``passed`` / ``failed`` / ``skipped``
+     result.
    * Writes ``docs/_components/core/generated_traces.rst``,
      ``docs/_components/relayactuator/generated_traces.rst``, and
      ``docs/_components/api/generated_traces.rst``.
@@ -111,8 +115,8 @@ when ``.venv`` exists, so activating the virtual environment is optional.
    # Strict build (CI equivalent): full clean rebuild treating all Sphinx warnings as errors
    make strict
 
-   # Enrich test_case entries with live pass/fail results from cargo nextest JUnit XML
-   make strict JUNIT_XML=../aquariumcontrol-core/target/nextest/default/junit.xml
+   # Enrich test_case entries with live pass/fail results from JUnit XML reports
+   make strict JUNIT_XML=../aquariumcontrol-core/target/nextest/default/junit.xml API_JUNIT_XML=../aquariumcontrol-api/junit.xml
 
    # Override paths to sibling component repositories
    make html CORE_DIR=/path/to/aquariumcontrol-core RELAYACTUATOR_DIR=/path/to/aquariumcontrol-relayactuator

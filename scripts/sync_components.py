@@ -10,7 +10,7 @@ Option B architecture ("Central Sphinx Build over Distributed Component Docs"):
   * This script copies each component repository's ``docs/`` into the gitignored
     staging directory ``aquariumcontrol-doc/docs/_components/<component>/``.
   * It scans Rust sources/tests (``aquariumcontrol-core``), C++/Arduino
-    sources (``aquariumcontrol-relayactuator``), and PHP sources
+    sources (``aquariumcontrol-relayactuator``), and PHP sources + Hurl tests
     (``aquariumcontrol-api``) for Sphinx-Needs trace tags
     (``[impl->SW_REQ__...]``, ``[utest->SW_REQ__...]``,
     ``[itest->SW_REQ__...]``) and rejects any unknown or legacy ``swreq~`` tags.
@@ -194,6 +194,7 @@ def load_junit_results(junit_path: Path | None) -> dict[str, tuple[str, str]]:
     root = tree.getroot()
     for tc in root.iter("testcase"):
         name = tc.attrib.get("name", "")
+        tc_id = tc.attrib.get("id", "")
         short_name = name.split("::")[-1]
         if tc.find("failure") is not None or tc.find("error") is not None:
             node = tc.find("failure") if tc.find("failure") is not None else tc.find("error")
@@ -205,8 +206,9 @@ def load_junit_results(junit_path: Path | None) -> dict[str, tuple[str, str]]:
             status = ("skipped", msg)
         else:
             status = ("passed", "")
-        results[short_name] = status
-        results[name] = status
+        for key in (short_name, name, tc_id, Path(name).name if name else "", Path(tc_id).name if tc_id else ""):
+            if key:
+                results[key] = status
     return results
 
 
@@ -335,16 +337,67 @@ def scan_php_traces(
     return list(grouped.values()), errors
 
 
+def scan_hurl_traces(
+    repo_dir: Path,
+    valid_sw_ids: set[str],
+) -> tuple[list[TraceEntry], list[str]]:
+    """Scan Hurl integration test files (``tests/*.hurl``) for ``[itest->...]`` tags.
+
+    Emits one ``TraceEntry`` per ``.hurl`` file, matching Hurl's JUnit XML
+    ``<testcase>`` granularity 1:1.
+    """
+    entries: list[TraceEntry] = []
+    errors: list[str] = []
+
+    tests_dir = repo_dir / "tests"
+    if not tests_dir.exists():
+        return entries, errors
+
+    for hurl_file in sorted(tests_dir.rglob("*.hurl")):
+        rel_file = hurl_file.relative_to(repo_dir).as_posix()
+        lines = hurl_file.read_text(encoding="utf-8", errors="ignore").splitlines()
+        targets: list[str] = []
+        for idx, line in enumerate(lines):
+            if LEGACY_TAG_RE.search(line):
+                errors.append(f"{rel_file}:{idx + 1}: retired OpenFastTrace tag found ({line.strip()})")
+            for m in TRACE_TAG_RE.finditer(line):
+                kind, sw_id = m.groups()
+                if sw_id not in valid_sw_ids:
+                    errors.append(f"{rel_file}:{idx + 1}: unknown {sw_id}")
+                    continue
+                if kind != "itest":
+                    errors.append(f"{rel_file}:{idx + 1}: expected [itest->...] in Hurl test, found [{kind}->...]")
+                    continue
+                if sw_id not in targets:
+                    targets.append(sw_id)
+        if targets:
+            entries.append(
+                TraceEntry(
+                    kind="itest",
+                    rel_file=rel_file,
+                    line=1,
+                    symbol=hurl_file.stem,
+                    targets=targets,
+                )
+            )
+
+    return entries, errors
+
+
 def render_impl_generated_traces_rst(
     repo_name: str,
     short_name: str,
     language: str,
     entries: list[TraceEntry],
     github_ref: str,
+    itest_framework: str = "hurl",
+    junit_results: dict[str, tuple[str, str]] | None = None,
 ) -> tuple[str, dict[str, int]]:
-    """Render ``code_impl`` needs into an RST file (shared by C++/Arduino and PHP)."""
+    """Render ``code_impl`` (and optional integration ``test_case``) needs into an RST file."""
     github_base = f"https://github.com/aquariumcontrol/{repo_name}/blob/{github_ref}"
     impls = [e for e in entries if e.kind == "impl"]
+    itests = [e for e in entries if e.kind == "itest"]
+    junit_map = junit_results or {}
     used_ids: set[str] = set()
 
     def make_unique_id(prefix: str, rel_file: str, symbol: str, line: int) -> str:
@@ -353,6 +406,9 @@ def render_impl_generated_traces_rst(
             stem = sanitize_ident(rel_path.stem)
         else:
             stem = sanitize_ident(rel_path.with_suffix("").as_posix())
+        for drop in ("tests_",):
+            if stem.startswith(drop):
+                stem = stem[len(drop):]
         sym_clean = sanitize_ident(symbol)
         body = sym_clean if sym_clean.startswith(stem) else f"{stem}_{sym_clean}"
         cand = f"{prefix}{body}"
@@ -361,7 +417,11 @@ def render_impl_generated_traces_rst(
         used_ids.add(cand)
         return cand
 
-    title = f"Auto-Extracted {repo_name} Implementation Traces"
+    title = (
+        f"Auto-Extracted {repo_name} Implementation & Test Traces"
+        if itests
+        else f"Auto-Extracted {repo_name} Implementation Traces"
+    )
     underline = "=" * len(title)
     lines: list[str] = [
         underline,
@@ -372,11 +432,15 @@ def render_impl_generated_traces_rst(
         f"source annotations inside ``{repo_name}``. Do not edit manually.",
         "",
         f"* **Implementation traces** (``code_impl``): {len(impls)}",
+    ]
+    if itests:
+        lines.append(f"* **Integration tests** (``test_case``, ``{itest_framework}``): {len(itests)}")
+    lines.extend([
         "",
         "Implementation Traces (``IMPL__``)",
         "==================================",
         "",
-    ]
+    ])
 
     for e in impls:
         nid = make_unique_id(f"IMPL__{short_name}__", e.rel_file, e.symbol, e.line)
@@ -396,7 +460,44 @@ def render_impl_generated_traces_rst(
             "",
         ])
 
-    return "\n".join(lines), {"impl": len(impls)}
+    if itests:
+        itest_heading = f"Integration Tests (``TC__{short_name}_itest__``)"
+        lines.extend([
+            itest_heading,
+            "=" * len(itest_heading),
+            "",
+        ])
+        for e in itests:
+            nid = make_unique_id(f"TC__{short_name}_itest__", e.rel_file, e.symbol, e.line)
+            url = f"{github_base}/{e.rel_file}"
+            res_status, res_text = (
+                junit_map.get(e.rel_file)
+                or junit_map.get(Path(e.rel_file).name)
+                or junit_map.get(e.symbol)
+                or ("not_run", "")
+            )
+            lines.extend([
+                f".. test_case:: {e.symbol} ({e.rel_file})",
+                f"   :id: {nid}",
+                f"   :repo: {repo_name}",
+                f"   :test_level: integration",
+                f"   :framework: {itest_framework}",
+                f"   :name: {e.rel_file}",
+                f"   :file: {e.rel_file}",
+                f"   :line: {e.line}",
+                f"   :result: {res_status}",
+                f"   :testlink: {url}",
+                f"   :fully_verifies: {', '.join(e.targets)}",
+                f"   :tags: {short_name}_itest",
+                f"   :version: 1",
+                f"   :collapse: true",
+            ])
+            if res_text:
+                clean_msg = " ".join(res_text.splitlines())[:200]
+                lines.append(f"   :result_text: {clean_msg}")
+            lines.append("")
+
+    return "\n".join(lines), {"impl": len(impls), "itest": len(itests)}
 
 
 def render_generated_traces_rst(
@@ -628,7 +729,13 @@ def main() -> int:
         "--junit-xml",
         type=Path,
         default=None,
-        help="Optional JUnit XML test report (e.g. from cargo nextest) to populate test results",
+        help="Optional JUnit XML test report (e.g. from cargo nextest) to populate Rust test results",
+    )
+    parser.add_argument(
+        "--api-junit-xml",
+        type=Path,
+        default=None,
+        help="Optional JUnit XML test report from Hurl (--report-junit) to populate API test results",
     )
     parser.add_argument(
         "--github-ref",
@@ -764,20 +871,26 @@ def main() -> int:
         shutil.copytree(api_docs_src, api_stage)
 
         api_sw_ids = parse_valid_sw_req_ids(api_stage / "requirements")
-        api_entries, api_errors = scan_php_traces(api_dir, api_sw_ids)
+        api_impl_entries, api_impl_errors = scan_php_traces(api_dir, api_sw_ids)
+        api_test_entries, api_test_errors = scan_hurl_traces(api_dir, api_sw_ids)
+        api_errors = api_impl_errors + api_test_errors
+        api_junit_results = load_junit_results(args.api_junit_xml)
         api_traces_rst, api_counts = render_impl_generated_traces_rst(
             repo_name="aquariumcontrol-api",
             short_name="api",
             language="php",
-            entries=api_entries,
+            entries=api_impl_entries + api_test_entries,
             github_ref=args.github_ref,
+            itest_framework="hurl",
+            junit_results=api_junit_results,
         )
         (api_stage / "generated_traces.rst").write_text(api_traces_rst, encoding="utf-8")
 
         print(
             f"[sync_components] Synced aquariumcontrol-api: "
             f"{len(api_sw_ids)} sw_req, "
-            f"{api_counts['impl']} code_impl"
+            f"{api_counts['impl']} code_impl, "
+            f"{api_counts['itest']} integration test_case"
         )
         if api_errors:
             print(

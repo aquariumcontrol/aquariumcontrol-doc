@@ -98,7 +98,7 @@ Artifact Inventory
      - Auto-extracted from Rust ``src/``
    * - Integration Tests (``test_case``, ``integration``)
      - :need_count:`type == 'test_case' and test_level == 'integration'`
-     - Rust ``tests/`` & API Postman suite
+     - Rust ``tests/`` & API Hurl ``tests/*.hurl``
    * - Manual / Bench Tests (``test_case``, ``manual``)
      - :need_count:`type == 'test_case' and test_level == 'manual'`
      - ``aquariumcontrol-relayactuator/docs/``
