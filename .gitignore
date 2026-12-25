@@ -1,5 +1,6 @@
 docs/_build/
 docs/_components/
+docs/_assets/diagrams/
 .venv/
 __pycache__/
 *.pyc

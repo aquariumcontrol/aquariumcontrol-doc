@@ -817,3 +817,29 @@ Traceability Overview
    :types: sys_req
    :columns: id, title, reqtype, safety, status, satisfied_by, mitigates
    :style: table
+
+Requirements Traceability Diagram
+=================================
+
+The Graphviz diagram below is automatically generated during the documentation
+build (``scripts/generate_req_trace_diagram.py``) and illustrates how
+:doc:`System Features <features>` (left), **System Requirements** (middle,
+clustered by domain), and **Software Requirements** across all onboarded
+repositories (right, clustered by repository and domain) are linked.
+
+* **Amber arrows** (``SYS_REQ__`` → ``FEAT__``): ``satisfied_by``
+* **Blue arrows** (``SW_REQ__`` → ``SYS_REQ__``): ``derived_from``
+* **Red node border:** safety-relevant requirement (``livestock`` or ``property``)
+* **Interactive:** hover any node to read its full title, click any node to
+  jump to its definition, or
+  `open the full-size SVG in a new tab <../_static/diagrams/req_traceability.svg>`_.
+
+.. raw:: html
+
+   <div style="overflow: auto; max-height: 75vh; border: 1px solid #d0d7de; border-radius: 6px; padding: 8px; background: #ffffff; margin: 1em 0;">
+     <object type="image/svg+xml"
+             data="../_static/diagrams/req_traceability.svg"
+             style="display: block; max-width: none;">
+       Requirements traceability diagram (SVG)
+     </object>
+   </div>

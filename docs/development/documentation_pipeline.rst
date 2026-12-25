@@ -135,6 +135,7 @@ when ``.venv`` exists, so activating the virtual environment is optional.
    # Individual pipeline steps
    make metamodel-diagram  # Render metamodel/metamodel.dot -> SVG & PNG
    make sync-components    # Copy component docs & extract Rust/Arduino/PHP/Hurl/JS traces
+   make req-trace-diagram  # Render Graphviz SVG linking Features, System & Software Reqs
    make check-website-api  # Verify website API actions match aquariumcontrol-api/api.php
    make rustdoc            # Build cargo doc and bundle into docs/_build/html/rustdoc/
    make validate           # Validate docs/_build/html/needs.json against metamodel.yaml
