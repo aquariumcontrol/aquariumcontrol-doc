@@ -45,7 +45,7 @@ verifying the sketch without the library fails with:
 Install the library in the Arduino IDE:
 
 1. Open **Library Manager** (``Tools → Manage Libraries…`` or ``⇧⌘I`` on macOS).
-2. Search for **``CONTROLLINO``** (official library by **CONTROLLINO**).
+2. Search for ``CONTROLLINO`` (official library by **CONTROLLINO**).
 3. Click **Install**.
 
 3. Apple Silicon macOS: Install Rosetta 2

@@ -268,7 +268,7 @@ needs_types:
     prefix: INT__
     mandatory_options:
       id: ^INT__[a-z0-9_]+(__[a-z0-9_]+)?$
-      protocol: ^(http_json|sql|posix_mq|ramdisk|serial|tcp|i2c|gpio|spi|ffi_kmp|rust_channel)$
+      protocol: ^(http_json|sql|posix_mq|ramdisk|serial|tcp|i2c|gpio|onewire|spi|ffi_kmp|rust_channel)$
       status: ^(draft|valid|invalid)$
       security: ^(YES|NO)$
     optional_links:
