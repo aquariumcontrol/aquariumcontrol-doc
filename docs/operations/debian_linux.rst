@@ -310,3 +310,60 @@ and endpoint details.
 4. **Enable automatic startup on boot** via ``systemd`` as described in
    :doc:`systemd_autostart` (which resets ``/var/local/aquarium-ctrl.pid`` to
    ``0`` and recreates ``/dev/mqueue/aquarium_control.6UXp`` on every boot).
+
+9. Stopping the System
+======================
+
+To stop a running ``aquarium_control`` daemon cleanly (for example before
+running ``aquarium_commissioning``, updating the binary, or performing
+maintenance), use ``systemd``:
+
+.. code-block:: bash
+
+   sudo systemctl stop aquarium_control.service
+
+``systemd`` sends ``SIGTERM`` to the service's control group and waits until
+the process has exited. ``aquarium_control``'s signal handler intercepts
+``SIGTERM`` to execute a coordinated, phased shutdown:
+
+* All control tasks and worker threads are stopped in dependency order,
+  bringing actuators into their defined shutdown state and flushing pending
+  daily heating statistics to MariaDB.
+* The watchdog deactivation sequence (``V``) is written to ``/dev/watchdog``
+  so the Raspberry Pi does not perform an unintended watchdog reboot after
+  the daemon exits.
+* The PID lock file (``/var/local/aquarium-ctrl.pid``) is reset to ``0``.
+
+If ``aquarium_control`` was started **manually** outside ``systemd`` (for
+example during smoke testing or debugging), stop it with ``Ctrl+C``
+(``SIGINT``) in the foreground terminal, or send ``SIGTERM`` with ``killall``
+if it was launched in the background:
+
+.. code-block:: bash
+
+   sudo killall aquarium_control
+
+After stopping the daemon (wait a few seconds when using ``killall``, which
+returns before shutdown finishes), verify that no instance remains running and
+the lock file was cleared:
+
+.. code-block:: bash
+
+   pgrep -a aquarium_control
+   cat /var/local/aquarium-ctrl.pid
+
+``pgrep`` should produce no output and ``/var/local/aquarium-ctrl.pid`` should
+contain ``0``.
+
+.. warning::
+   Do **not** force-kill the daemon with ``killall -9 aquarium_control``
+   (``SIGKILL``). Bypassing the signal handler prevents watchdog deactivation
+   (triggering a Raspberry Pi reboot if ``/dev/watchdog`` is active), skips
+   orderly actuator shutdown, and leaves a stale PID in
+   ``/var/local/aquarium-ctrl.pid`` that must be reset to ``0`` before the next
+   start.
+
+.. note::
+   If ``killall`` is not installed on a minimal Debian image, install it via
+   ``sudo apt install -y psmisc``.
+
