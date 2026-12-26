@@ -102,7 +102,7 @@ Artifact Inventory
      - Rust ``tests/`` & API Hurl ``tests/*.hurl``
    * - Manual / Bench Tests (``test_case``, ``manual``)
      - :need_count:`type == 'test_case' and test_level == 'manual'`
-     - ``relayactuator`` & ``website`` ``docs/``
+     - ``relayactuator``, ``database``, & ``website`` ``docs/``
 
 Gap Analysis (Missing Traces)
 =============================
