@@ -97,50 +97,8 @@ Read the log information either from terminal when executing directly or by stud
 Observe RAM consumption
 """""""""""""""""""""""
 
-When running the application, start the tool ``top`` and study the RAM consumption.
-
-RAM consumption varies depending on the available hardware and operating system setting.
-
-.. figure:: /_assets/images/LinuxTopOutput.png
-   :alt: LinuxTopOutput.png
-
-Alternatively, use ``htop -p [PID]`` to get a more detailed view of RAM consumption.
-
-.. figure:: /_assets/images/LinuxHTopOutput.png
-   :alt: LinuxHTopOutput.png
-
-Execute a short (< 1 minute) session with heap tracking enabled:
-
-``pi@raspberrypi:/usr/local/bin $ sudo MALLOC_ARENA_MAX="2" heaptrack /usr/local/bin/aquarium_control /etc/aquarium_control/config/aquarium_control_test_simulator.toml``
-
-Analyse the results with ``heaptrack_print``.
-
-The command provides a overview summary at the end of the terminal output (example from running debug version with simulator):
-
-.. code-block:: text
-
-   total runtime: 60.00s.
-   calls to allocation functions: 40764 (679/s)
-   temporary memory allocations: 29342 (489/s)
-   peak heap memory consumption: 92.81MB
-   peak RSS (including heaptrack overhead): 80.16MB
-   total memory leaked: 263.92KB
-
-Look out for excessive allocations of memory.
-
-Repeat the heap track measurement running with real hardware:
-
-.. code-block:: text
-
-   total runtime: 72.65s.
-   bytes allocated in total (ignoring deallocations): 232.92MB (3.21MB/s)
-   calls to allocation functions: 17988 (247/s)
-   temporary memory allocations: 11873 (163/s)
-   peak heap memory consumption: 92.70MB
-   peak RSS (including heaptrack overhead): 404.26MB
-   total memory leaked: 42.27MB
-
-Memory churn without simulator is lower because of missing high-frequency communication with simulator.
+Monitor runtime memory usage and profile heap allocations as described in
+:doc:`ram_usage_analysis`.
 
 Compilation for production on target hardware and OS
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

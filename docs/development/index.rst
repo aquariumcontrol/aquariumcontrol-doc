@@ -17,7 +17,9 @@ testing guides migrated from the AquariumControl MediaWiki documentation.
    documentation_pipeline
    dev_environment
    release_procedure
+   ram_usage_analysis
    control_application
+   core_code_coverage
    controllino_firmware
    async_runtime
    temperature_gradient
