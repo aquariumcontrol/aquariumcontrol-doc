@@ -2,16 +2,15 @@
 Documentation Pipeline & Usage
 ==============================
 
-AquariumControl uses **Option B: Central Sphinx Build over Distributed Component Docs**
-rather than Bazel or per-repository Sphinx installations. All Sphinx-Needs types, links,
+AquariumControl uses **Central Sphinx Build over Distributed Component Docs**.
+All Sphinx-Needs types, links,
 and validation rules are defined in :doc:`/metamodel/index`.
 
-Why Option B?
-=============
+Rationale
+=========
 
 * **Single-pass bidirectional links:** ``sys_req`` ↔ ``sw_req`` ↔ ``code_impl`` / ``test_case``
-  links resolve natively inside one Sphinx environment without circular ``needs.json``
-  two-pass build orchestration.
+  links resolve natively inside one Sphinx environment without circular two-pass build orchestration.
 * **Component repositories stay pure:** ``aquariumcontrol-core`` (Rust/Cargo),
   ``aquariumcontrol-android`` (Kotlin/Gradle), ``aquariumcontrol-ios`` (Swift/Xcode),
   ``aquariumcontrol-api`` (PHP), and ``aquariumcontrol-relayactuator`` (Arduino) do **not**
