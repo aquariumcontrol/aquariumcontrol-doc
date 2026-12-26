@@ -14,135 +14,132 @@ The Debian package shall check all dependencies and install the application on t
 Dependencies
 ^^^^^^^^^^^^
 
-Before starting the installation, the following dependencies are verified
+Before starting the installation, the following dependencies are verified:
 
-* Apache 2 with php
-* MariaDB
-* bcrypt (for running the database setup script)
+* Apache 2 with PHP (``apache2``, ``php``, ``php-mysql``)
+* MariaDB (``mariadb-server``, ``mariadb-client``)
+* ``python3-bcrypt`` (for running the database setup script)
 
 Content
 ^^^^^^^
 
-The Debian package contains the following data:
+The Debian package contains the following files:
 
-.. list-table::
+.. list-table:: Debian package content
    :header-rows: 1
+   :widths: 30 28 24 18
 
-   * - + Debian package content
-     - 
-     - 
-     - 
    * - File name
      - Description
      - Origin
      - Target directory
    * - ``aquarium_control``
      - executable of main control
-     - ``target/release`` of main control repo
+     - ``target/release`` of ``aquariumcontrol-core``
      - ``/usr/local/bin``
    * - ``aquarium_control.toml``
      - configuration of main control
-     - ``config`` of main control repo
+     - ``config`` of ``aquariumcontrol-core``
      - ``/etc/aquarium_control``
    * - ``aquarium.sql``
      - database dump containing empty database
-     - database repo
-     - -
+     - ``aquariumcontrol-database``
+     - ``/usr/share/aquarium_control`` *(removed after import)*
    * - ``aquariumcontrol_database_cleanup_setup.sh``
      - script for setting up database maintenance
-     - database repo
+     - ``aquariumcontrol-database``
      - ``/usr/local/bin``
    * - ``aquariumcontrol_database_setup.sh``
      - script for initializing database
-     - database repo
+     - ``aquariumcontrol-database``
      - ``/usr/local/bin``
    * - ``aquarium_client``
      - executable of terminal application
-     - ``target/release`` of client repo
+     - ``target/release`` of ``aquariumcontrol-core``
      - ``/usr/local/bin``
    * - ``api.php``
      - main file of REST API
-     - REST API repo
+     - ``aquariumcontrol-api``
      - ``/var/www/html``
    * - ``db.php``
      - supporting file of REST API
-     - REST API repo
+     - ``aquariumcontrol-api``
      - ``/var/www/html``
    * - ``functions.php``
      - supporting file of REST API
-     - REST API repo
+     - ``aquariumcontrol-api``
      - ``/var/www/html``
    * - ``balling-manager.html``
      - dynamic webpage
-     - webpage repo
+     - ``aquariumcontrol-website``
      - ``/var/www/html``
    * - ``feed-manager.html``
      - dynamic webpage
-     - webpage repo
+     - ``aquariumcontrol-website``
      - ``/var/www/html``
    * - ``heating-manager.html``
      - dynamic webpage
-     - webpage repo
+     - ``aquariumcontrol-website``
      - ``/var/www/html``
    * - ``index.html``
      - dynamic webpage
-     - webpage repo
+     - ``aquariumcontrol-website``
      - ``/var/www/html``
    * - ``logs.html``
      - dynamic webpage
-     - webpage repo
+     - ``aquariumcontrol-website``
      - ``/var/www/html``
    * - ``refill-manager.html``
      - dynamic webpage
-     - webpage repo
+     - ``aquariumcontrol-website``
      - ``/var/www/html``
    * - ``schedule-manager.html``
      - dynamic webpage
-     - webpage repo
+     - ``aquariumcontrol-website``
      - ``/var/www/html``
    * - ``ventilation-manager.html``
      - dynamic webpage
-     - webpage repo
+     - ``aquariumcontrol-website``
      - ``/var/www/html``
    * - ``14550230.png``
      - image for dynamic webpage
-     - webpage repo
+     - ``aquariumcontrol-website``
      - ``/var/www/html/images``
    * - ``1843544.png``
      - image for dynamic webpage
-     - webpage repo
+     - ``aquariumcontrol-website``
      - ``/var/www/html/images``
    * - ``3173192.png``
      - image for dynamic webpage
-     - webpage repo
+     - ``aquariumcontrol-website``
      - ``/var/www/html/images``
    * - ``4236594.png``
      - image for dynamic webpage
-     - webpage repo
+     - ``aquariumcontrol-website``
      - ``/var/www/html/images``
    * - ``478544.png``
      - image for dynamic webpage
-     - webpage repo
+     - ``aquariumcontrol-website``
      - ``/var/www/html/images``
    * - ``5109802.png``
      - image for dynamic webpage
-     - webpage repo
+     - ``aquariumcontrol-website``
      - ``/var/www/html/images``
    * - ``748967.png``
      - image for dynamic webpage
-     - webpage repo
+     - ``aquariumcontrol-website``
      - ``/var/www/html/images``
    * - ``8593001.png``
      - image for dynamic webpage
-     - webpage repo
+     - ``aquariumcontrol-website``
      - ``/var/www/html/images``
    * - ``9602773.png``
      - image for dynamic webpage
-     - webpage repo
+     - ``aquariumcontrol-website``
      - ``/var/www/html/images``
    * - ``9803219.png``
      - image for dynamic webpage
-     - webpage repo
+     - ``aquariumcontrol-website``
      - ``/var/www/html/images``
 
 Except for the database dump, the files are copied to their target directories.
@@ -174,7 +171,7 @@ The script:
 * creates the SQL user with the corresponding user name and password
 * grants all privileges on the database to the user
 * updates the main control configuration file with the database name, user name and password
-* updates the db.php with the database name, user name and password
+* updates ``db.php`` with the database name, user name, and password
 
 Database update
 ^^^^^^^^^^^^^^^
@@ -210,16 +207,19 @@ When executing the main control with the parameter ``--version``, the program wi
 Setup of webpage
 ^^^^^^^^^^^^^^^^
 
-Additionally, to copying the corresponding php, html and png files from the package to the target directory, the script downloads a set of libraries to ``/var/www/html/js/``:
+In addition to copying the PHP, HTML, and PNG files from the package to the
+target directory, the script downloads three JavaScript libraries into
+``/var/www/html/js/``:
 
-* ``Chart.min.js `` from ``\ https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.9.4/Chart.min.js``
-* ``moment.min.js `` from ``\ https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment.min.js``
-* ``vue.global.prod.js `` from ``\ https://unpkg.com/vue@3/dist/vue.global.prod.js``
+* ``Chart.min.js`` from ``https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.9.4/Chart.min.js``
+* ``moment.min.js`` from ``https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment.min.js``
+* ``vue.global.prod.js`` from ``https://unpkg.com/vue@3/dist/vue.global.prod.js``
 
 Automatic start
 ^^^^^^^^^^^^^^^
 
-The package configures the operating system to automatically start the application after booting up as described :doc:`here </operations/systemd_autostart>`.
+The package configures the operating system to automatically start the
+application after booting up as described in :doc:`systemd_autostart`.
 
 Instructions to the user
 ^^^^^^^^^^^^^^^^^^^^^^^^

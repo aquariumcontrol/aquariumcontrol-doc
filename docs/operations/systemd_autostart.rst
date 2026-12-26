@@ -7,108 +7,109 @@ Automatic Start Using systemd
 .. note::
    This page was migrated from the legacy MediaWiki documentation. In the
    distributed multi-repository Sphinx-Needs setup, component-level requirements,
-   architecture, and developer documentation here belong in ``aquariumcontrol-debian/docs/``.
+   architecture, and developer documentation here belong in
+   ``aquariumcontrol-debian/docs/``.
 
-Content of the startup script
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Content of the Startup Script
+=============================
 
-The shell script for startup of the control application (``/usr/local/bin/aquarium_control_startup``) has the following content:
+The shell script for starting the control application
+(``/usr/local/bin/aquarium_control_startup``) has the following content:
 
-<code>
-echo 0 > /var/local/aquarium-ctrl.pid
+.. code-block:: bash
 
-sudo touch /dev/mqueue/aquarium_control.6UXp
+   #!/bin/bash
+   echo 0 > /var/local/aquarium-ctrl.pid
+   touch /dev/mqueue/aquarium_control.6UXp
+   chmod o+rwx /dev/mqueue/aquarium_control.6UXp
+   /usr/local/bin/aquarium_control > /dev/null &
 
-chmod o+rwx /dev/mqueue/aquarium_control.6UXp
+It resets any PID in the lock file left over from previous instances that were
+not shut down cleanly (for example, after a power failure), creates the POSIX
+message queue (in-memory under ``/dev/mqueue``) with permissions allowing the
+REST API (``www-data``) to send commands, and launches ``aquarium_control`` in
+the background.
 
-/usr/local/bin/aquarium_control > /dev/null&
+Configuration of Automatic Start
+================================
 
-</code>
+The ``systemd`` unit file ``/lib/systemd/system/aquarium_control.service`` is
+configured as follows:
 
-It resets any PID in the lock file from previously instances which were potentially not shut down correctly (for example, in case of power failure).
-It creates the message queue file which is not a file on the hard drive and sets permission accordingly.
-Finally, it starts the control application in the background.
+.. code-block:: ini
 
-Configuration of automatic start
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   [Unit]
+   Description=Aquarium Control Application
+   After=multi-user.target network-online.target time-sync.target
+   Wants=network-online.target time-sync.target
 
-The content of systemd unit file ``/lib/systemd/system/aquarium_control.service`` as following:
+   [Service]
+   Type=forking
+   ExecStart=/bin/bash /usr/local/bin/aquarium_control_startup
 
-<code>
-[Unit]
+   [Install]
+   WantedBy=multi-user.target
 
-Description=Aquarium Control Application
+After creating or modifying the unit file, reload ``systemd`` and enable the
+service:
 
-After=multi-user.target
+.. code-block:: bash
 
-After=network-online.target time-sync.target
-Wants=network-online.target time-sync.target
+   sudo systemctl daemon-reload
+   sudo systemctl enable aquarium_control.service
 
-[Service]
+To start the control application manually via ``systemd``:
 
-Type=forking
+.. code-block:: bash
 
-ExecStart=bash /usr/local/bin/aquarium_control_startup
+   sudo systemctl start aquarium_control.service
 
-[Install]
+.. note::
+   Waiting for ``time-sync.target`` (NTP) before starting prevents invalid
+   timestamps on boot, but may delay startup if internet connectivity is
+   unavailable.
 
-WantedBy=multi-user.target
-</code>
+Startup Script Details
+======================
 
-Upon creation/modification of the unit file, one must run the command ``sudo systemctl daemon-reload`` in order to activate the changes.
+Creating Message Queues for Operation or Testing
+------------------------------------------------
 
-For starting the control application manually via systemd, one can use the command ``sudo systemctl start aquarium_control_startup.sh``.
+When running both operation and parallel software tests on the same host, the
+full set of six POSIX message queues can be created with:
 
-Note: Waiting for the NTP before starting the application will avoid a wrong timestamp occurring, but may inhibit the start of the application if the internet connectivity is gone.
+.. code-block:: bash
 
-Creating message queues for operation or test of aquarium_control
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   for queue in 4UXp 5UXp 6UXp 7UXp 8UXp 9UXp; do
+       sudo touch "/dev/mqueue/aquarium_control.${queue}"
+       sudo chmod o+rwx "/dev/mqueue/aquarium_control.${queue}"
+   done
 
-The startup script contains the creation of a set of message queues:
+Only ``aquarium_control.6UXp`` is required for normal operation of the control
+application; the remaining five queues are used for parallel software tests.
 
-<code>
-sudo touch /dev/mqueue/aquarium_control.5UXp
+Initializing the Lock File with Zero
+------------------------------------
 
-sudo chmod o+rwx /dev/mqueue/aquarium_control.5UXp
+The startup script initializes the PID lock file to ``0`` (when run manually
+outside ``systemd`` as a non-root user, use ``tee`` so redirection runs with
+root privileges):
 
-sudo touch /dev/mqueue/aquarium_control.4UXp
+.. code-block:: bash
 
-sudo chmod o+rwx /dev/mqueue/aquarium_control.4UXp
+   echo 0 | sudo tee /var/local/aquarium-ctrl.pid > /dev/null
 
-sudo touch /dev/mqueue/aquarium_control.6UXp
+The lock file must contain ``0`` on startup. A missing or empty lock file is
+interpreted by ``aquarium_control`` as an error condition and aborts startup.
+After an uncontrolled shutdown (such as a power failure), the previous PID may
+still remain in the file, so resetting it to ``0`` before launching the daemon
+is mandatory.
 
-sudo chmod o+rwx /dev/mqueue/aquarium_control.6UXp
+Starting the Application in the Background
+------------------------------------------
 
-sudo touch /dev/mqueue/aquarium_control.7UXp
+The control application is launched in the background via:
 
-sudo chmod o+rwx /dev/mqueue/aquarium_control.7UXp
+.. code-block:: bash
 
-sudo touch /dev/mqueue/aquarium_control.8UXp
-
-sudo chmod o+rwx /dev/mqueue/aquarium_control.8UXp
-
-sudo touch /dev/mqueue/aquarium_control.9UXp
-
-sudo chmod o+rwx /dev/mqueue/aquarium_control.9UXp
-</code>
-
-Only one of the message queues is required for operating the control application. The other message queues are use for parallel SW unit testing.
-
-Initialize lock file with zero as PID
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-The startup script contains the following command:
-
-<code>
-sudo echo 0 > /var/local/aquarium-ctrl.pid
-</code>
-
-The lock file has to be initialised to contain zero upon restart of the server. A missing or empty lock file is interpreted by the control application that something has gone wrong and startup will be aborted. In case of uncontrolled shutdown (e.g. power failure), the PID of the last operation may still be in the lock file, hence a reset to zero is required for this case.
-
-Start the application to run in the background
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-The start of the application in the background is triggered with the following command:
-<code>
-/usr/local/bin/aquarium_control > /dev/null&
-</code>
+   /usr/local/bin/aquarium_control > /dev/null &

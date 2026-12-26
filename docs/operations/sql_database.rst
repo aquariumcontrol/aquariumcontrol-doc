@@ -5,164 +5,187 @@ SQL Database (MariaDB)
 ======================
 
 .. note::
-   This page was migrated from the legacy MediaWiki documentation. In the
-   distributed multi-repository Sphinx-Needs setup, component-level requirements,
-   architecture, and developer documentation here belong in ``aquariumcontrol-database/docs/``.
+   Formal software requirements and component documentation for the database
+   schema and retention scripts live in ``aquariumcontrol-database/docs/`` and
+   are aggregated at :doc:`/_components/database/index`.
 
-The control application uses a MySQL database for persistent storing of states and logging of activities as well as storage of input data.
+The control application uses a MariaDB (MySQL-compatible) database for
+persistent storage of configuration, states, and activity logs. The SQL
+database is also a central interface between the control application and remote
+clients (Dynamic Webpage, Android, and iOS via the PHP REST API).
 
-The SQL database is also the main interface between the control application and the outside world (webpage, Apps).
+Cloning the Database Repository
+===============================
 
-The empty SQL dump of the databases are stored in the bitbucket repository:
-git clone https://in-dubio@bitbucket.org/in-dubio/aquarium-database.git
+The empty SQL schema dump and setup scripts are maintained on GitHub in
+``aquariumcontrol-database`` (see :doc:`repositories` for cloning the full
+workspace):
 
-As of December 2024, the databases are empty.
-The databases for the tests are emptied and filled programmatically by the test cases before the execution of each test case.
-The high number of test databases shall allow maximum parallelisation of the test case execution which takes several minutes.
+.. code-block:: bash
 
-After cloning the database repository, first create the test databases with the statement provided in ``create_databases.sql``.
-You might want to consider using different accounts for the databases between normal operation and test execution. The account data (user and password) are stated in the .toml configuration files.
+   git clone https://github.com/aquariumcontrol/aquariumcontrol-database.git
 
-Second, create the user(s): ``CREATE USER aquarium@localhost;``
-Set a password for the user with ``ALTER USER 'aquarium'@'localhost' IDENTIFIED BY 'password';``
-The combination of user and password in the .toml configuration file(s) must match with the provided password.
+The shipped database dump (``aquarium.sql``) contains the empty table schema.
+Test databases are emptied and populated programmatically before each test case
+so multiple integration tests can execute in parallel.
 
-Next, import the database dumps into the database using ``import_databases.sh``
+Manual Database & User Setup
+============================
 
-Then, grant the access to the user(s) using ``grant_access_rights.sql``
+1. Create the operational and/or test databases using ``create_databases.sql``.
+   Consider using separate database accounts for production operation and test
+   execution; the credentials configured in the ``.toml`` configuration files
+   must match the MariaDB user(s).
+2. Create the database user and set its password:
 
-For operating the control, the SQL database must include the Balling dosing configuration of those pumps which are activated in the .toml configuration file.
-The table ``ballingsetvals`` for the configuration of the Balling dosing pumps has the following structure:
+   .. code-block:: sql
+
+      CREATE USER 'aquarium'@'localhost' IDENTIFIED BY '<password>';
+      -- Or update an existing user's password:
+      ALTER USER 'aquarium'@'localhost' IDENTIFIED BY '<password>';
+
+3. Import the database dump(s) using ``import_databases.sh`` (or
+   ``mysql aquarium < aquarium.sql`` for a single production database).
+4. Grant access privileges using ``grant_access_rights.sql``.
+
+For operating the control daemon, the table ``balling_set_vals`` must include
+the dosing configuration for every Balling pump enabled in the ``.toml``
+configuration file:
 
 .. code-block:: text
 
-   +--------------+-------------+------+-----+---------+-------+
-   | Field        | Type        | Null | Key | Default | Extra |
-   +--------------+-------------+------+-----+---------+-------+
-   | pumpid       | int(11)     | NO   |     | NULL    |       |
-   | dosingspeed  | float       | NO   |     | NULL    |       |
-   | dosingvolume | float       | NO   |     | NULL    |       |
-   | label        | varchar(10) | NO   |     | NULL    |       |
-   +--------------+-------------+------+-----+---------+-------+
+   +---------------+-------------+------+-----+---------+-------+
+   | Field         | Type        | Null | Key | Default | Extra |
+   +---------------+-------------+------+-----+---------+-------+
+   | pump_id       | int(11)     | NO   |     | NULL    |       |
+   | dosing_speed  | float       | NO   |     | NULL    |       |
+   | dosing_volume | float       | NO   |     | NULL    |       |
+   | label         | varchar(10) | NO   |     | NULL    |       |
+   +---------------+-------------+------+-----+---------+-------+
 
-You can insert values as follows:
-<code>
-INSERT INTO ballingsetvals VALUES(1, 1.0, 0.5, "KH");
-</code>
+Example manual insert:
 
-For stable operation of the database in the longterm, it is paramount to limit the database size.
-This requires deletion of old entries. MariaDb offers the functionality of event scheduling.
-The :doc:`event based deletion of old database entries </operations/db_event_cleanup>` needs to be setup by the user.
+.. code-block:: sql
 
-Script-based setup of the database
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   INSERT INTO balling_set_vals (pump_id, dosing_speed, dosing_volume, label)
+   VALUES (1, 1.0, 0.5, 'KH');
 
-The repository provides a script which conducts terminal-based communication with the user to fill the database.
+For stable long-term operation, database size must be bounded by deleting old
+entries automatically via MariaDB event scheduling (see
+:doc:`db_event_cleanup`).
 
-Credentials for script-based setup of the database
-""""""""""""""""""""""""""""""""""""""""""""""""""
+Script-Based Setup of the Database
+==================================
 
-Optionally, the user can provide credentials for accessing the database (by default, root privileges allow modification of all MariaDB databases).
+``aquariumcontrol-database`` provides the interactive script
+``aquariumcontrol_database_setup.sh`` to guide the operator through populating
+initial configuration data.
 
-The script checks if the provided credentials are valid.
+Credentials for Script-Based Setup
+----------------------------------
 
-Script-based setup of the user data
-"""""""""""""""""""""""""""""""""""
+Optionally, the user can provide MariaDB credentials (by default, running with
+root privileges allows modifying all MariaDB databases). The script validates
+the supplied credentials before making changes.
 
-Optionally, the user can setup the user configuration in the table ``users``.
+User Data (``users``)
+---------------------
 
-The script offers the user the possibility to erase all existing user data.
+Optionally, the user can set up REST API credentials in the ``users`` table:
 
-The script repeatedly asks the user if he wishes to add user data.
+* The script offers to erase all existing user entries first.
+* It repeatedly prompts whether to add another user entry.
+* Each username stored in the ``name`` column must contain only lowercase
+  letters ``a-z`` and digits ``0-9`` (no spaces or special characters).
+* If the username already exists, the script asks whether to overwrite it.
+* Passwords are hashed using ``bcrypt`` and stored in the ``password`` column.
 
-For each entry that is added in the ``users `` table, the script asks the name stored in the column ``\ name``.
+Balling Dosing Configuration (``balling_set_vals``)
+---------------------------------------------------
 
-The name must comply with a simple pattern: Only letters a-z and numbers are allowed - no special characters, no space.
+Optionally, the user can configure Balling mineral dosing in
+``balling_set_vals``:
 
-If the name already exists, the script asks the user if he wishes to overwrite the data.
+* The script offers to erase existing Balling dosing entries first.
+* Pumps are identified by ``pump_id`` from ``1`` to ``4`` (any unused pump can
+  be left empty).
+* If an entry for a pump already exists, the script asks whether to overwrite
+  it.
 
-The script asks for the password that shall be used for the entry in the table.
-The script stores a ``bcrypt `` hash in the column ``\ password``.
+Heating Set Values (``heating_set_vals``)
+-----------------------------------------
 
-Script-based setup of the Balling dosing configuration
-""""""""""""""""""""""""""""""""""""""""""""""""""""""
+Optionally, the user can configure heating control in ``heating_set_vals``:
 
-Optionally, the user can setup the Balling mineral dosing configuration in the table ``balling_set_vals``.
+* If existing data is present, the script asks whether to erase it.
+* It prompts for ``heating_switch_off_temp`` and ``heating_switch_on_temp``.
+* It validates that ``heating_switch_off_temp`` is strictly higher than
+  ``heating_switch_on_temp`` and re-prompts on invalid input.
 
-The script offers the user the possibility to erase all existing Balling dosing configuration.
+Ventilation Set Values (``ventilation_set_vals``)
+-------------------------------------------------
 
-The user can modify any pump configuration identified by the pump id which ranges from one to four.
+Optionally, the user can configure surface ventilation in
+``ventilation_set_vals``:
 
-Alternatively, the user can leave the configuration of a specific pump empty.
+* If existing data is present, the script asks whether to erase it.
+* It prompts for ``ventilation_switch_off_temp`` and
+  ``ventilation_switch_on_temp``.
+* It validates that ``ventilation_switch_off_temp`` is strictly lower than
+  ``ventilation_switch_on_temp`` and re-prompts on invalid input.
 
-If there is an existing entry in the balling dosing configuration, the script asks the user if he wishes to overwrite this entry.
+Actuator Schedule (``schedule``)
+--------------------------------
 
-Script-based setup of the heating set values
-""""""""""""""""""""""""""""""""""""""""""""
+Optionally, the user can initialize a default actuator schedule in the
+``schedule`` table (erasing existing rows if requested):
 
-Optionally, the user can setup the heating control in the table ``heating_set_vals``.
-
-If there is existing data in the table, the script asks the user if the data shall be erased.
-
-The script asks the user for the temperature value to switch off the heating stored in the column ``heating_switch_off_temp `` and the temperature value to switch on the heating stored in the column ``\ heating_switch_on_temp``.
-
-The script checks if the value provided by the user for ``heating_switch_off_temp `` is higher than the value provided by the user for ``\ heating_switch_on_temp``. If this is not the case, the script repeats the sequence for entering the data.
-
-Script-based setup of the ventilation set values
-""""""""""""""""""""""""""""""""""""""""""""""""
-
-Optionally, the user can setup the ventilation control in the table ``ventilation_set_vals``.
-
-If there is existing data in the table, the script asks the user if the data shall be erased.
-
-The script asks the user for the temperature value to switch off the ventilation stored in the column ``ventilation_switch_off_temp `` and the temperature value to switch on the ventilation stored in the column ``\ ventilation_switch_on_temp``.
-
-The script checks if the value provided by the user for ``ventilation_switch_off_temp `` is lower than the value provided by the user for ``\ ventilation_switch_on_temp``. If this is not the case, the script repeats the sequence for entering the data.
-
-Script-based setup of the actuator schedule
-"""""""""""""""""""""""""""""""""""""""""""
-
-Optionally, the user can request to setup a default actuator schedule in the table ``schedule``.
-
-If there is existing data in the table, the script asks the user if the data shall be erased.
-
-The script creates the following entries:
-
-.. list-table::
+.. list-table:: Default actuator schedule
    :header-rows: 1
+   :widths: 30 25 25 20
 
-   * - + Default actuator schedule
-     - 
-     - 
-     - 
-   * - schedule_type
-     - start_time
-     - stop_time
-     - is_active
-   * - balling
-     - 0:00
-     - 23:59
-     - 0
-   * - refill
-     - 0:00
-     - 23:59
-     - 0
-   * - ventilation
-     - 0:00
-     - 23:59
-     - 0
-   * - heating
-     - 0:00
-     - 23:59
-     - 0
+   * - ``schedule_type``
+     - ``start_time``
+     - ``stop_time``
+     - ``is_active``
+   * - ``balling``
+     - ``00:00``
+     - ``23:59``
+     - ``0``
+   * - ``refill``
+     - ``00:00``
+     - ``23:59``
+     - ``0``
+   * - ``ventilation``
+     - ``00:00``
+     - ``23:59``
+     - ``0``
+   * - ``heating``
+     - ``00:00``
+     - ``23:59``
+     - ``0``
 
-Configuration of connection timeout
-"""""""""""""""""""""""""""""""""""
+Configuration of Connection Timeout
+===================================
 
-Edit the file ``/etc/mysql/mariadb.conf.d/50-server.cnf `` and add ``\ wait_timeout = 10000 `` at the bottom of the ``[mysqld]`` block.
+Edit ``/etc/mysql/mariadb.conf.d/50-server.cnf`` and add ``wait_timeout = 100000``
+at the bottom of the ``[mysqld]`` block (matching ``db_min_wait_timeout`` in
+``aquarium_control.toml``):
 
-Restart the database afterwards with ``sudo systemctl restart mariadb``.
+.. code-block:: ini
 
-This avoids connection timeouts. The application checks this configuration during startup.
+   [mysqld]
+   wait_timeout = 100000
 
-You can verify the change with the SQL command ``SHOW VARIABLES LIKE '%timeout%';``.
+Restart MariaDB afterward:
+
+.. code-block:: bash
+
+   sudo systemctl restart mariadb
+
+This prevents idle connection timeouts; ``aquarium_control`` verifies the
+configured timeout on startup. Confirm the active value in MariaDB with:
+
+.. code-block:: sql
+
+   SHOW VARIABLES LIKE '%timeout%';
