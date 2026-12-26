@@ -6,9 +6,9 @@ Live end-to-end traceability statistics aggregated across ``aquariumcontrol-doc`
 (Level 1: ``hazard``, ``sys_req``, ``feat``, ``sys_arc``, ``arc_int``, ``dec_rec``)
 and onboarded component repositories — ``aquariumcontrol-core``,
 ``aquariumcontrol-relayactuator``, ``aquariumcontrol-database``,
-``aquariumcontrol-api``, ``aquariumcontrol-website``, and
-``aquariumcontrol-android`` (Level 2: ``sw_mod``, ``comp``, ``comp_arc``,
-``sw_req``, ``code_impl``, and ``test_case``).
+``aquariumcontrol-api``, ``aquariumcontrol-website``,
+``aquariumcontrol-android``, and ``aquariumcontrol-ios`` (Level 2: ``sw_mod``,
+``comp``, ``comp_arc``, ``sw_req``, ``code_impl``, and ``test_case``).
 
 All counts and percentages below are computed dynamically by Sphinx-Needs on every
 documentation build.
@@ -81,22 +81,22 @@ Artifact Inventory
      - ``aquariumcontrol-doc``
    * - Component Architecture Views (``comp_arc``)
      - :need_count:`type == 'comp_arc'`
-     - ``core`` & ``android`` ``docs/``
+     - ``core``, ``android``, & ``ios`` ``docs/``
    * - Software Modules (``sw_mod``)
      - :need_count:`type == 'sw_mod'`
-     - ``core``, ``relayactuator``, ``database``, ``api``, ``website``, ``android``
+     - ``core``, ``relayactuator``, ``database``, ``api``, ``website``, ``android``, ``ios``
    * - Components (``comp``)
      - :need_count:`type == 'comp'`
-     - ``core``, ``relayactuator``, ``database``, ``api``, ``website``, ``android``
+     - ``core``, ``relayactuator``, ``database``, ``api``, ``website``, ``android``, ``ios``
    * - Software Requirements (``sw_req``)
      - :need_count:`type == 'sw_req'`
-     - ``core``, ``relayactuator``, ``database``, ``api``, ``website``, ``android``
+     - ``core``, ``relayactuator``, ``database``, ``api``, ``website``, ``android``, ``ios``
    * - Implementation Traces (``code_impl``)
      - :need_count:`type == 'code_impl'`
-     - Auto-extracted from Rust, Arduino, PHP, Web JS, Kotlin/KMP
+     - Auto-extracted from Rust, Arduino, PHP, Web JS, Kotlin/KMP, Swift
    * - Unit Tests (``test_case``, ``unit``)
      - :need_count:`type == 'test_case' and test_level == 'unit'`
-     - Auto-extracted from Rust ``src/`` & Android JUnit ``src/test/``
+     - Auto-extracted from Rust ``src/``, Android JUnit ``src/test/``, & iOS XCTest
    * - Integration Tests (``test_case``, ``integration``)
      - :need_count:`type == 'test_case' and test_level == 'integration'`
      - Rust ``tests/`` & API Hurl ``tests/*.hurl``

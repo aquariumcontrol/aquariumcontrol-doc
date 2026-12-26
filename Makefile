@@ -11,6 +11,7 @@ DATABASE_DIR      ?= ../aquariumcontrol-database
 API_DIR           ?= ../aquariumcontrol-api
 WEBSITE_DIR       ?= ../aquariumcontrol-website
 ANDROID_DIR       ?= ../aquariumcontrol-android
+IOS_DIR           ?= ../aquariumcontrol-ios
 JUNIT_XML         ?=
 API_JUNIT_XML     ?=
 ANDROID_JUNIT_DIR ?=
@@ -21,7 +22,7 @@ BUILD_RUSTDOC     ?= 1
 help:
 	@echo "Targets:"
 	@echo "  make metamodel-diagram  Render metamodel/metamodel.dot to SVG & PNG and sync to docs/_assets/metamodel/"
-	@echo "  make sync-components    Sync component docs and extract Rust/Arduino/PHP/Hurl/JS/Kotlin traces"
+	@echo "  make sync-components    Sync component docs and extract Rust/Arduino/PHP/Hurl/JS/Kotlin/Swift traces"
 	@echo "  make req-trace-diagram  Render Graphviz SVG linking Features, System Requirements, and Software Requirements"
 	@echo "  make check-website-api  Verify all API actions called in aquariumcontrol-website exist in api.php"
 	@echo "  make check-android-api  Verify all API actions in aquariumcontrol-android :shared WebApiUrls.kt exist in api.php"
@@ -40,7 +41,7 @@ metamodel-diagram:
 	$(PYTHON) scripts/generate_element_diagrams.py
 
 sync-components:
-	$(PYTHON) scripts/sync_components.py --core-dir "$(CORE_DIR)" --relayactuator-dir "$(RELAYACTUATOR_DIR)" --database-dir "$(DATABASE_DIR)" --api-dir "$(API_DIR)" --website-dir "$(WEBSITE_DIR)" --android-dir "$(ANDROID_DIR)" $(if $(JUNIT_XML),--junit-xml "$(JUNIT_XML)",) $(if $(API_JUNIT_XML),--api-junit-xml "$(API_JUNIT_XML)",) $(if $(ANDROID_JUNIT_DIR),--android-junit-dir "$(ANDROID_JUNIT_DIR)",) --allow-missing
+	$(PYTHON) scripts/sync_components.py --core-dir "$(CORE_DIR)" --relayactuator-dir "$(RELAYACTUATOR_DIR)" --database-dir "$(DATABASE_DIR)" --api-dir "$(API_DIR)" --website-dir "$(WEBSITE_DIR)" --android-dir "$(ANDROID_DIR)" --ios-dir "$(IOS_DIR)" $(if $(JUNIT_XML),--junit-xml "$(JUNIT_XML)",) $(if $(API_JUNIT_XML),--api-junit-xml "$(API_JUNIT_XML)",) $(if $(ANDROID_JUNIT_DIR),--android-junit-dir "$(ANDROID_JUNIT_DIR)",) --allow-missing
 
 req-trace-diagram: sync-components
 	$(PYTHON) scripts/generate_req_trace_diagram.py

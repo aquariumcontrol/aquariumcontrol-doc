@@ -21,3 +21,4 @@ extracts code/test trace annotations before ``sphinx-build`` runs.
    /_components/api/index
    /_components/website/index
    /_components/android/index
+   /_components/ios/index

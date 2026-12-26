@@ -97,8 +97,8 @@ Distribution Across Repositories (Without Bazel)
      - Plain RST in ``docs/``, Kotlin ``// [impl->...]`` & ``// [utest->...]`` tags, plus static ``WebApiUrls.kt``-to-API check.
    * - ``aquariumcontrol-ios``
      - Xcode / Swift
-     - ``comp``, ``sw_req``, ``test_case`` (XCTest)
-     - Consumes hub & KMP ``needs.json``.
+     - ``sw_mod``, ``comp`` (12 UI/bridge folders), ``comp_arc``, ``sw_req``, auto-extracted ``code_impl`` (Swift) & ``test_case`` (XCTest)
+     - Plain RST in ``docs/``, Swift ``// [impl->...]`` & ``// [utest->...]`` tags; consumes ``:shared`` via ``INT__kmp_shared_bridge``.
    * - ``aquariumcontrol-relayactuator``
      - Arduino CLI/IDE
      - ``comp``, ``sw_req``, ``arc_int`` (Controllino serial protocol)

@@ -39,24 +39,28 @@ How the Pipeline Works
      directory ``aquariumcontrol-doc/docs/_components/<component>/`` (currently
      ``aquariumcontrol-core``, ``aquariumcontrol-relayactuator``,
      ``aquariumcontrol-database``, ``aquariumcontrol-api``,
-     ``aquariumcontrol-website``, and ``aquariumcontrol-android``, located
-     automatically as siblings in ``aquariumcontrol-workspace``, or via
-     ``--core-dir``, ``--relayactuator-dir``, ``--database-dir``, ``--api-dir``,
-     ``--website-dir``, and ``--android-dir``).
+     ``aquariumcontrol-website``, ``aquariumcontrol-android``, and
+     ``aquariumcontrol-ios``, located automatically as siblings in
+     ``aquariumcontrol-workspace``, or via ``--core-dir``,
+     ``--relayactuator-dir``, ``--database-dir``, ``--api-dir``,
+     ``--website-dir``, ``--android-dir``, and ``--ios-dir``).
    * Scans ``aquariumcontrol-core/src/**/*.rs`` and ``tests/**/*.rs`` for Rust trace
      comments, ``aquariumcontrol-relayactuator/**/*.ino`` for C++/Arduino comments,
      ``aquariumcontrol-api/*.php`` (excluding ``test*.php``) plus
      ``aquariumcontrol-api/tests/*.hurl`` for PHP & Hurl comments,
-     ``aquariumcontrol-website/*.html`` for JavaScript comments, and
+     ``aquariumcontrol-website/*.html`` for JavaScript comments,
      ``aquariumcontrol-android/**/src/**/*.kt`` for Kotlin/KMP implementation and
-     JUnit test comments (``// [impl->SW_REQ__...]`` / ``// [utest->SW_REQ__...]``).
-   * Resolves each tag to its function, class, switch action, Hurl test suite, JS
-     handler, or macro symbol, file path, line number, and clickable GitHub URL,
-     grouping multiple tags on the same symbol/file into a single ``code_impl``
-     (``IMPL__core__*`` / ``IMPL__relayactuator__*`` / ``IMPL__api__*`` /
-     ``IMPL__website__*`` / ``IMPL__android__*``) or ``test_case``
-     (``TC__core_utest__*`` / ``TC__core_itest__*`` / ``TC__api_itest__*`` /
-     ``TC__android_utest__*``) need.
+     JUnit test comments, and ``aquariumcontrol-ios/**/*.swift`` for Swift
+     implementation and XCTest comments (``// [impl->SW_REQ__...]`` /
+     ``// [utest->SW_REQ__...]``).
+   * Resolves each tag to its function, class, struct, switch action, Hurl test
+     suite, JS handler, or macro symbol, file path, line number, and clickable
+     GitHub URL, grouping multiple tags on the same symbol/file into a single
+     ``code_impl`` (``IMPL__core__*`` / ``IMPL__relayactuator__*`` /
+     ``IMPL__api__*`` / ``IMPL__website__*`` / ``IMPL__android__*`` /
+     ``IMPL__ios__*``) or ``test_case`` (``TC__core_utest__*`` /
+     ``TC__core_itest__*`` / ``TC__api_itest__*`` / ``TC__android_utest__*`` /
+     ``TC__ios_utest__*``) need.
    * Optionally ingests JUnit XML reports (``--junit-xml <path>`` from
      ``cargo nextest``, ``--api-junit-xml <path>`` from ``hurl --report-junit``,
      and ``--android-junit-dir <path>`` for Gradle ``TEST-*.xml`` reports)
@@ -83,8 +87,8 @@ How the Pipeline Works
 
 4. **Onboarding additional repositories:**
 
-   * Remaining sibling repositories (``ios``, ``debian``)
-     plug into the same pipeline by adding a ``docs/`` folder with ``components.rst``
+   * The remaining sibling repository (``debian``)
+     plugs into the same pipeline by adding a ``docs/`` folder with ``components.rst``
      and ``requirements/*.rst``, registering a sync entry in
      ``scripts/sync_components.py``, and adding a checkout step in
      ``.github/workflows/docs.yml``.
@@ -133,7 +137,7 @@ when ``.venv`` exists, so activating the virtual environment is optional.
 
    # Individual pipeline steps
    make metamodel-diagram  # Render metamodel/metamodel.dot -> SVG & PNG
-   make sync-components    # Copy component docs & extract Rust/Arduino/PHP/Hurl/JS/Kotlin traces
+   make sync-components    # Copy component docs & extract Rust/Arduino/PHP/Hurl/JS/Kotlin/Swift traces
    make req-trace-diagram  # Render Graphviz SVG linking Features, System & Software Reqs
    make check-website-api  # Verify website API actions match aquariumcontrol-api/api.php
    make check-android-api  # Verify Android/KMP WebApiUrls.kt actions match api.php
@@ -174,6 +178,7 @@ GitHub Actions CI
 ``.github/workflows/docs.yml`` checks out ``aquariumcontrol-doc``,
 ``aquariumcontrol-core``, ``aquariumcontrol-relayactuator``,
 ``aquariumcontrol-database``, ``aquariumcontrol-api``,
-``aquariumcontrol-website``, and ``aquariumcontrol-android``, installs Graphviz,
+``aquariumcontrol-website``, ``aquariumcontrol-android``, and
+``aquariumcontrol-ios``, installs Graphviz,
 PlantUML, Rust (for ``cargo doc``), and ``requirements.txt``, and runs
 ``make strict`` on every push and pull request targeting ``main``.

@@ -13,3 +13,9 @@ table.need span.needs_data {
     overflow-wrap: anywhere;
     word-break: break-word;
 }
+
+/* Allow horizontal scrolling if a PlantUML SVG exceeds the content column. */
+p.plantuml {
+    overflow-x: auto;
+    max-width: 100%;
+}
