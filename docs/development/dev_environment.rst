@@ -9,7 +9,7 @@ simulated on a standard Linux workstation, a **Lima Linux VM on macOS**, or
 natively on **macOS** without target Raspberry Pi hardware.
 
 All repositories are hosted on GitHub under the ``aquariumcontrol``
-organization. Follow :doc:`/operations/repositories` to clone the complete
+organization. Follow :doc:`repositories` to clone the complete
 workspace via ``aquariumcontrol-workspace`` (or individual repositories).
 
 Platform Overview for ``aquariumcontrol-core``
@@ -100,13 +100,26 @@ file, and the MariaDB test databases:
    echo 0 | sudo tee /var/local/aquarium-ctrl.pid > /dev/null
    sudo chown "$USER":"$USER" /var/local/aquarium-ctrl.pid
 
-Start MariaDB and set up the test databases using the scripts in
-``aquariumcontrol-database`` (``create_databases.sql``, ``import_databases.sh``,
-``grant_access_rights.sql`` — see :doc:`/operations/sql_database`):
+``scripts/create_mqueues.sh`` creates six POSIX message queues
+(``/dev/mqueue/aquarium_control.4UXp`` through ``.9UXp`` with ``o+rwx``
+permissions): only ``.6UXp`` is used during normal production operation, while
+the other five enable parallel integration test execution.
+
+Start MariaDB and set up the dedicated test databases from
+``aquariumcontrol-database`` (test databases are emptied and repopulated
+programmatically before each test case so integration tests can run in
+parallel; consider using a separate database account from production):
 
 .. code-block:: bash
 
    sudo systemctl enable --now mariadb
+   cd ../aquariumcontrol-database
+   sudo mysql < create_databases.sql
+   sudo bash import_databases.sh
+   sudo mysql < grant_access_rights.sql
+
+Ensure the database credentials configured in your ``aquariumcontrol-core``
+test ``.toml`` files match the MariaDB account created above.
 
 Running ``aquariumcontrol-core`` Tests on macOS
 ===============================================
@@ -284,27 +297,29 @@ board.
    default ``config/aquarium_control.toml`` with all ``use_simulator`` options
    set to ``true``.
 
-3. To register the development binary hash in the local database (avoiding
-   version-hash mismatch warnings or startup aborts):
-
-   .. code-block:: bash
-
-      cargo run --bin aquarium_control -- --version
-      # Insert the printed Major, Minor, Build, and Hash into the lowercase version table:
-      mysql -u aquarium -p aquarium -e "DELETE FROM version; INSERT INTO version (major, minor, build, hash) VALUES (<major>, <minor>, <build>, '<sha256_hash>');"
+3. To avoid version-hash mismatch warnings or startup aborts against your local
+   database, print the development binary's version and SHA-256 hash via
+   ``cargo run --bin aquarium_control -- --version`` and insert them into the
+   ``version`` table as documented in :doc:`/operations/sql_database`.
 
 Other Component Development Environments
 ========================================
 
+* **Rust Core Application:** Internal architecture, pre-commit hooks, Tokio
+  diagnostics, code coverage, RAM profiling, and release script — see
+  :doc:`/_components/core/developer_guide`.
 * **Controllino Firmware:** Arduino IDE / AVR toolchain — see
-  :doc:`controllino_firmware`.
+  :doc:`/_components/relayactuator/firmware_build`.
 * **PHP REST API:** Apache 2 / PHP 8.2 via Docker + Hurl test suite — see
-  :doc:`rest_api`.
+  :doc:`/_components/api/developer_guide` and
+  :doc:`/_components/api/verification`.
 * **Dynamic Webpage:** Static HTML / Vue 3 + static API contract check — see
-  :doc:`/operations/dynamic_webpage`.
+  :doc:`/_components/website/verification`.
 * **Android & Shared KMP Module:** Android Studio / Gradle — see
-  :doc:`android_application` and :doc:`shared_kmp_module`.
-* **iOS Application:** Xcode / SwiftUI + ``PreviewSnapshots`` — see
-  :doc:`ios_application`.
+  :doc:`/_components/android/developer_guide`,
+  :doc:`/_components/android/shared_kmp`, and
+  :doc:`/_components/android/verification`.
+* **iOS Application:** Xcode / SwiftUI + ``PreviewSnapshots`` + release script — see
+  :doc:`/_components/ios/verification` and :doc:`/_components/ios/release`.
 * **Documentation Pipeline:** Python / Sphinx-Needs / Graphviz / PlantUML — see
   :doc:`documentation_pipeline`.

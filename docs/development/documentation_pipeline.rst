@@ -26,8 +26,11 @@ How the Pipeline Works
 
    * System-level items (``hazard``, ``feat``, ``sys_req``, ``sys_arc``) live in
      ``aquariumcontrol-doc/docs/system/``.
-   * Component-level items (``comp``, ``sw_req``) live in each component repository's
-     ``docs/`` directory — for example ``aquariumcontrol-core/docs/components.rst`` and
+   * Component-level specifications (``comp``, ``comp_arc``, ``sw_req``),
+     component-specific developer/testing/release guides, and component-local
+     images (``docs/images/``) live inside each component repository's ``docs/``
+     directory — for example ``aquariumcontrol-core/docs/components.rst``,
+     ``aquariumcontrol-core/docs/developer_guide.rst``, and
      ``aquariumcontrol-core/docs/requirements/*.rst``.
    * Each ``sw_req`` declares its expected trace coverage via Sphinx-Needs tags
      (``needs_impl``, ``needs_utest``, ``needs_itest``).

@@ -57,7 +57,7 @@ interact.
    :version: 1
 
    Dynamic interaction view detailing how ``aquariumcontrol-core``
-   (:need:`COMP__core__relays`) communicates with the Controllino Maxi firmware
+   (:need:`COMP__core__relays`) communicates with the CONTROLLINO MEGA firmware
    (:need:`COMP__relayactuator__firmware`, ``aquariumcontrol-relayactuator``)
    across :need:`INT__controllino_serial` for reliable relay actuation and
    dead-man's-switch heartbeat supervision.

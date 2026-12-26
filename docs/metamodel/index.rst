@@ -51,12 +51,12 @@ How Many Requirement Levels Are Necessary?
 
 * **1 level (flat)** is too coarse: end-to-end capabilities (e.g. *remote feed execution* or *fresh water refill with overfill protection*) span multiple repositories (iOS, Android/KMP, Webpage, PHP REST API, MariaDB, Rust Core, Controllino).
 * **3 levels** (``stkh_req`` → ``feat_req`` → ``comp_req`` as in S-CORE) add unnecessary bureaucracy when stakeholder, system architect, and developer are the same person/small team — duplicating requirements between stakeholder and feature layers.
-* **2 levels (``sys_req`` → ``sw_req``)** are the optimal fit:
+* **2 levels** (``sys_req`` → ``sw_req``) are the optimal fit:
 
-  1. **Level 1 — System Requirements (``sys_req``, prefix ``SYS_REQ__``):**
+  1. **Level 1 — System Requirements** (``sys_req``, prefix ``SYS_REQ__``):
      Owned centrally in ``aquariumcontrol-doc``. Expresses end-to-end user, operational, and
      livestock/property safety behavior across hardware, backend, database, and UI clients.
-  2. **Level 2 — Software Requirements (``sw_req``, prefix ``SW_REQ__``):**
+  2. **Level 2 — Software Requirements** (``sw_req``, prefix ``SW_REQ__``):
      Owned locally in each component repository's ``docs/`` folder. Expresses concrete,
      testable implementation requirements derived from ``sys_req`` (via ``derived_from``).
 

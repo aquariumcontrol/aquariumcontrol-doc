@@ -90,8 +90,8 @@ As of December 2026, the verified Rust toolchain version is
 
 Create a workspace directory (for example ``/usr/local/src/aquariumcontrol-workspace``,
 owned by your build user) and clone the repositories required for Raspberry Pi
-operation. See :doc:`repositories` for the complete multi-repository layout and
-the umbrella submodule option.
+operation. See :doc:`/development/repositories` for the complete multi-repository
+layout and the umbrella submodule option.
 
 .. code-block:: bash
 
@@ -192,63 +192,22 @@ mandatory to prevent SD card wear.
 6. Install & Initialize the MariaDB Database
 ============================================
 
-Ensure MariaDB is enabled and running, and increase ``wait_timeout`` in
-``/etc/mysql/mariadb.conf.d/50-server.cnf`` under ``[mysqld]`` so long-lived
-daemon connections do not time out (see :doc:`sql_database`):
+1. Enable MariaDB, configure ``wait_timeout = 100000`` in
+   ``/etc/mysql/mariadb.conf.d/50-server.cnf``, create the operational
+   ``aquarium`` database and user, and import ``aquarium.sql`` as documented in
+   :doc:`sql_database`.
+2. Update ``db_name``, ``db_user``, and ``db_password`` in
+   ``/etc/aquarium_control/aquarium_control.toml`` to match your MariaDB
+   credentials.
+3. Register the installed binary's version and SHA-256 hash in the ``version``
+   table (see **Registering the Binary Version Hash** in :doc:`sql_database`).
+4. Run the interactive initial-data setup script (:doc:`sql_database`) and
+   install the automated retention cleanup events (:doc:`db_event_cleanup`):
 
-.. code-block:: ini
+   .. code-block:: bash
 
-   [mysqld]
-   wait_timeout = 100000
-
-Restart MariaDB, create the operational database and user, and import the empty
-schema from ``aquariumcontrol-database``:
-
-.. code-block:: bash
-
-   sudo systemctl enable --now mariadb
-   sudo systemctl restart mariadb
-
-   cd /usr/local/src/aquariumcontrol-workspace/aquariumcontrol-database
-   sudo mysql -e "CREATE DATABASE IF NOT EXISTS aquarium;"
-   sudo mysql aquarium < aquarium.sql
-   sudo mysql -e "CREATE USER IF NOT EXISTS 'aquarium'@'localhost' IDENTIFIED BY '<strong_password>';"
-   sudo mysql -e "GRANT ALL PRIVILEGES ON aquarium.* TO 'aquarium'@'localhost';"
-   sudo mysql -e "FLUSH PRIVILEGES;"
-
-Update ``db_name``, ``db_user``, and ``db_password`` in
-``/etc/aquarium_control/aquarium_control.toml`` to match the credentials above.
-
-Register the Binary Version Hash
---------------------------------
-
-On startup, ``aquarium_control`` compares its semantic version and SHA-256
-executable hash against the lowercase ``version`` table in MariaDB (issuing a
-warning or aborting startup on mismatch depending on configuration). Retrieve
-the values and insert them into the database:
-
-.. code-block:: bash
-
-   aquarium_control --version
-
-Using the ``Major``, ``Minor``, ``Build``, and ``Hash`` values printed above:
-
-.. code-block:: bash
-
-   sudo mysql aquarium -e "DELETE FROM version; INSERT INTO version (major, minor, build, hash) VALUES (<major>, <minor>, <build>, '<sha256_hash>');"
-
-Populate Initial Data & Retention Events
-----------------------------------------
-
-Run the interactive database setup script to create API users, Balling pump
-configurations, heating/ventilation setpoints, and default actuator schedules
-(see :doc:`sql_database`), and install the automated retention cleanup events
-(see :doc:`db_event_cleanup`):
-
-.. code-block:: bash
-
-   sudo bash /usr/local/src/aquariumcontrol-workspace/aquariumcontrol-database/aquariumcontrol_database_setup.sh
-   sudo bash /usr/local/src/aquariumcontrol-workspace/aquariumcontrol-database/aquariumcontrol_database_cleanup_setup.sh
+      sudo bash /usr/local/src/aquariumcontrol-workspace/aquariumcontrol-database/aquariumcontrol_database_setup.sh
+      sudo bash /usr/local/src/aquariumcontrol-workspace/aquariumcontrol-database/aquariumcontrol_database_cleanup_setup.sh
 
 7. Install the REST API & Dynamic Webpage
 =========================================
@@ -260,7 +219,7 @@ Deploy the PHP REST API (``aquariumcontrol-api``) and the browser dashboard
 
    sudo mkdir -p /var/www/html/images /var/www/html/js
 
-   # PHP REST API
+   # PHP REST API (deploy ONLY these three runtime files — never test*.php)
    sudo cp /usr/local/src/aquariumcontrol-workspace/aquariumcontrol-api/{api.php,db.php,functions.php} /var/www/html/
 
    # Dynamic Webpage assets
@@ -283,14 +242,14 @@ to match your MariaDB credentials, then enable and restart Apache:
    sudo systemctl enable --now apache2
    sudo systemctl restart apache2
 
-See :doc:`dynamic_webpage` and :doc:`/development/rest_api` for browser usage
-and endpoint details.
+See :doc:`dynamic_webpage` for browser dashboard usage and
+:doc:`/_components/api/developer_guide` for API deployment details.
 
 8. Commission Hardware & Start the System
 =========================================
 
-1. **Flash the Controllino firmware** (if using a Controllino MEGA) following
-   :doc:`/development/controllino_firmware`.
+1. **Flash the Controllino firmware** (if using a CONTROLLINO MEGA) following
+   :doc:`/_components/relayactuator/firmware_build`.
 2. **Verify sensors and relays** using the interactive commissioning tool
    (with ``aquarium_control`` stopped — see :doc:`commissioning`):
 

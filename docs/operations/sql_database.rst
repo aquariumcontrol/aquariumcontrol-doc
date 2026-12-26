@@ -1,5 +1,3 @@
-.. Migrated from MediaWiki page: SQL_database
-
 ======================
 SQL Database (MariaDB)
 ======================
@@ -7,50 +5,44 @@ SQL Database (MariaDB)
 .. note::
    Formal software requirements and component documentation for the database
    schema and retention scripts live in ``aquariumcontrol-database/docs/`` and
-   are aggregated at :doc:`/_components/database/index`.
+   are aggregated at :doc:`/_components/database/index`. For creating dedicated
+   developer test databases, see :doc:`/development/dev_environment`.
 
 The control application uses a MariaDB (MySQL-compatible) database for
 persistent storage of configuration, states, and activity logs. The SQL
 database is also a central interface between the control application and remote
 clients (Dynamic Webpage, Android, and iOS via the PHP REST API).
 
-Cloning the Database Repository
-===============================
-
-The empty SQL schema dump and setup scripts are maintained on GitHub in
-``aquariumcontrol-database`` (see :doc:`repositories` for cloning the full
-workspace):
-
-.. code-block:: bash
-
-   git clone https://github.com/aquariumcontrol/aquariumcontrol-database.git
-
-The shipped database dump (``aquarium.sql``) contains the empty table schema.
-Test databases are emptied and populated programmatically before each test case
-so multiple integration tests can execute in parallel.
-
 Manual Database & User Setup
 ============================
 
-1. Create the operational and/or test databases using ``create_databases.sql``.
-   Consider using separate database accounts for production operation and test
-   execution; the credentials configured in the ``.toml`` configuration files
-   must match the MariaDB user(s).
-2. Create the database user and set its password:
+The empty table schema is provided in ``aquariumcontrol-database/aquarium.sql``.
+To initialize a production database manually:
+
+#. Create the operational database and import the schema:
+
+   .. code-block:: bash
+
+      sudo mysql -e "CREATE DATABASE IF NOT EXISTS aquarium;"
+      sudo mysql aquarium < /usr/local/src/aquariumcontrol-workspace/aquariumcontrol-database/aquarium.sql
+
+#. Create the operational database user and grant privileges:
 
    .. code-block:: sql
 
-      CREATE USER 'aquarium'@'localhost' IDENTIFIED BY '<password>';
+      CREATE USER IF NOT EXISTS 'aquarium'@'localhost' IDENTIFIED BY '<strong_password>';
       -- Or update an existing user's password:
-      ALTER USER 'aquarium'@'localhost' IDENTIFIED BY '<password>';
+      ALTER USER 'aquarium'@'localhost' IDENTIFIED BY '<strong_password>';
+      GRANT ALL PRIVILEGES ON aquarium.* TO 'aquarium'@'localhost';
+      FLUSH PRIVILEGES;
 
-3. Import the database dump(s) using ``import_databases.sh`` (or
-   ``mysql aquarium < aquarium.sql`` for a single production database).
-4. Grant access privileges using ``grant_access_rights.sql``.
+#. Update ``db_name``, ``db_user``, and ``db_password`` in
+   ``/etc/aquarium_control/aquarium_control.toml`` and ``/var/www/html/db.php``
+   to match the credentials above.
 
 For operating the control daemon, the table ``balling_set_vals`` must include
-the dosing configuration for every Balling pump enabled in the ``.toml``
-configuration file:
+the dosing configuration for every Balling pump enabled in
+``aquarium_control.toml``:
 
 .. code-block:: text
 
@@ -164,6 +156,48 @@ Optionally, the user can initialize a default actuator schedule in the
      - ``00:00``
      - ``23:59``
      - ``0``
+
+Registering the Binary Version Hash
+===================================
+
+On startup, ``aquarium_control`` compares its semantic version and SHA-256
+executable hash against the lowercase ``version`` table in MariaDB (issuing a
+warning or aborting startup on mismatch depending on configuration):
+
+.. code-block:: text
+
+   MariaDB [aquarium]> desc version;
+   +-------+--------------+------+-----+---------+-------+
+   | Field | Type         | Null | Key | Default | Extra |
+   +-------+--------------+------+-----+---------+-------+
+   | major | int(11)      | YES  |     | NULL    |       |
+   | minor | int(11)      | YES  |     | NULL    |       |
+   | build | int(11)      | YES  |     | NULL    |       |
+   | hash  | varchar(255) | YES  |     | NULL    |       |
+   +-------+--------------+------+-----+---------+-------+
+
+Whenever a new ``aquarium_control`` binary is installed, query its version and
+hash:
+
+.. code-block:: bash
+
+   aquarium_control --version
+
+Example output:
+
+.. code-block:: text
+
+   Version information:
+     Major: 0
+     Minor: 16
+     Build: 1
+     Hash:  7066cbf85e2fa71b47d984b7da09d791a3003675a9a8f16ea16ee63d3487b14e
+
+Insert the printed values into MariaDB:
+
+.. code-block:: bash
+
+   sudo mysql aquarium -e "DELETE FROM version; INSERT INTO version (major, minor, build, hash) VALUES (<major>, <minor>, <build>, '<sha256_hash>');"
 
 Configuration of Connection Timeout
 ===================================

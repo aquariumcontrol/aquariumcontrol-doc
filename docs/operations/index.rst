@@ -2,13 +2,12 @@
 Installation & Operations
 =========================
 
-Deployment, database setup, systemd service configuration, commissioning, and web
-dashboard setup migrated from the AquariumControl MediaWiki documentation.
+Operator and end-user guides for installing, configuring, commissioning,
+maintaining, and operating the AquariumControl system on a Raspberry Pi.
 
 .. toctree::
    :maxdepth: 2
 
-   repositories
    debian_linux
    debian_package
    systemd_autostart

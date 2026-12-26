@@ -12,15 +12,15 @@ Main Features
 * :doc:`Fresh water refill control <hardware/refill_control>` with overfill protection
 * :doc:`Water temperature, pH, and conductivity data acquisition <hardware/water_sensors>`
 * Ambient temperature and humidity data acquisition (DHT22 / DS18B20)
-* Water temperature control via ventilation fans and heater (with :doc:`temperature gradient monitoring <development/temperature_gradient>`)
+* Water temperature control via ventilation fans and heater (with :doc:`temperature gradient monitoring <_components/core/temperature_gradient>`)
 * Automatic fish feeding
 * :doc:`Balling mineral dosing <hardware/metering_pump>`
-* Remote monitoring and control via :doc:`Dynamic Webpage <operations/dynamic_webpage>`, :doc:`Android <development/android_application>`, and :doc:`iOS <development/ios_application>`
+* Remote monitoring and control via :doc:`Dynamic Webpage <operations/dynamic_webpage>`, :doc:`Android <_components/android/index>` (`Google Play Store <https://play.google.com/store/apps/details?id=com.laimburggasse.aquariumcontroller>`_), and :doc:`iOS <_components/ios/index>`
 
 System Repositories
 ===================
 
-All software repositories are aggregated as Git submodules under the umbrella repository:
+All software repositories are aggregated as Git submodules under the umbrella repository (see :doc:`development/repositories` for workspace layout and cloning instructions):
 
 .. code-block:: bash
 
@@ -35,7 +35,7 @@ All software repositories are aggregated as Git submodules under the umbrella re
      - Language
      - Native Build System
    * - ``aquariumcontrol-core``
-     - :doc:`Control application <development/control_application>`, terminal client, commissioning TUI, test server
+     - :doc:`Control application <_components/core/developer_guide>`, terminal client, commissioning TUI, test server
      - Rust
      - Cargo
    * - ``aquariumcontrol-database``
@@ -43,7 +43,7 @@ All software repositories are aggregated as Git submodules under the umbrella re
      - SQL / Bash
      - Shell scripts
    * - ``aquariumcontrol-api``
-     - :doc:`REST API <development/rest_api>` backend
+     - :doc:`REST API <_components/api/developer_guide>` backend
      - PHP
      - Docker / Hurl
    * - ``aquariumcontrol-website``
@@ -51,15 +51,15 @@ All software repositories are aggregated as Git submodules under the umbrella re
      - HTML / JavaScript
      - Static assets
    * - ``aquariumcontrol-android``
-     - :doc:`Android mobile app <development/android_application>` & :doc:`Shared KMP module <development/shared_kmp_module>`
+     - :doc:`Android mobile app <_components/android/developer_guide>` & :doc:`Shared KMP module <_components/android/shared_kmp>`
      - Kotlin / KMP
      - Gradle
    * - ``aquariumcontrol-ios``
-     - :doc:`iOS mobile app <development/ios_application>`
+     - :doc:`iOS mobile app <_components/ios/index>`
      - Swift / KMP
      - Xcode
    * - ``aquariumcontrol-relayactuator``
-     - :doc:`Arduino-based relay actuator <hardware/arduino_relay_actuation>` (Controllino)
+     - :doc:`Arduino-based relay actuator <hardware/arduino_relay_actuation>` (:doc:`CONTROLLINO MEGA firmware <_components/relayactuator/firmware_build>`)
      - C / Arduino
      - Arduino CLI / IDE
    * - ``aquariumcontrol-debian``

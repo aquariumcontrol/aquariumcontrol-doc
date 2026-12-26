@@ -15,7 +15,7 @@ layout**, which several cross-repository workflows rely on:
   KMP module).
 * ``aquariumcontrol-doc`` syncs component ``docs/`` folders and extracts
   source/test traceability tags from sibling checkouts via
-  ``scripts/sync_components.py`` (see :doc:`/development/documentation_pipeline`).
+  ``scripts/sync_components.py`` (see :doc:`documentation_pipeline`).
 * ``aquariumcontrol-core/scripts/prepare_release.sh`` invokes
   ``../aquariumcontrol-doc/Makefile`` during release preparation.
 
@@ -93,12 +93,12 @@ Repository Overview
      - Bash / ``dpkg-deb``
      - Debian package build scripts, systemd service definitions, and
        Raspberry Pi installation assets.
-     - :doc:`debian_package`
+     - :doc:`/operations/debian_package`
    * - ``aquariumcontrol-doc``
      - Python / Sphinx-Needs
      - Central documentation hub aggregating system hazards, requirements,
        architecture views, component docs, rustdoc, and traceability checks.
-     - :doc:`/development/documentation_pipeline`
+     - :doc:`documentation_pipeline`
 
 Cloning All Repositories
 ========================

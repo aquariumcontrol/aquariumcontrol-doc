@@ -1,14 +1,6 @@
-.. Migrated from MediaWiki page: Automatic_start_by_using_systemd
-
 =============================
 Automatic Start Using systemd
 =============================
-
-.. note::
-   This page was migrated from the legacy MediaWiki documentation. In the
-   distributed multi-repository Sphinx-Needs setup, component-level requirements,
-   architecture, and developer documentation here belong in
-   ``aquariumcontrol-debian/docs/``.
 
 Content of the Startup Script
 =============================
@@ -25,10 +17,10 @@ The shell script for starting the control application
    /usr/local/bin/aquarium_control > /dev/null &
 
 It resets any PID in the lock file left over from previous instances that were
-not shut down cleanly (for example, after a power failure), creates the POSIX
-message queue (in-memory under ``/dev/mqueue``) with permissions allowing the
-REST API (``www-data``) to send commands, and launches ``aquarium_control`` in
-the background.
+not shut down cleanly (for example, after a power failure), creates the
+operational POSIX message queue (in-memory under ``/dev/mqueue``) with
+permissions allowing the REST API (``www-data``) to send commands, and launches
+``aquarium_control`` in the background.
 
 Configuration of Automatic Start
 ================================
@@ -58,11 +50,12 @@ service:
    sudo systemctl daemon-reload
    sudo systemctl enable aquarium_control.service
 
-To start the control application manually via ``systemd``:
+To start or stop the control application manually via ``systemd``:
 
 .. code-block:: bash
 
    sudo systemctl start aquarium_control.service
+   sudo systemctl stop aquarium_control.service
 
 .. note::
    Waiting for ``time-sync.target`` (NTP) before starting prevents invalid
@@ -71,22 +64,6 @@ To start the control application manually via ``systemd``:
 
 Startup Script Details
 ======================
-
-Creating Message Queues for Operation or Testing
-------------------------------------------------
-
-When running both operation and parallel software tests on the same host, the
-full set of six POSIX message queues can be created with:
-
-.. code-block:: bash
-
-   for queue in 4UXp 5UXp 6UXp 7UXp 8UXp 9UXp; do
-       sudo touch "/dev/mqueue/aquarium_control.${queue}"
-       sudo chmod o+rwx "/dev/mqueue/aquarium_control.${queue}"
-   done
-
-Only ``aquarium_control.6UXp`` is required for normal operation of the control
-application; the remaining five queues are used for parallel software tests.
 
 Initializing the Lock File with Zero
 ------------------------------------

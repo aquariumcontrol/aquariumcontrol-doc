@@ -1,3 +1,18 @@
+/* Disable automatic browser hyphenation inherited from Sphinx's basic.css
+   so technical prose and compound terms do not split awkwardly across lines. */
+body,
+p,
+dd,
+li,
+blockquote,
+td,
+th {
+    -moz-hyphens: none;
+    -ms-hyphens: none;
+    -webkit-hyphens: none;
+    hyphens: none;
+}
+
 /* Prevent long unbroken paths, need IDs, or URLs inside Sphinx-Needs cards
    and tables from overflowing Furo's content column. */
 table.need {

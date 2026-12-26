@@ -33,12 +33,12 @@ the context, chosen design, and trade-offs across AquariumControl repositories.
    :id: ADR__003_tokio_runtime_and_dedicated_sensor_threads
    :status: accepted
    :context: On a Raspberry Pi 4, AquariumControl coordinates ~17 concurrent controllers, monitors, and managers alongside microsecond-sensitive DHT22 GPIO bit-banging and blocking USB serial/TCP calls.
-   :decision: Run cooperative control tasks inside a resource-bounded Tokio runtime (1 worker thread, up to 3 blocking threads via tokio::task::block_in_place for serial/I2C calls) while isolating timing-critical or blocking drivers (Dht and TcpCommunication) on dedicated OS threads communicating through MPSC channels and Arc<Mutex<...>> containers.
+   :decision: Run cooperative control tasks inside a resource-bounded Tokio runtime (1 worker thread, up to 4 blocking threads via tokio::task::block_in_place for serial/I2C calls) while isolating timing-critical or blocking drivers (Dht and TcpCommunication) on dedicated OS threads communicating through MPSC channels and Arc<Mutex<...>> containers.
    :consequences: Minimizes thread context-switching overhead and RAM footprint on the Raspberry Pi while preventing DHT22 microsecond pulse measurement from starving or being disrupted by async task scheduling.
    :affects: MOD__core, FEAT__system_infrastructure, COMP__core__sensors, COMP__core__relays
    :version: 1
 
-   See :doc:`/development/async_runtime` for runtime tuning and Tokio console
+   See :doc:`/_components/core/async_runtime` for runtime tuning and Tokio console
    diagnostics.
 
 .. dec_rec:: Kotlin Multiplatform Shared Module for Android and iOS Clients
@@ -50,7 +50,7 @@ the context, chosen design, and trade-offs across AquariumControl repositories.
    :affects: FEAT__remote_ui, INT__kmp_shared_bridge, INT__rest_api
    :version: 1
 
-   See :doc:`/development/shared_kmp_module` for Gradle and Xcode build
+   See :doc:`/_components/android/shared_kmp` for Gradle and Xcode build
    integration details.
 
 .. dec_rec:: Central Sphinx-Needs Build over Distributed Component Docs without Bazel

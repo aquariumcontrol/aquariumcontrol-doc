@@ -1,229 +1,95 @@
-.. Migrated from MediaWiki page: Debian_package
-
 ===========================
 Debian Package Installation
 ===========================
 
-.. note::
-   This page was migrated from the legacy MediaWiki documentation. In the
-   distributed multi-repository Sphinx-Needs setup, component-level requirements,
-   architecture, and developer documentation here belong in ``aquariumcontrol-debian/docs/``.
+As an alternative to building from source (:doc:`debian_linux`), pre-built
+releases can be installed on a Raspberry Pi via the Debian package
+(``aquariumcontrol_*.deb``, packaged by ``aquariumcontrol-debian``).
 
-The Debian package shall check all dependencies and install the application on the Raspberry Pi.
+Prerequisites & Dependencies
+============================
 
-Dependencies
-^^^^^^^^^^^^
-
-Before starting the installation, the following dependencies are verified:
+Before installation, APT checks and installs the required runtime packages:
 
 * Apache 2 with PHP (``apache2``, ``php``, ``php-mysql``)
 * MariaDB (``mariadb-server``, ``mariadb-client``)
-* ``python3-bcrypt`` (for running the database setup script)
+* ``python3-bcrypt`` (for running the interactive database setup script)
 
-Content
-^^^^^^^
+Ensure the hardware interfaces (1-Wire, I2C, SPI, Watchdog) and permanent
+``/var/local/aquarium-ctrl`` RAM-disk are configured as described in
+:doc:`debian_linux`.
 
-The Debian package contains the following files:
+Installing the Package
+======================
 
-.. list-table:: Debian package content
+Install the ``.deb`` file using ``apt`` so dependencies are resolved
+automatically:
+
+.. code-block:: bash
+
+   sudo apt install ./aquariumcontrol_<version>_arm64.deb
+
+Installed Components
+====================
+
+.. list-table:: Installed runtime artifacts
    :header-rows: 1
-   :widths: 30 28 24 18
+   :widths: 34 40 26
 
-   * - File name
+   * - Artifact
      - Description
-     - Origin
-     - Target directory
-   * - ``aquarium_control``
-     - executable of main control
-     - ``target/release`` of ``aquariumcontrol-core``
+     - Target Directory
+   * - ``aquarium_control``, ``aquarium_client``
+     - Main control daemon and POSIX MQ CLI client
      - ``/usr/local/bin``
    * - ``aquarium_control.toml``
-     - configuration of main control
-     - ``config`` of ``aquariumcontrol-core``
+     - Default control application configuration
      - ``/etc/aquarium_control``
+   * - ``aquariumcontrol_database_setup.sh``, ``aquariumcontrol_database_cleanup_setup.sh``
+     - Interactive database initialization and retention cleanup scripts
+     - ``/usr/local/bin``
    * - ``aquarium.sql``
-     - database dump containing empty database
-     - ``aquariumcontrol-database``
-     - ``/usr/share/aquarium_control`` *(removed after import)*
-   * - ``aquariumcontrol_database_cleanup_setup.sh``
-     - script for setting up database maintenance
-     - ``aquariumcontrol-database``
-     - ``/usr/local/bin``
-   * - ``aquariumcontrol_database_setup.sh``
-     - script for initializing database
-     - ``aquariumcontrol-database``
-     - ``/usr/local/bin``
-   * - ``aquarium_client``
-     - executable of terminal application
-     - ``target/release`` of ``aquariumcontrol-core``
-     - ``/usr/local/bin``
-   * - ``api.php``
-     - main file of REST API
-     - ``aquariumcontrol-api``
+     - Empty MariaDB schema dump (deleted automatically after import)
+     - ``/usr/share/aquarium_control`` *(temporary)*
+   * - ``api.php``, ``db.php``, ``functions.php``
+     - Production PHP REST API endpoints
      - ``/var/www/html``
-   * - ``db.php``
-     - supporting file of REST API
-     - ``aquariumcontrol-api``
-     - ``/var/www/html``
-   * - ``functions.php``
-     - supporting file of REST API
-     - ``aquariumcontrol-api``
-     - ``/var/www/html``
-   * - ``balling-manager.html``
-     - dynamic webpage
-     - ``aquariumcontrol-website``
-     - ``/var/www/html``
-   * - ``feed-manager.html``
-     - dynamic webpage
-     - ``aquariumcontrol-website``
-     - ``/var/www/html``
-   * - ``heating-manager.html``
-     - dynamic webpage
-     - ``aquariumcontrol-website``
-     - ``/var/www/html``
-   * - ``index.html``
-     - dynamic webpage
-     - ``aquariumcontrol-website``
-     - ``/var/www/html``
-   * - ``logs.html``
-     - dynamic webpage
-     - ``aquariumcontrol-website``
-     - ``/var/www/html``
-   * - ``refill-manager.html``
-     - dynamic webpage
-     - ``aquariumcontrol-website``
-     - ``/var/www/html``
-   * - ``schedule-manager.html``
-     - dynamic webpage
-     - ``aquariumcontrol-website``
-     - ``/var/www/html``
-   * - ``ventilation-manager.html``
-     - dynamic webpage
-     - ``aquariumcontrol-website``
-     - ``/var/www/html``
-   * - ``14550230.png``
-     - image for dynamic webpage
-     - ``aquariumcontrol-website``
-     - ``/var/www/html/images``
-   * - ``1843544.png``
-     - image for dynamic webpage
-     - ``aquariumcontrol-website``
-     - ``/var/www/html/images``
-   * - ``3173192.png``
-     - image for dynamic webpage
-     - ``aquariumcontrol-website``
-     - ``/var/www/html/images``
-   * - ``4236594.png``
-     - image for dynamic webpage
-     - ``aquariumcontrol-website``
-     - ``/var/www/html/images``
-   * - ``478544.png``
-     - image for dynamic webpage
-     - ``aquariumcontrol-website``
-     - ``/var/www/html/images``
-   * - ``5109802.png``
-     - image for dynamic webpage
-     - ``aquariumcontrol-website``
-     - ``/var/www/html/images``
-   * - ``748967.png``
-     - image for dynamic webpage
-     - ``aquariumcontrol-website``
-     - ``/var/www/html/images``
-   * - ``8593001.png``
-     - image for dynamic webpage
-     - ``aquariumcontrol-website``
-     - ``/var/www/html/images``
-   * - ``9602773.png``
-     - image for dynamic webpage
-     - ``aquariumcontrol-website``
-     - ``/var/www/html/images``
-   * - ``9803219.png``
-     - image for dynamic webpage
-     - ``aquariumcontrol-website``
-     - ``/var/www/html/images``
+   * - ``*.html`` and ``images/*.png``
+     - Dynamic webpage pages and icons
+     - ``/var/www/html`` & ``/var/www/html/images``
 
-Except for the database dump, the files are copied to their target directories.
+What the Package Installer Configures
+=====================================
 
-The database dump file is extracted to a temporary location and deleted after use.
+* **Runtime directories & log file:** Creates the live-telemetry directory and
+  files defined under ``[data_logger]`` and the empty log file defined under
+  ``[logger]`` in ``/etc/aquarium_control/aquarium_control.toml``.
+* **Database creation (interactive):** Prompts whether the MariaDB database
+  already exists. If not, asks for the database name, username, and password,
+  creates the database and user, imports ``aquarium.sql``, grants privileges,
+  and updates both ``aquarium_control.toml`` and ``/var/www/html/db.php``.
+* **Version hash registration:** Updates the ``version`` table in MariaDB with
+  the installed binary's version and SHA-256 hash (see
+  **Registering the Binary Version Hash** in :doc:`sql_database`).
+* **Frontend JavaScript libraries:** Downloads the required third-party
+  libraries into ``/var/www/html/js/``:
 
-Creation of directories and files
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  * ``Chart.min.js`` (``Chart.js 2.9.4``)
+  * ``moment.min.js`` (``Moment.js 2.29.1``)
+  * ``vue.global.prod.js`` (``Vue 3``)
 
-The Debian package creates
+* **Automatic startup on boot:** Configures the ``aquarium_control.service``
+  systemd unit as described in :doc:`systemd_autostart`.
 
-* a directory and a set of files for the file-based communication as defined in the section ``[data_logger]`` of the configuration file.
-* an empty log file as defined in the section ``[logger]`` of the configuration file.
+Post-Installation Steps
+=======================
 
-Database creation
-^^^^^^^^^^^^^^^^^
+If a new database was created during package installation, run the interactive
+setup script to create REST API users, Balling dosing parameters, thermal
+setpoints, and default actuator schedules (see :doc:`sql_database`), and enable
+automatic database retention cleanup (see :doc:`db_event_cleanup`):
 
-During the installation of the package the user is asked if the database for the aquarium control already exists.
-If the user informs that the database does not exist, the user shall provide the following information:
+.. code-block:: bash
 
-* desired database name
-* default user name
-* password
-
-The script:
-
-* creates the database using the desired database name
-* imports the SQL dump to the database
-* creates the SQL user with the corresponding user name and password
-* grants all privileges on the database to the user
-* updates the main control configuration file with the database name, user name and password
-* updates ``db.php`` with the database name, user name, and password
-
-Database update
-^^^^^^^^^^^^^^^
-
-The database contains a table ``version`` which includes the release number and a corresponding hash of the executable.
-
-.. code-block:: text
-
-   MariaDB [aquarium]> desc version;
-   +-------+--------------+------+-----+---------+-------+
-   | Field | Type         | Null | Key | Default | Extra |
-   +-------+--------------+------+-----+---------+-------+
-   | major | int(11)      | YES  |     | NULL    |       |
-   | minor | int(11)      | YES  |     | NULL    |       |
-   | build | int(11)      | YES  |     | NULL    |       |
-   | hash  | varchar(255) | YES  |     | NULL    |       |
-   +-------+--------------+------+-----+---------+-------+
-   4 rows in set (0.032 sec)
-
-This table needs to be updated with the hash of the executable.
-When executing the main control with the parameter ``--version``, the program will inform the version and the hash:
-
-.. code-block:: text
-
-   pi@raspberrypi:/var/www/html $ aquarium_control --version
-   [2026-01-01 15:58:04.558 +01:00 INFO aquarium_control::utilities::version_information] path of this executable is: /usr/local/bin/aquarium_control
-   Version information:
-     Major: 0
-     Minor: 16
-     Build: 1
-     Hash:  7066cbf85e2fa71b47d984b7da09d791a3003675a9a8f16ea16ee63d3487b14e
-
-Setup of webpage
-^^^^^^^^^^^^^^^^
-
-In addition to copying the PHP, HTML, and PNG files from the package to the
-target directory, the script downloads three JavaScript libraries into
-``/var/www/html/js/``:
-
-* ``Chart.min.js`` from ``https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.9.4/Chart.min.js``
-* ``moment.min.js`` from ``https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment.min.js``
-* ``vue.global.prod.js`` from ``https://unpkg.com/vue@3/dist/vue.global.prod.js``
-
-Automatic start
-^^^^^^^^^^^^^^^
-
-The package configures the operating system to automatically start the
-application after booting up as described in :doc:`systemd_autostart`.
-
-Instructions to the user
-^^^^^^^^^^^^^^^^^^^^^^^^
-
-After executing above activities, the package installation informs the user that the corresponding database content needs to be created in case the database has been created during the installation of the package.
-
-The installation refers to the ``aquariumcontrol_database_setup.sh``.
+   sudo aquariumcontrol_database_setup.sh
+   sudo aquariumcontrol_database_cleanup_setup.sh

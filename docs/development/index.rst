@@ -2,28 +2,18 @@
 Developer Documentation
 =======================
 
-Development environment setup, release procedures, and component-level architecture &
-testing guides migrated from the AquariumControl MediaWiki documentation.
+Cross-cutting workspace setup, local development and simulation environments,
+and the central Sphinx-Needs documentation pipeline.
 
 .. note::
-   Component-level prose guides migrated from MediaWiki are kept here for convenience,
-   while structured Level-2 component specifications (``comp``) and software requirements
-   (``sw_req``) live inside each component repository's ``docs/`` directory and are
-   aggregated centrally during builds (see :doc:`documentation_pipeline`).
+   Component-specific developer guides, testing suites, release procedures,
+   architecture views, and software requirements live alongside the source code
+   inside each component repository's ``docs/`` directory and are aggregated
+   under :doc:`/components/index`.
 
 .. toctree::
    :maxdepth: 2
 
-   documentation_pipeline
+   repositories
    dev_environment
-   release_procedure
-   ram_usage_analysis
-   control_application
-   core_code_coverage
-   controllino_firmware
-   async_runtime
-   temperature_gradient
-   rest_api
-   android_application
-   shared_kmp_module
-   ios_application
+   documentation_pipeline

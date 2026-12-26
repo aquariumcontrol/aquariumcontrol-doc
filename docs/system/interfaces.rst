@@ -80,9 +80,9 @@ Cross-Repository Software & IPC Interfaces
         - ``load_actuator_schedule``, ``update_actuator_schedule``
         - MariaDB ``schedule``
 
-   See :doc:`/development/rest_api` for developer & deployment notes,
+   See :doc:`/_components/api/developer_guide` for developer & deployment notes,
    :doc:`/_components/api/requirements/index` for atomic endpoint requirements,
-   and ``aquariumcontrol-api/tests/*.hurl`` for the Hurl integration test suite.
+   and :doc:`/_components/api/verification` for the Hurl integration test suite.
 
 .. arc_int:: POSIX Message Queue Binary IPC Protocol
    :id: INT__posix_mq
@@ -305,7 +305,7 @@ Hardware Actuator Interfaces
    (``9600`` baud, 8N1, e.g. ``/dev/ttyACM0`` or ``/dev/ttyUSB0``) between
    ``aquariumcontrol-core`` (:need:`COMP__core__relays`,
    ``src/relays/actuate_controllino.rs`` and ``src/relays/controllino_message.rs``)
-   and the Controllino Maxi firmware in ``aquariumcontrol-relayactuator``
+   and the CONTROLLINO MEGA firmware in ``aquariumcontrol-relayactuator``
    (:need:`COMP__relayactuator__firmware`, ``AquariumControllino/AquariumControllino.ino``).
 
    .. rubric:: Frame Layout (8 Bytes)
@@ -492,15 +492,22 @@ Hardware Sensor Interfaces
      reading ``REG_DEVICE_TYPE`` (``0x00``: ``0x05`` temperature, ``0x01`` pH,
      ``0x04`` conductivity), and reads 4-byte big-endian measurement registers
      (``0x0E`` temperature, ``0x16`` pH, ``0x18`` conductivity) after a short
-     processing wait.
+     processing wait — decoded as signed ``i32`` for water temperature (handling
+     negative calibration/noise safely) and unsigned ``u32`` for pH and
+     conductivity, divided by each probe's scale factor.
    * **EZO ASCII command mode** (``AtlasScientificEzo``): Sends ASCII read
      command ``'R'``, sleeps for sensor conversion time, and reads an 8-byte
      frame: ``[0] = 0x01`` (success magic), ``[1..6]`` ASCII numeric payload,
      ``[7] = 0x00`` (null terminator).
-   * **Bus arbitration:** All I2C transactions are serialized through the
-     dedicated ``I2cInterface`` task (``rppal::i2c`` under ``target_hw``).
+   * **Bus arbitration & range validation:** All I2C transactions are serialized
+     through the dedicated ``I2cInterface`` task (``rppal::i2c`` under
+     ``target_hw``). Parsed readings are validated against plausible physical
+     bounds before updating shared mutexes; out-of-range states are reported to
+     ``monitors`` via ``AtlasScientificMonitorView``.
 
-   See :doc:`/hardware/water_sensors` for Whitebox T3 wiring and calibration.
+   See :need:`COMP_ARC__sensors__atlas_driver_pattern` for the internal
+   Strategy/Factory driver architecture and :doc:`/hardware/water_sensors` for
+   Whitebox T3 wiring and calibration.
 
 .. arc_int:: DS18B20 1-Wire Temperature Bus (Linux Sysfs)
    :id: INT__sensors_ds18b20_1wire
@@ -615,7 +622,7 @@ Mobile & Hardware-in-the-Loop Interfaces
      Schedule, TimeData, Heating, Ventilation, Feed, Balling, and Refill — all
      communicating with the controller exclusively via :need:`INT__rest_api`.
 
-   See :doc:`/development/shared_kmp_module` for integration details.
+   See :doc:`/_components/android/shared_kmp` for integration details.
 
 .. arc_int:: Hardware-in-the-Loop TCP Simulator Protocol
    :id: INT__simulator_tcp
