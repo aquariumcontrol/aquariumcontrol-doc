@@ -4,93 +4,309 @@
 Debian GNU/Linux Operating Environment
 ======================================
 
-Following are the steps to install the toolchain on a Debian 11 system:
+This guide describes the complete end-to-end procedure for building and running
+the AquariumControl system from source on a **fresh Raspberry Pi OS (64-bit,
+Debian 11/12/13)** installation using the official GitHub repositories.
 
-Main control application
-^^^^^^^^^^^^^^^^^^^^^^^^
+.. note::
+   * For pre-built binary installation on a Raspberry Pi, see
+     :doc:`debian_package`.
+   * For non-Raspberry Pi development, unit/integration testing, and running
+     against the hardware simulator (``aquarium_test_server``), see
+     :doc:`/development/dev_environment`.
 
-Install the necessary packages for building and compiling Rust programs:
-<code>
-sudo apt install build-essential curl -y
-</code>
+Hardware Prerequisites
+======================
 
-Install additional packages:
-<code>
-sudo apt install libssl-dev pkg-config
-sudo apt install libudev-dev
-</code>
+* **Raspberry Pi 4 (or newer) with at least 4 GB RAM:** Required to host both
+  the permanent live-telemetry RAM-disk and the temporary RAM-disk used during
+  on-device Rust compilation without exhausting memory. Verified reference
+  configuration (``free -h``):
 
-Download and install Rust:
-<code>
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \| sh
-</code>
+  .. code-block:: text
 
-Update current shell:
-<code>
-source ~/.cargo/env
-</code>
+                     total        used        free      shared  buff/cache   available
+     Mem:            3.7Gi       404Mi       2.4Gi        38Mi       891Mi       3.2Gi
+     Swap:            99Mi          0B        99Mi
 
-Verify Rust installation:
-<code>
-rustc --version
-</code>
+* **RAM-disk requirement (mandatory):** Both the live-telemetry exchange with
+  Apache/PHP (permanent ``tmpfs``) and on-device Rust compilation (temporary
+  ``tmpfs``) must run on RAM-disks to protect the Raspberry Pi SD card from
+  excessive write wear.
 
-As of December 2024, Rust version is 1.83.0.
+1. Prepare Raspberry Pi OS & Hardware Interfaces
+================================================
 
-Install git:
-<code>
-apt-get install git
-</code>
+Update the base system:
 
-Clone the git repositories into ``/usr/local/src``:
+.. code-block:: bash
 
-* Main control application: ``git clone https://in-dubio@bitbucket.org/in-dubio/aquarium_control.git``
-* Client application: ``git clone https://in-dubio@bitbucket.org/in-dubio/aquarium_client.git``
-* Test server: ``git clone https://in-dubio@bitbucket.org/in-dubio/aquarium_test_server.git``
-* Databases
+   sudo apt update && sudo apt full-upgrade -y
 
-Verify if control application, client application and test server can be build using ``cargo build``.
+Enable the required Raspberry Pi hardware interfaces via ``sudo raspi-config``
+(**Interface Options**) or by editing ``/boot/firmware/config.txt`` (older
+releases: ``/boot/config.txt``), then reboot:
 
-Create the message queues required for operation or testing by running ``create_mqueues.sh`` with root privileges.
+* **1-Wire** (``dtoverlay=w1-gpio``) — DS18B20 water temperature sensor.
+* **I2C** (``dtparam=i2c_arm=on``) — Atlas Scientific pH, conductivity, and
+  water temperature probes.
+* **SPI** (``dtparam=spi=on``) — optional WS2818 RGB status LED.
+* **Hardware Watchdog** (``dtparam=watchdog=on``) — exposes ``/dev/watchdog``
+  for stall recovery (see :doc:`/hardware/hw_watchdog`).
 
-Create the folder for the file-based output matching to the .toml file configuration: ``mkdir /var/local/aquarium-ctrl``.
+If you plan to run ``aquarium_control`` or ``aquarium_commissioning`` as a
+non-root user, add that user to the hardware groups and re-login:
 
-Create the lock file for the control application matching the .toml file configuration: ``touch /var/local/aquarium-ctrl.pid``
+.. code-block:: bash
 
-After installation of the :doc:`databases </operations/sql_database>`, you can proceed with the tests using ``cargo test -- --test-threads=8``.
+   sudo usermod -aG dialout,gpio,i2c,spi "$USER"
 
-As of December 2024, running testing with more than eight threads may result in flaky test cases (failing randomly).
+2. Install System Packages & Rust Toolchain
+===========================================
 
-During the first run, the application will fail to retrieve a hash from the database.
-The hash is used to compare against the hash of the executable. In case of mismatch, the control application issues a warning.
-For official releases, the databases will be provided with the hash of the release.
-For development purposes, you may need to enter a first hash into the database using
+Install the build toolchain, runtime services (MariaDB, Apache 2, PHP), and
+helper utilities required by the setup scripts:
 
-``INSERT INTO VERSION VALUES(0, 1, 1, has_value_informed_from_terminal_output)``
+.. code-block:: bash
 
-Make sure that major, minor and build number correspond to values from ``Cargo.toml``.
+   sudo apt install -y \
+     build-essential curl git libssl-dev pkg-config libudev-dev \
+     apache2 php php-mysql mariadb-server mariadb-client \
+     python3 python3-bcrypt acl
 
-Run ``cargo doc`` to check if documentation can be build.
+Install the Rust toolchain via ``rustup``:
 
-Client application
-^^^^^^^^^^^^^^^^^^
+.. code-block:: bash
 
-Run ``cargo build`` in the installation directory of the client.
+   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+   source "$HOME/.cargo/env"
+   rustc --version
 
-Test server
-^^^^^^^^^^^
+As of December 2026, the verified Rust toolchain version is
+``rustc 1.100.1 (20ddd0171 2026-11-25)``.
 
-Run ``cargo build`` in the installation directory of the client.
-Run ``cargo test`` in the installation directory of the client.
+3. Clone the GitHub Repositories
+================================
 
-Start simulation run
-^^^^^^^^^^^^^^^^^^^^
+Create a workspace directory (for example ``/usr/local/src/aquariumcontrol-workspace``,
+owned by your build user) and clone the repositories required for Raspberry Pi
+operation. See :doc:`repositories` for the complete multi-repository layout and
+the umbrella submodule option.
 
-First start the test server using ``cargo run``, then start the main application:
-The configuration file ``aquarium_control_demo_server.toml`` is already prepared accordingly and needs to be provided as command line parameter when starting the main application:
+.. code-block:: bash
 
-<code>
-cargo run config/aquarium_control_demo_server.toml
-</code>
+   sudo mkdir -p /usr/local/src/aquariumcontrol-workspace
+   sudo chown "$USER":"$USER" /usr/local/src/aquariumcontrol-workspace
+   cd /usr/local/src/aquariumcontrol-workspace
 
-Alternatively, adapt the configuration file of the default configuration file ``aquarium.toml ``. Set all parameters named ``\ use_simulator `` to ``\ true``.
+   git clone https://github.com/aquariumcontrol/aquariumcontrol-core.git
+   git clone https://github.com/aquariumcontrol/aquariumcontrol-database.git
+   git clone https://github.com/aquariumcontrol/aquariumcontrol-api.git
+   git clone https://github.com/aquariumcontrol/aquariumcontrol-website.git
+
+4. Build and Install ``aquariumcontrol-core``
+=============================================
+
+``aquariumcontrol-core`` contains all three operational Rust binaries in one
+repository:
+
+* ``aquarium_control`` — real-time control daemon
+* ``aquarium_client`` — POSIX message queue CLI client (also invoked by the PHP
+  REST API)
+* ``aquarium_commissioning`` — interactive hardware commissioning TUI
+
+Build release binaries with Raspberry Pi and Controllino hardware support
+enabled using a **mandatory temporary RAM-disk** for ``CARGO_TARGET_DIR`` so
+intermediate Cargo/LLVM build artifacts do not wear out the SD card:
+
+.. code-block:: bash
+
+   # 1. Mount a temporary RAM-disk for Cargo build artifacts
+   sudo mkdir -p /mnt/cargo-ramdisk
+   sudo mount -t tmpfs -o size=2G,uid="$(id -u)",gid="$(id -g)" tmpfs /mnt/cargo-ramdisk
+
+   # 2. Build release binaries into the temporary RAM-disk
+   cd /usr/local/src/aquariumcontrol-workspace/aquariumcontrol-core
+   CARGO_TARGET_DIR=/mnt/cargo-ramdisk cargo build --release --features "target_hw controllino_hw"
+
+.. tip::
+   * If you drive relays via direct Raspberry Pi GPIO instead of a Controllino
+     MEGA over USB serial, omit ``controllino_hw`` and build with
+     ``--features target_hw``.
+   * If peak compiler memory gets tight on a 4 GB Raspberry Pi, limit parallel
+     rustc jobs with ``-j 2``.
+
+Install the compiled binaries and default configuration file, then **unmount
+and remove** the temporary compilation RAM-disk so all memory is freed for
+normal operation:
+
+.. code-block:: bash
+
+   sudo install -m 0755 /mnt/cargo-ramdisk/release/aquarium_control /usr/local/bin/
+   sudo install -m 0755 /mnt/cargo-ramdisk/release/aquarium_client /usr/local/bin/
+   sudo install -m 0755 /mnt/cargo-ramdisk/release/aquarium_commissioning /usr/local/bin/
+
+   sudo mkdir -p /etc/aquarium_control
+   sudo cp config/aquarium_control.toml /etc/aquarium_control/aquarium_control.toml
+
+   # Release the temporary compilation RAM-disk
+   sudo umount /mnt/cargo-ramdisk
+   sudo rmdir /mnt/cargo-ramdisk
+
+5. Configure Permanent Telemetry RAM-Disk, Lock File & Message Queue
+====================================================================
+
+Live sensor and actuator values exchanged between ``aquarium_control`` and the
+Apache/PHP REST API are written continuously to ``/var/local/aquarium-ctrl``.
+Configuring this directory as a **permanent RAM-disk** (``tmpfs``) is
+mandatory to prevent SD card wear.
+
+1. Create the mount point and add a permanent ``tmpfs`` entry to
+   ``/etc/fstab``:
+
+   .. code-block:: bash
+
+      sudo mkdir -p /var/local/aquarium-ctrl
+      echo 'tmpfs /var/local/aquarium-ctrl tmpfs defaults,noatime,nosuid,size=16m 0 0' | sudo tee -a /etc/fstab
+      sudo mount -a
+      sudo chmod 0755 /var/local/aquarium-ctrl
+
+   Verify the mount with ``df -h /var/local/aquarium-ctrl`` (filesystem type
+   must be ``tmpfs``).
+
+2. Create the log file, initialized PID lock file, and operational POSIX
+   message queue matching ``/etc/aquarium_control/aquarium_control.toml``:
+
+   .. code-block:: bash
+
+      # Application log file (matches [logger])
+      sudo touch /var/log/aquarium.log
+
+      # PID lock file — MUST be initialized to 0 (an empty file aborts startup)
+      echo 0 | sudo tee /var/local/aquarium-ctrl.pid > /dev/null
+
+      # Operational POSIX message queue (must be writable by www-data for API commands)
+      sudo touch /dev/mqueue/aquarium_control.6UXp
+      sudo chmod o+rwx /dev/mqueue/aquarium_control.6UXp
+
+6. Install & Initialize the MariaDB Database
+============================================
+
+Ensure MariaDB is enabled and running, and increase ``wait_timeout`` in
+``/etc/mysql/mariadb.conf.d/50-server.cnf`` under ``[mysqld]`` so long-lived
+daemon connections do not time out (see :doc:`sql_database`):
+
+.. code-block:: ini
+
+   [mysqld]
+   wait_timeout = 100000
+
+Restart MariaDB, create the operational database and user, and import the empty
+schema from ``aquariumcontrol-database``:
+
+.. code-block:: bash
+
+   sudo systemctl enable --now mariadb
+   sudo systemctl restart mariadb
+
+   cd /usr/local/src/aquariumcontrol-workspace/aquariumcontrol-database
+   sudo mysql -e "CREATE DATABASE IF NOT EXISTS aquarium;"
+   sudo mysql aquarium < aquarium.sql
+   sudo mysql -e "CREATE USER IF NOT EXISTS 'aquarium'@'localhost' IDENTIFIED BY '<strong_password>';"
+   sudo mysql -e "GRANT ALL PRIVILEGES ON aquarium.* TO 'aquarium'@'localhost';"
+   sudo mysql -e "FLUSH PRIVILEGES;"
+
+Update ``db_name``, ``db_user``, and ``db_password`` in
+``/etc/aquarium_control/aquarium_control.toml`` to match the credentials above.
+
+Register the Binary Version Hash
+--------------------------------
+
+On startup, ``aquarium_control`` compares its semantic version and SHA-256
+executable hash against the lowercase ``version`` table in MariaDB (issuing a
+warning or aborting startup on mismatch depending on configuration). Retrieve
+the values and insert them into the database:
+
+.. code-block:: bash
+
+   aquarium_control --version
+
+Using the ``Major``, ``Minor``, ``Build``, and ``Hash`` values printed above:
+
+.. code-block:: bash
+
+   sudo mysql aquarium -e "DELETE FROM version; INSERT INTO version (major, minor, build, hash) VALUES (<major>, <minor>, <build>, '<sha256_hash>');"
+
+Populate Initial Data & Retention Events
+----------------------------------------
+
+Run the interactive database setup script to create API users, Balling pump
+configurations, heating/ventilation setpoints, and default actuator schedules
+(see :doc:`sql_database`), and install the automated retention cleanup events
+(see :doc:`db_event_cleanup`):
+
+.. code-block:: bash
+
+   sudo bash /usr/local/src/aquariumcontrol-workspace/aquariumcontrol-database/aquariumcontrol_database_setup.sh
+   sudo bash /usr/local/src/aquariumcontrol-workspace/aquariumcontrol-database/aquariumcontrol_database_cleanup_setup.sh
+
+7. Install the REST API & Dynamic Webpage
+=========================================
+
+Deploy the PHP REST API (``aquariumcontrol-api``) and the browser dashboard
+(``aquariumcontrol-website``) into Apache's document root ``/var/www/html``:
+
+.. code-block:: bash
+
+   sudo mkdir -p /var/www/html/images /var/www/html/js
+
+   # PHP REST API
+   sudo cp /usr/local/src/aquariumcontrol-workspace/aquariumcontrol-api/{api.php,db.php,functions.php} /var/www/html/
+
+   # Dynamic Webpage assets
+   sudo cp /usr/local/src/aquariumcontrol-workspace/aquariumcontrol-website/*.html /var/www/html/
+   sudo cp /usr/local/src/aquariumcontrol-workspace/aquariumcontrol-website/images/*.png /var/www/html/images/
+
+   # Third-party frontend JavaScript libraries
+   sudo curl -sL https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.9.4/Chart.min.js -o /var/www/html/js/Chart.min.js
+   sudo curl -sL https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment.min.js -o /var/www/html/js/moment.min.js
+   sudo curl -sL https://unpkg.com/vue@3/dist/vue.global.prod.js -o /var/www/html/js/vue.global.prod.js
+
+   sudo chown -R www-data:www-data /var/www/html
+   sudo chmod -R 0755 /var/www/html
+
+Update ``$db_name``, ``$db_user``, and ``$db_pass`` in ``/var/www/html/db.php``
+to match your MariaDB credentials, then enable and restart Apache:
+
+.. code-block:: bash
+
+   sudo systemctl enable --now apache2
+   sudo systemctl restart apache2
+
+See :doc:`dynamic_webpage` and :doc:`/development/rest_api` for browser usage
+and endpoint details.
+
+8. Commission Hardware & Start the System
+=========================================
+
+1. **Flash the Controllino firmware** (if using a Controllino MEGA) following
+   :doc:`/development/controllino_firmware`.
+2. **Verify sensors and relays** using the interactive commissioning tool
+   (with ``aquarium_control`` stopped — see :doc:`commissioning`):
+
+   .. code-block:: bash
+
+      sudo aquarium_commissioning /etc/aquarium_control/aquarium_control.toml
+
+3. **Smoke-test the control daemon** interactively:
+
+   .. code-block:: bash
+
+      sudo aquarium_control /etc/aquarium_control/aquarium_control.toml
+
+   Verify that ``/var/local/aquarium-ctrl/`` is populated, no startup errors
+   appear in ``/var/log/aquarium.log``, and the dashboard loads at
+   ``http://<raspberry-pi-ip>/index.html``.
+4. **Enable automatic startup on boot** via ``systemd`` as described in
+   :doc:`systemd_autostart` (which resets ``/var/local/aquarium-ctrl.pid`` to
+   ``0`` and recreates ``/dev/mqueue/aquarium_control.6UXp`` on every boot).
