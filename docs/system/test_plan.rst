@@ -93,9 +93,9 @@ annotations (and optional JUnit XML results) into ``aquariumcontrol-doc``:
      - ``cargo nextest``, ``cargo test``, ``cargo clippy``, ``cargo-tarpaulin``, ``cargo-llvm-cov``, ``heaptrack``, ``aquarium_test_server``
      - :doc:`/_components/core/verification`
    * - ``aquariumcontrol-relayactuator``
-     - Manual Hardware Bench / HIL
-     - Target-hardware fault injection (corrupted XOR checksums, USB disconnect silence timeout, independent 1-min runtime guard)
-     - Arduino IDE, USB serial test frames, ``aquarium_commissioning``
+     - Automated HIL (``pytest``) + Manual Bench
+     - Automated USB serial fault injection (corrupted XOR checksums, unknown command) guarded against running ``aquarium_control``; manual bench verification for USB disconnect silence timeout and 1-min runtime guard
+     - ``pytest``, ``pyserial``, Arduino IDE, ``aquarium_commissioning``
      - :doc:`/_components/relayactuator/verification`
    * - ``aquariumcontrol-database``
      - Indirect Integration + Manual Verification

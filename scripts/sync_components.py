@@ -78,6 +78,8 @@ SWIFT_ITEM_RE = re.compile(
     r"(?:class|struct|enum|actor|protocol|func)\s+([A-Za-z_][A-Za-z0-9_]*)\b"
 )
 
+PYTHON_FUNC_RE = re.compile(r"^\s*(?:async\s+)?def\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(")
+
 
 @dataclass
 class TraceEntry:
@@ -698,6 +700,71 @@ def scan_hurl_traces(
     return entries, errors
 
 
+def resolve_python_symbol(lines: list[str], tag_idx: int) -> tuple[str, int]:
+    """Resolve the Python test function associated with a trace comment."""
+    for j in range(tag_idx + 1, min(len(lines), tag_idx + 12)):
+        stripped = lines[j].strip()
+        if not stripped or stripped.startswith("#") or stripped.startswith("@"):
+            continue
+        m = PYTHON_FUNC_RE.match(lines[j])
+        if m:
+            return m.group(1), j + 1
+        break
+
+    for j in range(tag_idx - 1, -1, -1):
+        m = PYTHON_FUNC_RE.match(lines[j])
+        if m:
+            return m.group(1), j + 1
+
+    return "module_scope", tag_idx + 1
+
+
+def scan_python_test_traces(
+    repo_dir: Path,
+    valid_sw_ids: set[str],
+) -> tuple[list[TraceEntry], list[str]]:
+    """Scan Python pytest files under ``tests/*.py`` for ``[itest->...]`` / ``[utest->...]`` tags."""
+    grouped: OrderedDict[tuple[str, str, int, str], TraceEntry] = OrderedDict()
+    errors: list[str] = []
+
+    tests_dir = repo_dir / "tests"
+    if not tests_dir.exists():
+        return [], errors
+
+    for py_file in sorted(tests_dir.rglob("*.py")):
+        if ".git" in py_file.parts or "__pycache__" in py_file.parts:
+            continue
+        rel_file = py_file.relative_to(repo_dir).as_posix()
+        lines = py_file.read_text(encoding="utf-8", errors="ignore").splitlines()
+        for idx, line in enumerate(lines):
+            if LEGACY_TAG_RE.search(line):
+                errors.append(f"{rel_file}:{idx + 1}: retired OpenFastTrace tag found ({line.strip()})")
+            for m in TRACE_TAG_RE.finditer(line):
+                kind, sw_id = m.groups()
+                if sw_id not in valid_sw_ids:
+                    errors.append(f"{rel_file}:{idx + 1}: unknown {sw_id}")
+                    continue
+                if kind not in ("itest", "utest"):
+                    errors.append(
+                        f"{rel_file}:{idx + 1}: expected [itest->...] or [utest->...] in Python test, found [{kind}->...]"
+                    )
+                    continue
+                symbol, decl_line = resolve_python_symbol(lines, idx)
+                key = (kind, rel_file, decl_line, symbol)
+                if key not in grouped:
+                    grouped[key] = TraceEntry(
+                        kind=kind,
+                        rel_file=rel_file,
+                        line=decl_line,
+                        symbol=symbol,
+                    )
+                entry = grouped[key]
+                if sw_id not in entry.targets:
+                    entry.targets.append(sw_id)
+
+    return list(grouped.values()), errors
+
+
 KOTLIN_PKG_PATH_RE = re.compile(
     r"/src/(?:commonMain|main|androidMain|iosMain|iosArm64Main|iosSimulatorArm64Main|jvmMain|test)/kotlin/com/laimburggasse/aquariumcontrol/"
 )
@@ -842,7 +909,8 @@ def render_impl_generated_traces_rst(
         ])
         for e in itests:
             nid = make_unique_id(f"TC__{short_name}_itest__", e.rel_file, e.symbol, e.line)
-            url = f"{github_base}/{e.rel_file}"
+            url = f"{github_base}/{e.rel_file}#L{e.line}" if e.line > 1 else f"{github_base}/{e.rel_file}"
+            name_val = e.symbol if e.line > 1 else e.rel_file
             res_status, res_text = (
                 junit_map.get(e.rel_file)
                 or junit_map.get(Path(e.rel_file).name)
@@ -855,7 +923,7 @@ def render_impl_generated_traces_rst(
                 f"   :repo: {repo_name}",
                 f"   :test_level: integration",
                 f"   :framework: {itest_framework}",
-                f"   :name: {e.rel_file}",
+                f"   :name: {name_val}",
                 f"   :file: {e.rel_file}",
                 f"   :line: {e.line}",
                 f"   :result: {res_status}",
@@ -1135,6 +1203,12 @@ def main() -> int:
         help="Optional JUnit XML test report (e.g. from cargo nextest) to populate Rust test results",
     )
     parser.add_argument(
+        "--relayactuator-junit-xml",
+        type=Path,
+        default=None,
+        help="Optional JUnit XML test report from pytest (--junitxml) to populate relayactuator HIL test results",
+    )
+    parser.add_argument(
         "--api-junit-xml",
         type=Path,
         default=None,
@@ -1222,20 +1296,26 @@ def main() -> int:
         shutil.copytree(ra_docs_src, ra_stage)
 
         ra_sw_ids = parse_valid_sw_req_ids(ra_stage / "requirements")
-        ra_entries, ra_errors = scan_cpp_traces(ra_dir, ra_sw_ids)
+        ra_impl_entries, ra_impl_errors = scan_cpp_traces(ra_dir, ra_sw_ids)
+        ra_test_entries, ra_test_errors = scan_python_test_traces(ra_dir, ra_sw_ids)
+        ra_errors = ra_impl_errors + ra_test_errors
+        ra_junit_results = load_junit_results(args.relayactuator_junit_xml)
         ra_traces_rst, ra_counts = render_impl_generated_traces_rst(
             repo_name="aquariumcontrol-relayactuator",
             short_name="relayactuator",
             language="cpp_arduino",
-            entries=ra_entries,
+            entries=ra_impl_entries + ra_test_entries,
             github_ref=args.github_ref,
+            itest_framework="pytest",
+            junit_results=ra_junit_results,
         )
         (ra_stage / "generated_traces.rst").write_text(ra_traces_rst, encoding="utf-8")
 
         print(
             f"[sync_components] Synced aquariumcontrol-relayactuator: "
             f"{len(ra_sw_ids)} sw_req, "
-            f"{ra_counts['impl']} code_impl"
+            f"{ra_counts['impl']} code_impl, "
+            f"{ra_counts['itest']} integration test_case"
         )
         if ra_errors:
             print(

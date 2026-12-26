@@ -99,7 +99,7 @@ Artifact Inventory
      - Auto-extracted from Rust ``src/``, Android JUnit ``src/test/``, & iOS XCTest
    * - Integration Tests (``test_case``, ``integration``)
      - :need_count:`type == 'test_case' and test_level == 'integration'`
-     - Rust ``tests/`` & API Hurl ``tests/*.hurl``
+     - Rust ``tests/``, Controllino ``pytest`` HIL, & API Hurl ``tests/*.hurl``
    * - Manual / Bench Tests (``test_case``, ``manual``)
      - :need_count:`type == 'test_case' and test_level == 'manual'`
      - ``relayactuator``, ``database``, & ``website`` ``docs/``
