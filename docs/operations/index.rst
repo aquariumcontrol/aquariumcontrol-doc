@@ -8,6 +8,7 @@ dashboard setup migrated from the AquariumControl MediaWiki documentation.
 .. toctree::
    :maxdepth: 2
 
+   repositories
    debian_linux
    debian_package
    systemd_autostart
