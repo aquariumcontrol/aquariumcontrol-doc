@@ -5,8 +5,8 @@ Recording & Reproducing Test Results
 This guide describes how to execute each AquariumControl test suite
 independently, automatically record version-linked test results via
 ``aquariumcontrol-doc/scripts/record_test_results.py``, and aggregate those
-results into the central Sphinx-Needs documentation and traceability dashboard
-(:doc:`/system/traceability`).
+results into the central :doc:`/release_dashboard/index` and
+:doc:`/system/traceability`.
 
 For the overarching verification strategy, test pyramid, and hazard-to-test
 mapping, see :doc:`/system/test_plan`.
@@ -49,7 +49,8 @@ During ``make html`` / ``make strict`` in ``aquariumcontrol-doc``,
    linked to ``MOD__<repo>``.
 #. Compares ``recorded.code_commit`` against the repository's current
    non-``docs/`` commit and displays live freshness (``Up to date``,
-   ``Dirty tree at test time``, or ``Stale``) on :doc:`/system/traceability`.
+   ``Dirty tree at test time``, or ``Stale``) on the
+   :doc:`/release_dashboard/index`.
    Editing documentation files alone does **not** mark code test results stale.
 
 IDE Involvement Summary
@@ -259,15 +260,16 @@ Prerequisites: macOS with Xcode CLI tools, Git LFS checked out
    xcodebuild test \
      -project AquariumControl.xcodeproj \
      -scheme "AquariumControl" \
-     -destination "platform=iOS Simulator,name=iPhone 16" \
+     -destination "platform=iOS Simulator,name=iPhone 17,OS=27.2" \
+     -parallel-testing-enabled NO \
      -resultBundlePath TestResults.xcresult
 
    cd ../aquariumcontrol-doc
    .venv/bin/python scripts/record_test_results.py \
      --repo ios \
      --xcresult ../aquariumcontrol-ios/TestResults.xcresult \
-     --environment "macOS Xcode iPhone 16 Simulator" \
-     --runner "xcodebuild test -scheme AquariumControl"
+     --environment "macOS Xcode iPhone 17 Simulator (iOS 27.2)" \
+     --runner "xcodebuild test -scheme AquariumControl -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.2' -parallel-testing-enabled NO"
 
 8. Rebuild & Verify Central Documentation Dashboard
 ---------------------------------------------------
@@ -275,7 +277,7 @@ Prerequisites: macOS with Xcode CLI tools, Git LFS checked out
 After recording results for one or more repositories (and committing each
 updated ``<repo>/docs/test_results/latest.json``), rebuild the documentation to
 refresh all ``TC__*`` statuses, ``VREP__*`` reports, and the freshness table on
-:doc:`/system/traceability`:
+the :doc:`/release_dashboard/index`:
 
 .. code-block:: bash
 

@@ -8,10 +8,12 @@ loads need types, extra options, and link definitions from
 from __future__ import annotations
 
 from pathlib import Path
+import sys
 import yaml
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 METAMODEL_PATH = ROOT_DIR / "metamodel" / "metamodel.yaml"
+sys.path.insert(0, str(Path(__file__).resolve().parent / "_ext"))
 
 project = "AquariumControl"
 copyright = "2026, Uwe Martin"
@@ -22,6 +24,7 @@ extensions = [
     "sphinx.ext.graphviz",
     "sphinxcontrib.plantuml",
     "myst_parser",
+    "release_dashboard",
 ]
 
 templates_path = ["_templates"]

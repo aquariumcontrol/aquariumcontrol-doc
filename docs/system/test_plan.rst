@@ -16,8 +16,9 @@ version-linked test results into the traceability dashboard, see
 .. note::
    Formal Level-1 end-to-end system test cases (``TC__sys__*`` verifying
    ``SYS_REQ__*`` across repository boundaries) will be added to this plan in a
-   subsequent step. Live requirement coverage metrics and gap tables are
-   computed automatically on :doc:`traceability`.
+   subsequent step. Live cross-level linkage statistics and per-component test
+   status are aggregated on the :doc:`/release_dashboard/index`, with detailed
+   gap tables and matrices on :doc:`traceability`.
 
 Verification Architecture & V-Model
 ===================================
@@ -227,9 +228,10 @@ Every push and pull request on ``aquariumcontrol-doc`` runs
 
 All repositories record version-linked test outcomes into
 ``<repo>/docs/test_results/latest.json`` via ``scripts/record_test_results.py``
-(generating ``VREP__*`` verification reports and freshness checks on
-:doc:`traceability` — see :doc:`/development/test_recording` for the complete
-command reference). Before tagging a release or deploying to the live aquarium:
+(generating ``VREP__*`` verification reports and freshness checks on the
+:doc:`/release_dashboard/index` — see :doc:`/development/test_recording` for
+the complete command reference). Before tagging a release or deploying to the
+live aquarium:
 
 * **Core release gate** (``aquariumcontrol-core/scripts/prepare_release.sh``):
   Must pass all Linux test preconditions, the full ``cargo test --features test-utils``

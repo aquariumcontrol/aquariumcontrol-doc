@@ -34,3 +34,58 @@ p.plantuml {
     overflow-x: auto;
     max-width: 100%;
 }
+
+/* Release Dashboard table numeric alignment & semantic status accents. */
+table.release-dashboard-table td.rd-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+table.release-dashboard-table tr.rd-total-row {
+    border-top: 2px solid var(--color-background-border, #888);
+    background-color: var(--color-background-secondary, rgba(128, 128, 128, 0.08));
+}
+
+table.release-dashboard-table td.rd-ok {
+    color: #1b7f3a;
+    font-weight: 600;
+}
+
+table.release-dashboard-table td.rd-warn {
+    color: #b45309;
+    font-weight: 600;
+}
+
+table.release-dashboard-table td.rd-fail {
+    color: #c62828;
+    font-weight: 700;
+}
+
+table.release-dashboard-table td.rd-muted {
+    color: var(--color-foreground-muted, #6c757d);
+}
+
+@media (prefers-color-scheme: dark) {
+    body:not([data-theme="light"]) table.release-dashboard-table td.rd-ok {
+        color: #4ade80;
+    }
+    body:not([data-theme="light"]) table.release-dashboard-table td.rd-warn {
+        color: #fbbf24;
+    }
+    body:not([data-theme="light"]) table.release-dashboard-table td.rd-fail {
+        color: #f87171;
+    }
+}
+
+body[data-theme="dark"] table.release-dashboard-table td.rd-ok {
+    color: #4ade80;
+}
+
+body[data-theme="dark"] table.release-dashboard-table td.rd-warn {
+    color: #fbbf24;
+}
+
+body[data-theme="dark"] table.release-dashboard-table td.rd-fail {
+    color: #f87171;
+}

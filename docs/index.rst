@@ -78,6 +78,7 @@ Documentation Contents
    :maxdepth: 2
    :caption: Documentation & Engineering
 
+   release_dashboard/index
    metamodel/index
    system/index
    components/index

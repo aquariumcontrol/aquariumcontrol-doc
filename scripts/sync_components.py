@@ -472,19 +472,21 @@ def render_verification_summary_rst(
         "   :header-rows: 1",
         "   :widths: 20 12 12 18 18 20",
         "",
-        "   * - Repository",
+        "   * - Component",
         "     - Tested Version",
         "     - Code Commit",
         "     - Freshness",
         "     - Recorded (UTC)",
-        "     - Summary",
+        "     - Native Suite Summary",
     ]
     vrep_blocks: list[str] = []
 
     for short_name, repo_name, repo_dir, payload in records:
+        display_name = DISPLAY_NAMES.get(short_name, repo_name)
+        comp_link = f":doc:`{display_name} </_components/{short_name}/verification>`"
         if not payload:
             lines.extend([
-                f"   * - ``{repo_name}``",
+                f"   * - {comp_link}",
                 "     - —",
                 "     - —",
                 "     - Not recorded",
@@ -526,7 +528,7 @@ def render_verification_summary_rst(
             summary_cell = "0 executed"
 
         lines.extend([
-            f"   * - ``{repo_name}``",
+            f"   * - {comp_link}",
             f"     - ``{raw_ver}``",
             f"     - ``{short_code}``",
             f"     - {freshness}",

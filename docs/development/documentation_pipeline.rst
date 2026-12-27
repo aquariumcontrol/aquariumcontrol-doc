@@ -69,8 +69,8 @@ How the Pipeline Works
      optional CLI overrides (``--junit-xml``, ``--relayactuator-junit-xml``,
      ``--api-junit-xml``, ``--android-junit-dir``, ``--ios-xcresult-json``),
      populating live ``passed`` / ``failed`` / ``skipped`` results and emitting
-     ``VREP__*`` release verification reports and code-freshness status on
-     :doc:`/system/traceability`.
+     ``VREP__*`` release verification reports and code-freshness status on the
+     :doc:`/release_dashboard/index`.
    * Writes ``generated_traces.rst`` into each staged component directory.
 
 3. **Central Sphinx build, rustdoc bundling & validation** (``make html`` / ``make strict``):
@@ -154,8 +154,9 @@ Generated Outputs
 -----------------
 
 * **HTML documentation:** ``docs/_build/html/index.html``
+* **Release Dashboard:** ``docs/_build/html/release_dashboard/index.html``
 * **Bundled Rust API docs (rustdoc):** ``docs/_build/html/rustdoc/aquarium_control/index.html``
-* **Traceability dashboard:** ``docs/_build/html/system/traceability.html``
+* **Traceability & gap analysis:** ``docs/_build/html/system/traceability.html``
 * **Exported Sphinx-Needs index:** ``docs/_build/html/needs.json``
 
 Tagging Rust Code and Tests

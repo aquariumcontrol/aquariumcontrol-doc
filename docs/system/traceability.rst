@@ -54,12 +54,11 @@ Coverage Summary
 Recorded Verification Results & Version Linkage
 ===============================================
 
-Per-repository test runs recorded via ``scripts/record_test_results.py`` (see
-:doc:`/development/test_recording`) are automatically ingested from each
-component repository's ``docs/test_results/latest.json`` and checked against
-its current non-``docs/`` Git code commit:
-
-.. include:: /_components/verification_summary.inc
+Per-component aggregated test execution status, version-linked
+``docs/test_results/latest.json`` freshness checks, and ``VREP__*`` release
+verification reports are published centrally on the
+:doc:`/release_dashboard/index` (see :doc:`/development/test_recording` for
+execution and recording instructions).
 
 Artifact Inventory
 ==================
