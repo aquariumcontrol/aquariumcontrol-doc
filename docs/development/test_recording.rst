@@ -276,20 +276,22 @@ Prerequisites: macOS with Xcode CLI tools, Git LFS checked out
 --------------------------------------------------------------
 
 Prerequisites: Docker with Compose v2, JDK 21, and sibling checkouts of
-``aquariumcontrol-database``, ``aquariumcontrol-api``, and
-``aquariumcontrol-android`` (:doc:`e2e_testing`).
+``aquariumcontrol-core``, ``aquariumcontrol-database``, ``aquariumcontrol-api``,
+and ``aquariumcontrol-android`` (:doc:`e2e_testing`).
 
 .. code-block:: bash
 
    cd aquariumcontrol-e2e
-   ./scripts/run_phase1.sh
+   # Run both Phase 1 (Client <-> DB) and Phase 2 (Full Closed Loop with Core + Simulator)
+   ./scripts/run_all.sh
+   # Or run a single phase: ./scripts/run_phase1.sh  |  ./scripts/run_phase2.sh
 
    cd ../aquariumcontrol-doc
    .venv/bin/python scripts/record_test_results.py \
      --repo e2e \
      --junit ../aquariumcontrol-e2e/build/test-results \
-     --environment "Docker MariaDB 11 + php:8.2-apache + KMP JVM" \
-     --runner "./scripts/run_phase1.sh"
+     --environment "Docker MariaDB 11 + php:8.2-apache + aquarium_control/simulator + KMP JVM" \
+     --runner "./scripts/run_all.sh"
 
 9. Rebuild & Verify Central Documentation Dashboard
 ---------------------------------------------------

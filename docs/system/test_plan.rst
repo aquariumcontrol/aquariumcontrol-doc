@@ -14,12 +14,13 @@ version-linked test results into the traceability dashboard, see
 :doc:`/development/test_recording`.
 
 .. note::
-   Phase 1 Level-1 cross-repository system E2E test cases (``TC__sys__*``
-   exercising KMP ``:shared`` ↔ PHP REST API ↔ MariaDB) are integrated below
-   and documented in :doc:`/development/e2e_testing`. Live cross-level linkage
-   statistics and per-component test status are aggregated on the
-   :doc:`/release_dashboard/index`, with detailed gap tables and matrices on
-   :doc:`traceability`.
+   Phase 1 (KMP ``:shared`` ↔ PHP REST API ↔ MariaDB) and Phase 2 (full closed
+   loop including ``aquarium_control``, ``aquarium_test_server``, and POSIX MQ
+   IPC) Level-1 cross-repository system E2E test cases (``TC__sys__*``) are
+   integrated below and documented in :doc:`/development/e2e_testing`. Live
+   cross-level linkage statistics and per-component test status are aggregated
+   on the :doc:`/release_dashboard/index`, with detailed gap tables and
+   matrices on :doc:`traceability`.
 
 Verification Architecture & V-Model
 ===================================
@@ -279,8 +280,10 @@ Level-1 Cross-Repository System E2E Test Cases (``TC__sys__``)
 ==============================================================
 
 Automated cross-repository end-to-end tests orchestrated by
-``aquariumcontrol-e2e`` (Phase 1: KMP ``:shared`` JVM ↔ PHP REST API ↔ MariaDB
-— see :doc:`/development/e2e_testing` for architecture and execution commands).
+``aquariumcontrol-e2e`` (Phase 1: KMP ``:shared`` JVM ↔ PHP REST API ↔ MariaDB;
+Phase 2: full closed loop with ``aquarium_control``, ``aquarium_test_server``,
+and live POSIX MQ IPC — see :doc:`/development/e2e_testing` for architecture
+and execution commands).
 
 .. needtable::
    :filter: type == 'test_case' and test_level == 'system'
