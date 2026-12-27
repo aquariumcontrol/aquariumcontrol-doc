@@ -101,11 +101,181 @@ PYTHON_FUNC_RE = re.compile(r"^\s*(?:async\s+)?def\s+([A-Za-z_][A-Za-z0-9_]*)\s*
 
 @dataclass
 class TraceEntry:
-    kind: str  # "impl" | "utest" | "itest"
+    kind: str  # "impl" | "utest" | "itest" | "stest"
     rel_file: str
     line: int
     symbol: str
     targets: list[str] = field(default_factory=list)
+    description: str = ""
+
+
+ANY_TRACE_TAG_RE = re.compile(r"\[(?:impl|utest|itest|stest)->[A-Za-z0-9_]+\]")
+LICENSE_MARKERS = (
+    "permission is hereby granted",
+    "the software is provided",
+    "above copyright notice",
+)
+
+
+def _strip_trace_tags(text: str) -> str:
+    return ANY_TRACE_TAG_RE.sub("", text).strip()
+
+
+def extract_test_description(lines: list[str], decl_line: int, rel_file: str) -> str:
+    """Extract a human-readable explanatory comment/docstring attached to a test."""
+    if not lines:
+        return ""
+
+    # 1. Hurl files: top header comment block before the first HTTP request
+    if rel_file.endswith(".hurl"):
+        parts: list[str] = []
+        for raw in lines[:40]:
+            s = raw.strip()
+            if s.startswith("#"):
+                cleaned = _strip_trace_tags(s.lstrip("#").strip())
+                if (
+                    cleaned
+                    and not re.fullmatch(r"[-=*#]+", cleaned)
+                    and not cleaned.lower().startswith("copyright")
+                ):
+                    parts.append(cleaned)
+            elif re.match(r"^(GET|POST|PUT|DELETE|OPTIONS|PATCH)\s", s):
+                break
+        return " ".join(parts).strip()
+
+    idx = max(0, min(len(lines) - 1, decl_line - 1))
+
+    # 2. Python tests: prefer function docstring directly below `def ...:`
+    if rel_file.endswith(".py"):
+        j = idx
+        while j < min(len(lines), idx + 8) and not lines[j].rstrip().endswith(":"):
+            j += 1
+        j += 1
+        while j < len(lines) and not lines[j].strip():
+            j += 1
+        if j < len(lines) and lines[j].strip()[:3] in ('"""', "'''"):
+            quote = lines[j].strip()[:3]
+            doc_parts: list[str] = []
+            first = lines[j].strip()[3:]
+            if quote in first:
+                doc_parts.append(first.split(quote)[0].strip())
+            else:
+                if first:
+                    doc_parts.append(first)
+                for k in range(j + 1, min(len(lines), j + 30)):
+                    if quote in lines[k]:
+                        before = lines[k].split(quote)[0].strip()
+                        if before:
+                            doc_parts.append(before)
+                        break
+                    doc_parts.append(lines[k].strip())
+            cleaned = _strip_trace_tags(" ".join(p for p in doc_parts if p))
+            if cleaned:
+                return cleaned
+
+    # 3. Rust / Kotlin / Swift / Python fallback: comment or KDoc block above declaration
+    collected: list[str] = []
+    in_block = False
+    for k in range(idx - 1, max(-1, idx - 45), -1):
+        s = lines[k].strip()
+        if not s:
+            if collected:
+                break
+            continue
+        if s.startswith("#[") or s.startswith("@"):
+            continue
+        if s.startswith("*/") or (s.endswith("*/") and not s.startswith("/*")):
+            in_block = True
+            c = _strip_trace_tags(s.rstrip("*/").lstrip("/*").strip())
+            if c and not c.lower().startswith("copyright"):
+                collected.append(c)
+            continue
+        if in_block:
+            if s.startswith("/*"):
+                in_block = False
+                c = _strip_trace_tags(s.lstrip("/*").rstrip("*/").strip())
+                if c and not c.lower().startswith("copyright"):
+                    collected.append(c)
+            else:
+                c = _strip_trace_tags(s.lstrip("*").strip())
+                if c and not c.lower().startswith("copyright"):
+                    collected.append(c)
+            continue
+        if s.startswith("/*") and s.endswith("*/"):
+            c = _strip_trace_tags(s[2:-2].strip())
+            if c and not c.lower().startswith("copyright"):
+                collected.append(c)
+            continue
+        if s.startswith("///") or s.startswith("//") or s.startswith("#"):
+            c = re.sub(r"^(///+|//|#)\s*", "", s)
+            c = _strip_trace_tags(c)
+            if c and not re.fullmatch(r"[-=*#]+", c) and not c.lower().startswith("copyright"):
+                collected.append(c)
+            continue
+        break
+
+    joined = " ".join(reversed(collected)).strip()
+    low = joined.lower()
+    if any(marker in low for marker in LICENSE_MARKERS):
+        return ""
+    return re.sub(r"\s+", " ", joined).strip()
+
+
+def sanitize_rst_body(text: str) -> str:
+    """Convert a plain/Markdown code comment into warning-free Sphinx RST prose."""
+    if not text:
+        return ""
+    # Normalize whitespace into a single clean paragraph
+    s = re.sub(r"\s+", " ", text).strip()
+    # Strip leading Markdown heading markers like '# Test' or '##'
+    s = re.sub(r"(?:^|\s)#{1,6}\s+", " ", s).strip()
+
+    # Split on Markdown/RST inline code spans (``...`` or `...`) so code spans
+    # stay clean RST literals while prose around them is escaped safely.
+    tokens = re.split(r"(``[^`]+``|`[^`]+`)", s)
+    out: list[str] = []
+    for tok in tokens:
+        if not tok:
+            continue
+        is_code = False
+        if tok.startswith("``") and tok.endswith("``") and len(tok) > 4:
+            inner = tok[2:-2].strip()
+            piece = f"``{inner}``" if inner else ""
+            is_code = bool(piece)
+        elif tok.startswith("`") and tok.endswith("`") and len(tok) > 2:
+            inner = tok[1:-1].strip()
+            piece = f"``{inner}``" if inner else ""
+            is_code = bool(piece)
+        else:
+            esc = tok
+            esc = esc.replace("\\", "\\\\")
+            esc = esc.replace("*", "\\*")
+            esc = esc.replace("|", "\\|")
+            esc = esc.replace("`", "\\`")
+            # Escape trailing underscores that RST would interpret as hyperlink refs
+            esc = re.sub(r"([A-Za-z0-9])_(?=(?:\s|$|[.,;:!?)}\]]))", r"\1\\_", esc)
+            # Escape double-colon at end of word which starts an RST literal block
+            esc = esc.replace("::", "\\::")
+            piece = esc
+
+        if not piece:
+            continue
+        # RST requires whitespace/punctuation immediately outside ``...`` spans
+        if is_code and out and out[-1] and out[-1][-1].isalnum():
+            out.append(" ")
+        elif not is_code and out and out[-1].endswith("``") and piece[0].isalnum():
+            out.append(" ")
+        out.append(piece)
+
+    return "".join(out).strip()
+
+
+def append_rst_description(lines: list[str], description: str) -> None:
+    """Append an indented RST paragraph body to a need directive if non-empty."""
+    safe = sanitize_rst_body(description)
+    if safe:
+        lines.append("")
+        lines.append(f"   {safe}")
 
 
 def sanitize_ident(text: str) -> str:
@@ -641,11 +811,17 @@ def scan_rust_traces(
                     symbol, decl_line = resolve_rust_symbol(lines, idx)
                     key = (kind, rel_file, decl_line, symbol)
                     if key not in grouped:
+                        desc = (
+                            extract_test_description(lines, decl_line, rel_file)
+                            if kind in ("utest", "itest")
+                            else ""
+                        )
                         grouped[key] = TraceEntry(
                             kind=kind,
                             rel_file=rel_file,
                             line=decl_line,
                             symbol=symbol,
+                            description=desc,
                         )
                     entry = grouped[key]
                     if sw_id not in entry.targets:
@@ -793,11 +969,17 @@ def scan_kotlin_traces(
                 symbol, decl_line = resolve_kotlin_symbol(lines, idx)
                 key = (kind, rel_file, decl_line, symbol)
                 if key not in grouped:
+                    desc = (
+                        extract_test_description(lines, decl_line, rel_file)
+                        if kind in ("utest", "itest")
+                        else ""
+                    )
                     grouped[key] = TraceEntry(
                         kind=kind,
                         rel_file=rel_file,
                         line=decl_line,
                         symbol=symbol,
+                        description=desc,
                     )
                 entry = grouped[key]
                 if sw_id not in entry.targets:
@@ -860,11 +1042,17 @@ def scan_swift_traces(
                 symbol, decl_line = resolve_swift_symbol(lines, idx)
                 key = (kind, rel_file, decl_line, symbol)
                 if key not in grouped:
+                    desc = (
+                        extract_test_description(lines, decl_line, rel_file)
+                        if kind in ("utest", "itest")
+                        else ""
+                    )
                     grouped[key] = TraceEntry(
                         kind=kind,
                         rel_file=rel_file,
                         line=decl_line,
                         symbol=symbol,
+                        description=desc,
                     )
                 entry = grouped[key]
                 if sw_id not in entry.targets:
@@ -952,6 +1140,7 @@ def scan_hurl_traces(
                     line=1,
                     symbol=hurl_file.stem,
                     targets=targets,
+                    description=extract_test_description(lines, 1, rel_file),
                 )
             )
 
@@ -1015,6 +1204,7 @@ def scan_python_test_traces(
                         rel_file=rel_file,
                         line=decl_line,
                         symbol=symbol,
+                        description=extract_test_description(lines, decl_line, rel_file),
                     )
                 entry = grouped[key]
                 if sw_id not in entry.targets:
@@ -1157,6 +1347,7 @@ def render_impl_generated_traces_rst(
             if res_text:
                 clean_msg = " ".join(res_text.splitlines())[:200]
                 lines.append(f"   :result_text: {clean_msg}")
+            append_rst_description(lines, e.description)
             lines.append("")
 
     if itests:
@@ -1195,6 +1386,7 @@ def render_impl_generated_traces_rst(
             if res_text:
                 clean_msg = " ".join(res_text.splitlines())[:200]
                 lines.append(f"   :result_text: {clean_msg}")
+            append_rst_description(lines, e.description)
             lines.append("")
 
     return "\n".join(lines), {"impl": len(impls), "utest": len(utests), "itest": len(itests)}
@@ -1292,6 +1484,7 @@ def render_generated_traces_rst(
         if res_text:
             clean_msg = " ".join(res_text.splitlines())[:200]
             lines.append(f"   :result_text: {clean_msg}")
+        append_rst_description(lines, e.description)
         lines.append("")
 
     lines.extend([
@@ -1323,6 +1516,7 @@ def render_generated_traces_rst(
         if res_text:
             clean_msg = " ".join(res_text.splitlines())[:200]
             lines.append(f"   :result_text: {clean_msg}")
+        append_rst_description(lines, e.description)
         lines.append("")
 
     counts = {
@@ -1385,6 +1579,7 @@ def scan_system_e2e_traces(
                         line=sym_line,
                         symbol=symbol,
                         targets=targets,
+                        description=extract_test_description(lines, sym_line, rel_file),
                     )
                 )
 
@@ -1434,6 +1629,7 @@ def render_system_e2e_traces_inc(
         if res_text:
             clean_msg = " ".join(res_text.splitlines())[:200]
             lines.append(f"   :result_text: {clean_msg}")
+        append_rst_description(lines, e.description)
         lines.append("")
 
     return "\n".join(lines)

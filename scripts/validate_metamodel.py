@@ -99,6 +99,14 @@ def main() -> int:
             if m:
                 errors.append(f"{nid}: prohibited word(s) {m} in requirement content")
 
+        # 4b. Test case description completeness gate
+        if ntype == "test_case" and not (n.get("content") or "").strip():
+            loc = f" ({n.get('file')}:{n.get('line')})" if n.get("file") else ""
+            errors.append(
+                f"{nid}: test_case{loc} is missing a description "
+                "(add an explanatory comment/docstring at the test implementation or RST body)"
+            )
+
     # 5. Graph checks from metamodel.yaml
     for nid, n in sorted(needs.items()):
         ntype = n["type"]
@@ -143,8 +151,12 @@ def main() -> int:
     sys_reqs = [n for n in needs.values() if n["type"] == "sys_req"]
     sw_reqs = [n for n in needs.values() if n["type"] == "sw_req"]
     impls = [n for n in needs.values() if n["type"] == "code_impl"]
-    utests = [n for n in needs.values() if n["type"] == "test_case" and n.get("test_level") == "unit"]
-    itests = [n for n in needs.values() if n["type"] == "test_case" and n.get("test_level") == "integration"]
+    all_tests = [n for n in needs.values() if n["type"] == "test_case"]
+    tests_with_desc = sum(1 for t in all_tests if (t.get("content") or "").strip())
+    utests = [t for t in all_tests if t.get("test_level") == "unit"]
+    itests = [t for t in all_tests if t.get("test_level") == "integration"]
+    stests = [t for t in all_tests if t.get("test_level") == "system"]
+    mtests = [t for t in all_tests if t.get("test_level") == "manual"]
 
     def pct(num: int, den: int) -> str:
         return "n/a" if den == 0 else f"{num}/{den} ({num / den * 100:.1f}%)"
@@ -169,6 +181,9 @@ def main() -> int:
     print(f"  code_impl:         {len(impls)}")
     print(f"  test_case (unit):  {len(utests)}")
     print(f"  test_case (integ): {len(itests)}")
+    print(f"  test_case (sys):   {len(stests)}")
+    print(f"  test_case (man):   {len(mtests)}")
+    print(f"    descriptions:    {pct(tests_with_desc, len(all_tests))}")
     print(f"Warnings: {len(warnings)} | Errors: {len(errors)}")
     for w in warnings:
         print(f"  WARN: {w}")
