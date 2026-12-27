@@ -94,7 +94,7 @@ annotations (and optional JUnit XML results) into ``aquariumcontrol-doc``:
      - :doc:`/_components/core/verification`
    * - ``aquariumcontrol-relayactuator``
      - Automated HIL (``pytest``) + Manual Bench
-     - Automated USB serial fault injection (corrupted XOR checksums, unknown command) guarded against running ``aquarium_control``; manual bench verification for USB disconnect silence timeout and 1-min runtime guard
+     - Automated USB serial fault injection (corrupted XOR checksums, unknown command) and opt-in (``--allow-actuation``) 1-min runtime guard & 3-min silence watchdog HIL tests guarded against running ``aquarium_control``; manual bench verification for physical relay/LED outputs
      - ``pytest``, ``pyserial``, Arduino IDE, ``aquarium_commissioning``
      - :doc:`/_components/relayactuator/verification`
    * - ``aquariumcontrol-database``
@@ -141,7 +141,7 @@ tests with physical bench validation where hardware failsafes are involved:
      - Rust unit & integration tests in ``aquariumcontrol-core`` (``tests/water.rs``, ``src/water/``) verify refill hysteresis, stuck-low/stuck-high detection, 1 h & 24 h volume/count limits, startup history recovery, and DB-failure inhibition.
      - **Simulator:** Closed-loop evaporation and sump-level simulation (``aquarium_test_server`` + active ``aquarium_control``) verifies refill triggering, hysteresis, and overfill limit latching.
 
-       **Hardware Bench:** Controllino bench test :need:`TC__relayactuator_manual__unsafe_state_timeout` verifies the independent 1-minute hardware cutoff on refill pump relay ``R4`` even while host heartbeats continue.
+       **Hardware Bench (Automated HIL):** Controllino ``pytest`` HIL test :need:`TC__relayactuator_itest__test_failsafe_timers_test_unsafe_state_timeout` verifies the independent 1-minute hardware cutoff on refill pump relay ``R4`` (and feeder ``R6``) even while host heartbeats continue.
    * - :need:`HAZ__thermal_runaway_heater`
      - Rust unit & integration tests in ``aquariumcontrol-core`` (``tests/thermal.rs``, ``src/thermal/``) verify :need:`SW_REQ__thermal__inhibit_heating_low_water` — inhibiting heater actuation whenever the stabilized tank level switch reports LOW or invalid.
      - **Simulator:** Closed-loop sump-level and thermal simulation with active ``aquarium_control`` verifies that dropping the simulated sump level inhibits the heater relay even when water temperature is below the heating threshold.
@@ -161,7 +161,7 @@ tests with physical bench validation where hardware failsafes are involved:
      - Rust unit & integration tests verify periodic Controllino ``'H'`` heartbeat transmission, ``RelayManager`` checksum retry/flush, and ``/dev/watchdog`` petting + clean ``'V'`` deactivation on ``SIGTERM``.
      - **Simulator:** Not applicable for autonomous hardware timers (the TCP simulator's ``ControllinoEmulator`` does not emulate the AVR silence watchdog or Linux ``/dev/watchdog`` reboots).
 
-       **Hardware Bench:** Controllino bench tests :need:`TC__relayactuator_manual__safe_default_init` (staggered safe defaults) and :need:`TC__relayactuator_manual__silence_watchdog` (3-minute USB-disconnect fallback), plus a physical Raspberry Pi ``/dev/watchdog`` stall/reboot test.
+       **Hardware Bench:** Manual Controllino bench test :need:`TC__relayactuator_manual__safe_default_init` (staggered safe defaults), automated ``pytest`` HIL test :need:`TC__relayactuator_itest__test_failsafe_timers_test_silence_watchdog` (>3-minute heartbeat hold & 3-minute silence fallback), plus a physical Raspberry Pi ``/dev/watchdog`` stall/reboot test.
 
 Test Environments & Execution Modes
 ===================================

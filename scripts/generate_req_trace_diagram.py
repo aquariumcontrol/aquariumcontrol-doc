@@ -386,8 +386,6 @@ def main() -> int:
             if not req_dir.exists():
                 continue
             for rst_file in sorted(req_dir.glob("*.rst")):
-                if rst_file.name == "index.rst":
-                    continue
                 sw_reqs.extend(parse_rst_needs(rst_file, {"sw_req"}, stage=stage_dir.name))
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
