@@ -62,8 +62,10 @@ Cross-Repository Software & IPC Interfaces
         - MariaDB ``data``, ``heating_stats``
       * - Balling Dosing
         - ``load_balling_log_start``, ``load_balling_log``,
-          ``load_balling_set_vals``, ``update_balling_set_vals``
-        - MariaDB ``balling_log``, ``balling_set_vals``
+          ``load_balling_set_vals``, ``update_balling_set_vals``,
+          ``execute_balling_profile``
+        - MariaDB ``balling_log``, ``balling_set_vals`` + CLI/POSIX MQ
+          (:need:`INT__posix_mq`)
       * - Automated Feeding
         - ``load_feed_log_start``, ``load_feed_log``, ``load_feed_profiles``,
           ``create_feed_profile``, ``update_feed_profile``,

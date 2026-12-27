@@ -217,8 +217,8 @@ optional daily repetition to a feed profile:
 Balling Mineral Dosing (``balling-manager.html``)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Configures dosing volumes and pump calibration parameters for each active
-peristaltic Balling pump.
+Configures dosing volumes for each active peristaltic Balling pump and allows
+triggering immediate manual dosing execution for the edited pump profile.
 
 .. figure:: /_assets/images/website/website_balling_manager.png
    :alt: Balling mineral dosing configuration (balling-manager.html)

@@ -157,10 +157,11 @@ Key mechanisms verified end-to-end in Phase 2:
   MariaDB's ``data`` table every 2 seconds.
 * **Closed-Loop Actuation & IPC:** Verifies remote refill ``stop``/``start``
   transitions (``ACTIVE`` → ``STOPPED`` → ``ACTIVE``), remote feed profile
-  execution through POSIX MQ and TCP relays into ``feed_log``, closed-loop
-  heating and ventilation setpoint reactions, heating schedule window
-  inhibition, and the overlapping heating/ventilation startup abort guard
-  (:need:`HAZ__excessive_evaporation`).
+  execution through POSIX MQ and TCP relays into ``feed_log``, remote Balling
+  dosing profile execution through POSIX MQ and TCP peristaltic relays into
+  ``balling_log``, closed-loop heating and ventilation setpoint reactions,
+  heating schedule window inhibition, and the overlapping heating/ventilation
+  startup abort guard (:need:`HAZ__excessive_evaporation`).
 
 Repository & Test Layout
 ========================
@@ -191,7 +192,7 @@ Repository & Test Layout
    aquariumcontrol-android/shared/src/jvmTest/kotlin/com/laimburggasse/aquariumcontrol/e2e/
    ├── E2eTestEnvironment.kt              # Ktor CIO client, Basic Auth helper, DB reset & in-memory SessionManager
    ├── SystemE2eTest.kt                   # 10 Phase 1 tests annotated with // [stest->SYS_REQ__*]
-   └── SystemE2ePhase2Test.kt             # 6 Phase 2 closed-loop tests annotated with // [stest->SYS_REQ__*]
+   └── SystemE2ePhase2Test.kt             # 7 Phase 2 closed-loop tests annotated with // [stest->SYS_REQ__*]
 
 .. note::
    Normal offline unit tests (``./gradlew :shared:jvmTest`` and
