@@ -63,11 +63,14 @@ How the Pipeline Works
      ``IMPL__ios__*``) or ``test_case`` (``TC__core_utest__*`` /
      ``TC__core_itest__*`` / ``TC__api_itest__*`` / ``TC__android_utest__*`` /
      ``TC__ios_utest__*``) need.
-   * Optionally ingests JUnit XML reports (``--junit-xml <path>`` from
-     ``cargo nextest``, ``--api-junit-xml <path>`` from ``hurl --report-junit``,
-     and ``--android-junit-dir <path>`` for Gradle ``TEST-*.xml`` reports)
-     so each ``test_case`` records its live ``passed`` / ``failed`` / ``skipped``
-     result.
+   * Automatically ingests version-linked test runs recorded in each repository's
+     ``docs/test_results/latest.json`` (written by
+     ``scripts/record_test_results.py`` — see :doc:`test_recording`), plus
+     optional CLI overrides (``--junit-xml``, ``--relayactuator-junit-xml``,
+     ``--api-junit-xml``, ``--android-junit-dir``, ``--ios-xcresult-json``),
+     populating live ``passed`` / ``failed`` / ``skipped`` results and emitting
+     ``VREP__*`` release verification reports and code-freshness status on
+     :doc:`/system/traceability`.
    * Writes ``generated_traces.rst`` into each staged component directory.
 
 3. **Central Sphinx build, rustdoc bundling & validation** (``make html`` / ``make strict``):

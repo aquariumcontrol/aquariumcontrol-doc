@@ -51,6 +51,16 @@ Coverage Summary
      - :need_count:`type == 'sw_req' and 'needs_itest' in tags and not any('itest' in x for x in fully_verifies_back)`
      - :need_count:`type == 'sw_req' and 'needs_itest' in tags and any('itest' in x for x in fully_verifies_back) ? type == 'sw_req' and 'needs_itest' in tags` %
 
+Recorded Verification Results & Version Linkage
+===============================================
+
+Per-repository test runs recorded via ``scripts/record_test_results.py`` (see
+:doc:`/development/test_recording`) are automatically ingested from each
+component repository's ``docs/test_results/latest.json`` and checked against
+its current non-``docs/`` Git code commit:
+
+.. include:: /_components/verification_summary.inc
+
 Artifact Inventory
 ==================
 

@@ -8,7 +8,10 @@ release quality gates across all AquariumControl repositories.
 
 Component-specific execution commands, coverage procedures, limitations, and
 traceable test case inventories live in each component's dedicated Test Plan
-(``verification.rst``) under :doc:`/components/index`.
+(``verification.rst``) under :doc:`/components/index`. For end-to-end
+instructions on reproducing every test suite from the CLI and recording
+version-linked test results into the traceability dashboard, see
+:doc:`/development/test_recording`.
 
 .. note::
    Formal Level-1 end-to-end system test cases (``TC__sys__*`` verifying
@@ -222,7 +225,11 @@ Every push and pull request on ``aquariumcontrol-doc`` runs
 3. Pre-Release & Live Deployment Gates
 --------------------------------------
 
-Before tagging a release or deploying to the live aquarium:
+All repositories record version-linked test outcomes into
+``<repo>/docs/test_results/latest.json`` via ``scripts/record_test_results.py``
+(generating ``VREP__*`` verification reports and freshness checks on
+:doc:`traceability` — see :doc:`/development/test_recording` for the complete
+command reference). Before tagging a release or deploying to the live aquarium:
 
 * **Core release gate** (``aquariumcontrol-core/scripts/prepare_release.sh``):
   Must pass all Linux test preconditions, the full ``cargo test --features test-utils``

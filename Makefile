@@ -16,6 +16,7 @@ JUNIT_XML               ?=
 RELAYACTUATOR_JUNIT_XML ?=
 API_JUNIT_XML           ?=
 ANDROID_JUNIT_DIR       ?=
+IOS_XCRESULT_JSON       ?=
 BUILD_RUSTDOC     ?= 1
 
 .PHONY: help html strict needs sync-components req-trace-diagram rustdoc check-website-api check-android-api validate metamodel-diagram clean
@@ -42,7 +43,7 @@ metamodel-diagram:
 	$(PYTHON) scripts/generate_element_diagrams.py
 
 sync-components:
-	$(PYTHON) scripts/sync_components.py --core-dir "$(CORE_DIR)" --relayactuator-dir "$(RELAYACTUATOR_DIR)" --database-dir "$(DATABASE_DIR)" --api-dir "$(API_DIR)" --website-dir "$(WEBSITE_DIR)" --android-dir "$(ANDROID_DIR)" --ios-dir "$(IOS_DIR)" $(if $(JUNIT_XML),--junit-xml "$(JUNIT_XML)",) $(if $(RELAYACTUATOR_JUNIT_XML),--relayactuator-junit-xml "$(RELAYACTUATOR_JUNIT_XML)",) $(if $(API_JUNIT_XML),--api-junit-xml "$(API_JUNIT_XML)",) $(if $(ANDROID_JUNIT_DIR),--android-junit-dir "$(ANDROID_JUNIT_DIR)",) --allow-missing
+	$(PYTHON) scripts/sync_components.py --core-dir "$(CORE_DIR)" --relayactuator-dir "$(RELAYACTUATOR_DIR)" --database-dir "$(DATABASE_DIR)" --api-dir "$(API_DIR)" --website-dir "$(WEBSITE_DIR)" --android-dir "$(ANDROID_DIR)" --ios-dir "$(IOS_DIR)" $(if $(JUNIT_XML),--junit-xml "$(JUNIT_XML)",) $(if $(RELAYACTUATOR_JUNIT_XML),--relayactuator-junit-xml "$(RELAYACTUATOR_JUNIT_XML)",) $(if $(API_JUNIT_XML),--api-junit-xml "$(API_JUNIT_XML)",) $(if $(ANDROID_JUNIT_DIR),--android-junit-dir "$(ANDROID_JUNIT_DIR)",) $(if $(IOS_XCRESULT_JSON),--ios-xcresult-json "$(IOS_XCRESULT_JSON)",) --allow-missing
 
 req-trace-diagram: sync-components
 	$(PYTHON) scripts/generate_req_trace_diagram.py

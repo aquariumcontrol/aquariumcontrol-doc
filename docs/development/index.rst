@@ -16,4 +16,5 @@ and the central Sphinx-Needs documentation pipeline.
 
    repositories
    dev_environment
+   test_recording
    documentation_pipeline

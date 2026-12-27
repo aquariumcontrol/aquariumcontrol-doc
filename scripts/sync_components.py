@@ -25,9 +25,11 @@ Option B architecture ("Central Sphinx Build over Distributed Component Docs"):
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import xml.etree.ElementTree as ET
 from collections import OrderedDict
@@ -36,6 +38,16 @@ from pathlib import Path
 
 DOC_REPO_ROOT = Path(__file__).resolve().parent.parent
 STAGING_ROOT = DOC_REPO_ROOT / "docs" / "_components"
+
+DISPLAY_NAMES: dict[str, str] = {
+    "core": "Core Application",
+    "relayactuator": "Relay Actuator",
+    "database": "Database",
+    "api": "REST API",
+    "website": "Website",
+    "android": "Android App",
+    "ios": "iOS App",
+}
 
 # Native Sphinx-Needs trace tags in Rust comments
 TRACE_TAG_RE = re.compile(
@@ -326,6 +338,242 @@ def scan_html_js_traces(
                     entry.targets.append(sw_id)
 
     return list(grouped.values()), errors
+
+
+def load_recorded_test_results(
+    repo_dir: Path,
+) -> tuple[dict | None, dict[str, tuple[str, str]]]:
+    """Load ``<repo>/docs/test_results/latest.json`` if present."""
+    latest = repo_dir / "docs" / "test_results" / "latest.json"
+    if not latest.exists():
+        return None, {}
+    try:
+        payload = json.loads(latest.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        print(f"[sync_components] WARNING: failed to parse {latest}: {exc}", file=sys.stderr)
+        return None, {}
+
+    results: dict[str, tuple[str, str]] = {}
+    for key, rec in (payload.get("cases") or {}).items():
+        if isinstance(rec, dict) and rec.get("result"):
+            results[key] = (str(rec["result"]), str(rec.get("message") or ""))
+    return payload, results
+
+
+def load_ios_xcresult_json(json_path: Path | None) -> dict[str, tuple[str, str]]:
+    """Parse an exported ``xcrun xcresulttool get test-results tests`` JSON file."""
+    results: dict[str, tuple[str, str]] = {}
+    if not json_path or not json_path.exists():
+        return results
+    try:
+        data = json.loads(json_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return results
+
+    def map_status(raw: str) -> str:
+        val = (raw or "").strip().lower()
+        if val in ("passed", "success"):
+            return "passed"
+        if val in ("failed", "failure"):
+            return "failed"
+        if val in ("skipped", "expected failure"):
+            return "skipped"
+        return "not_run"
+
+    def walk(node: dict) -> None:
+        ntype = (node.get("nodeType") or "").lower()
+        name = node.get("name") or ""
+        st = map_status(node.get("result") or "")
+        if ("suite" in ntype or "class" in ntype) and name and st != "not_run":
+            results[name] = (st, "")
+        if ntype == "test case" and name and st != "not_run":
+            results[name.rstrip("()")] = (st, "")
+        for child in node.get("children") or []:
+            if isinstance(child, dict):
+                walk(child)
+
+    for top in data.get("testNodes") or []:
+        if isinstance(top, dict):
+            walk(top)
+    return results
+
+
+def apply_results_to_manual_verification_rst(
+    ver_rst_path: Path,
+    results_map: dict[str, tuple[str, str]],
+) -> None:
+    """Patch ``:result:`` inside staged ``verification.rst`` for recorded manual ``TC__*`` IDs."""
+    if not results_map or not ver_rst_path.exists():
+        return
+    text = ver_rst_path.read_text(encoding="utf-8")
+    parts = re.split(r"(?m)(?=^\.\. test_case::)", text)
+    changed = False
+    out_parts: list[str] = []
+    for blk in parts:
+        if not blk.startswith(".. test_case::"):
+            out_parts.append(blk)
+            continue
+        m_id = re.search(r"^\s*:id:\s*(\S+)", blk, re.M)
+        if m_id and m_id.group(1) in results_map:
+            status, msg = results_map[m_id.group(1)]
+            if re.search(r"^\s*:result:\s*\S+", blk, re.M):
+                blk = re.sub(r"^(\s*:result:\s*)\S+", rf"\g<1>{status}", blk, count=1, flags=re.M)
+            if msg:
+                clean_msg = " ".join(msg.splitlines())[:200]
+                if re.search(r"^\s*:result_text:", blk, re.M):
+                    blk = re.sub(
+                        r"^(\s*:result_text:).*$",
+                        rf"\g<1> {clean_msg}",
+                        blk,
+                        count=1,
+                        flags=re.M,
+                    )
+                else:
+                    blk = re.sub(
+                        r"^(\s*:result:\s*\S+\n)",
+                        rf"\g<1>   :result_text: {clean_msg}\n",
+                        blk,
+                        count=1,
+                        flags=re.M,
+                    )
+            changed = True
+        out_parts.append(blk)
+    if changed:
+        ver_rst_path.write_text("".join(out_parts), encoding="utf-8")
+
+
+def detect_current_code_commit(repo_dir: Path) -> str:
+    """Return the latest Git commit touching non-``docs/`` files in ``repo_dir``."""
+    if not repo_dir.exists():
+        return ""
+    proc = subprocess.run(
+        ["git", "-C", str(repo_dir), "log", "-1", "--format=%H", "--", ".", ":(exclude)docs"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if proc.returncode == 0 and proc.stdout.strip():
+        return proc.stdout.strip()
+    proc2 = subprocess.run(
+        ["git", "-C", str(repo_dir), "rev-parse", "HEAD"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return proc2.stdout.strip() if proc2.returncode == 0 else ""
+
+
+def render_verification_summary_rst(
+    records: list[tuple[str, str, Path, dict | None]],
+) -> str:
+    """Render the per-repository recorded test freshness table and ``VREP__*`` needs."""
+    lines: list[str] = [
+        ".. list-table:: Recorded Verification Runs & Version Freshness",
+        "   :header-rows: 1",
+        "   :widths: 20 12 12 18 18 20",
+        "",
+        "   * - Repository",
+        "     - Tested Version",
+        "     - Code Commit",
+        "     - Freshness",
+        "     - Recorded (UTC)",
+        "     - Summary",
+    ]
+    vrep_blocks: list[str] = []
+
+    for short_name, repo_name, repo_dir, payload in records:
+        if not payload:
+            lines.extend([
+                f"   * - ``{repo_name}``",
+                "     - —",
+                "     - —",
+                "     - Not recorded",
+                "     - —",
+                "     - Run ``record_test_results.py``",
+            ])
+            continue
+
+        semver = str(payload.get("semver") or "v0.0.0")
+        raw_ver = str(payload.get("version") or semver)
+        rec_code = str(payload.get("code_commit") or payload.get("git_commit") or "")
+        short_code = rec_code[:7] if rec_code and rec_code != "unknown" else "unknown"
+        cur_code = detect_current_code_commit(repo_dir)
+        git_dirty = bool(payload.get("git_dirty", False))
+        ts = str(payload.get("timestamp_utc") or "—")
+
+        if git_dirty:
+            freshness = "Dirty tree at test time"
+        elif cur_code and rec_code and cur_code == rec_code:
+            freshness = "Up to date"
+        elif cur_code and rec_code:
+            freshness = f"Stale (HEAD code {cur_code[:7]})"
+        else:
+            freshness = "Recorded"
+
+        summ = payload.get("summary") or {}
+        total = int(summ.get("total", 0) or 0)
+        passed = int(summ.get("passed", 0) or 0)
+        failed = int(summ.get("failed", 0) or 0)
+        skipped = int(summ.get("skipped", 0) or 0)
+        pct_str = f"{(passed / total * 100.0):.1f}" if total > 0 else ""
+        if total > 0:
+            summary_cell = f"{passed}/{total} passed ({pct_str}%)"
+            if failed:
+                summary_cell += f", {failed} failed"
+            if skipped:
+                summary_cell += f", {skipped} skipped"
+        else:
+            summary_cell = "0 executed"
+
+        lines.extend([
+            f"   * - ``{repo_name}``",
+            f"     - ``{raw_ver}``",
+            f"     - ``{short_code}``",
+            f"     - {freshness}",
+            f"     - ``{ts}``",
+            f"     - {summary_cell}",
+        ])
+
+        # Emit metamodel-compliant ver_report (VREP__) need
+        vrep_id = f"VREP__{short_name}__{semver.replace('.', '_')}"
+        vrep_status = "valid" if (total > 0 and failed == 0 and not git_dirty) else "draft"
+        cov = payload.get("coverage") or {}
+        env_str = str(payload.get("environment") or "unknown")
+        runner_str = str(payload.get("runner") or payload.get("source_kind") or "recorded")
+
+        blk = [
+            f".. ver_report:: Release Verification Summary {repo_name} {semver}",
+            f"   :id: {vrep_id}",
+            f"   :status: {vrep_status}",
+            f"   :release_version: {semver}",
+            f"   :belongs_to: MOD__{short_name}",
+            f"   :report_artifact: docs/test_results/latest.json",
+            f"   :version: 1",
+            f"   :collapse: true",
+        ]
+        if pct_str:
+            blk.insert(4, f"   :tests_passed_percent: {pct_str}")
+        if cov.get("tarpaulin_percent") is not None:
+            blk.insert(4, f"   :line_coverage_tarpaulin_percent: {cov['tarpaulin_percent']}")
+        if cov.get("llvm_cov_percent") is not None:
+            blk.insert(4, f"   :line_coverage_llvm_percent: {cov['llvm_cov_percent']}")
+        blk.extend([
+            "",
+            f"   Recorded at ``{ts}`` on ``{env_str}`` (code commit ``{short_code}``, "
+            f"freshness: {freshness}) via ``{runner_str}`` — {summary_cell}.",
+            "",
+        ])
+        vrep_blocks.extend(blk)
+
+    lines.append("")
+    if vrep_blocks:
+        lines.extend([
+            "Recorded Release Verification Reports (``VREP__``)",
+            "--------------------------------------------------",
+            "",
+            *vrep_blocks,
+        ])
+    return "\n".join(lines)
 
 
 def load_junit_results(junit_path: Path | None) -> dict[str, tuple[str, str]]:
@@ -818,10 +1066,11 @@ def render_impl_generated_traces_rst(
         return cand
 
     has_tests = bool(utests or itests)
+    display_name = DISPLAY_NAMES.get(short_name, repo_name)
     title = (
-        f"Auto-Extracted {repo_name} Implementation & Test Traces"
+        f"Auto-Extracted {display_name} Implementation & Test Traces"
         if has_tests
-        else f"Auto-Extracted {repo_name} Implementation Traces"
+        else f"Auto-Extracted {display_name} Implementation Traces"
     )
     underline = "=" * len(title)
     lines: list[str] = [
@@ -969,9 +1218,9 @@ def render_generated_traces_rst(
         return cand
 
     lines: list[str] = [
-        "============================================",
-        "Auto-Extracted Rust Implementation & Tests",
-        "============================================",
+        "============================================================",
+        "Auto-Extracted Core Application Implementation & Test Traces",
+        "============================================================",
         "",
         "This page is **automatically generated** by ``scripts/sync_components.py`` from",
         "source and test annotations inside ``aquariumcontrol-core`` (``src/`` and",
@@ -1082,7 +1331,7 @@ def write_missing_repo_placeholder(
 ) -> None:
     """Create a minimal placeholder when a component repo is not checked out."""
     stage_dir.mkdir(parents=True, exist_ok=True)
-    title = f"{repo_name} Docs"
+    title = DISPLAY_NAMES.get(stage_dir.name, repo_name)
     underline = "=" * len(title)
     (stage_dir / "index.rst").write_text(
         f"{underline}\n"
@@ -1221,6 +1470,12 @@ def main() -> int:
         help="Optional directory (e.g. aquariumcontrol-android root) to scan Gradle TEST-*.xml JUnit reports",
     )
     parser.add_argument(
+        "--ios-xcresult-json",
+        type=Path,
+        default=None,
+        help="Optional xcrun xcresulttool JSON export to populate iOS XCTest results",
+    )
+    parser.add_argument(
         "--github-ref",
         default="main",
         help="Git ref used in generated GitHub source/test permalinks (default: main)",
@@ -1231,6 +1486,8 @@ def main() -> int:
         help="Generate placeholder page instead of failing when component repo is absent",
     )
     args = parser.parse_args()
+
+    recorded_summaries: list[tuple[str, str, Path, dict | None]] = []
 
     # 1. Sync aquariumcontrol-core (Rust)
     core_dir: Path = args.core_dir.resolve()
@@ -1246,6 +1503,7 @@ def main() -> int:
             write_missing_repo_placeholder(
                 core_stage, "aquariumcontrol-core", "AQUARIUMCONTROL_CORE_DIR", core_dir
             )
+            recorded_summaries.append(("core", "aquariumcontrol-core", core_dir, None))
         else:
             print(f"[sync_components] ERROR: {core_docs_src} does not exist.", file=sys.stderr)
             return 1
@@ -1254,7 +1512,9 @@ def main() -> int:
 
         valid_sw_ids = parse_valid_sw_req_ids(core_stage / "requirements")
         entries, errors = scan_rust_traces(core_dir, valid_sw_ids)
-        junit_results = load_junit_results(args.junit_xml)
+        core_payload, core_recorded = load_recorded_test_results(core_dir)
+        junit_results = {**core_recorded, **load_junit_results(args.junit_xml)}
+        recorded_summaries.append(("core", "aquariumcontrol-core", core_dir, core_payload))
 
         traces_rst, counts = render_generated_traces_rst(entries, junit_results, args.github_ref)
         (core_stage / "generated_traces.rst").write_text(traces_rst, encoding="utf-8")
@@ -1289,6 +1549,7 @@ def main() -> int:
                 "AQUARIUMCONTROL_RELAYACTUATOR_DIR",
                 ra_dir,
             )
+            recorded_summaries.append(("relayactuator", "aquariumcontrol-relayactuator", ra_dir, None))
         else:
             print(f"[sync_components] ERROR: {ra_docs_src} does not exist.", file=sys.stderr)
             return 1
@@ -1299,7 +1560,10 @@ def main() -> int:
         ra_impl_entries, ra_impl_errors = scan_cpp_traces(ra_dir, ra_sw_ids)
         ra_test_entries, ra_test_errors = scan_python_test_traces(ra_dir, ra_sw_ids)
         ra_errors = ra_impl_errors + ra_test_errors
-        ra_junit_results = load_junit_results(args.relayactuator_junit_xml)
+        ra_payload, ra_recorded = load_recorded_test_results(ra_dir)
+        ra_junit_results = {**ra_recorded, **load_junit_results(args.relayactuator_junit_xml)}
+        apply_results_to_manual_verification_rst(ra_stage / "verification.rst", ra_junit_results)
+        recorded_summaries.append(("relayactuator", "aquariumcontrol-relayactuator", ra_dir, ra_payload))
         ra_traces_rst, ra_counts = render_impl_generated_traces_rst(
             repo_name="aquariumcontrol-relayactuator",
             short_name="relayactuator",
@@ -1327,14 +1591,18 @@ def main() -> int:
             return 1
 
     # 3. Sync aquariumcontrol-database (MariaDB SQL & cleanup scripts)
+    db_dir = args.database_dir.resolve()
     if sync_plain_docs_repo(
-        repo_dir=args.database_dir.resolve(),
+        repo_dir=db_dir,
         stage_name="database",
         repo_name="aquariumcontrol-database",
         env_var="AQUARIUMCONTROL_DATABASE_DIR",
         allow_missing=args.allow_missing,
     ) != 0:
         return 1
+    db_payload, db_recorded = load_recorded_test_results(db_dir)
+    apply_results_to_manual_verification_rst(STAGING_ROOT / "database" / "verification.rst", db_recorded)
+    recorded_summaries.append(("database", "aquariumcontrol-database", db_dir, db_payload))
 
     # 4. Sync aquariumcontrol-api (PHP REST API)
     api_dir: Path = args.api_dir.resolve()
@@ -1353,6 +1621,7 @@ def main() -> int:
                 "AQUARIUMCONTROL_API_DIR",
                 api_dir,
             )
+            recorded_summaries.append(("api", "aquariumcontrol-api", api_dir, None))
         else:
             print(f"[sync_components] ERROR: {api_docs_src} does not exist.", file=sys.stderr)
             return 1
@@ -1363,7 +1632,9 @@ def main() -> int:
         api_impl_entries, api_impl_errors = scan_php_traces(api_dir, api_sw_ids)
         api_test_entries, api_test_errors = scan_hurl_traces(api_dir, api_sw_ids)
         api_errors = api_impl_errors + api_test_errors
-        api_junit_results = load_junit_results(args.api_junit_xml)
+        api_payload, api_recorded = load_recorded_test_results(api_dir)
+        api_junit_results = {**api_recorded, **load_junit_results(args.api_junit_xml)}
+        recorded_summaries.append(("api", "aquariumcontrol-api", api_dir, api_payload))
         api_traces_rst, api_counts = render_impl_generated_traces_rst(
             repo_name="aquariumcontrol-api",
             short_name="api",
@@ -1407,6 +1678,7 @@ def main() -> int:
                 "AQUARIUMCONTROL_WEBSITE_DIR",
                 web_dir,
             )
+            recorded_summaries.append(("website", "aquariumcontrol-website", web_dir, None))
         else:
             print(f"[sync_components] ERROR: {web_docs_src} does not exist.", file=sys.stderr)
             return 1
@@ -1415,6 +1687,9 @@ def main() -> int:
 
         web_sw_ids = parse_valid_sw_req_ids(web_stage / "requirements")
         web_entries, web_errors = scan_html_js_traces(web_dir, web_sw_ids)
+        web_payload, web_recorded = load_recorded_test_results(web_dir)
+        apply_results_to_manual_verification_rst(web_stage / "verification.rst", web_recorded)
+        recorded_summaries.append(("website", "aquariumcontrol-website", web_dir, web_payload))
         web_traces_rst, web_counts = render_impl_generated_traces_rst(
             repo_name="aquariumcontrol-website",
             short_name="website",
@@ -1455,6 +1730,7 @@ def main() -> int:
                 "AQUARIUMCONTROL_ANDROID_DIR",
                 android_dir,
             )
+            recorded_summaries.append(("android", "aquariumcontrol-android", android_dir, None))
         else:
             print(f"[sync_components] ERROR: {android_docs_src} does not exist.", file=sys.stderr)
             return 1
@@ -1463,7 +1739,9 @@ def main() -> int:
 
         android_sw_ids = parse_valid_sw_req_ids(android_stage / "requirements")
         android_entries, android_errors = scan_kotlin_traces(android_dir, android_sw_ids)
-        android_junit = load_gradle_junit_results(args.android_junit_dir)
+        android_payload, android_recorded = load_recorded_test_results(android_dir)
+        android_junit = {**android_recorded, **load_gradle_junit_results(args.android_junit_dir)}
+        recorded_summaries.append(("android", "aquariumcontrol-android", android_dir, android_payload))
         android_traces_rst, android_counts = render_impl_generated_traces_rst(
             repo_name="aquariumcontrol-android",
             short_name="android",
@@ -1507,6 +1785,7 @@ def main() -> int:
                 "AQUARIUMCONTROL_IOS_DIR",
                 ios_dir,
             )
+            recorded_summaries.append(("ios", "aquariumcontrol-ios", ios_dir, None))
         else:
             print(f"[sync_components] ERROR: {ios_docs_src} does not exist.", file=sys.stderr)
             return 1
@@ -1515,6 +1794,9 @@ def main() -> int:
 
         ios_sw_ids = parse_valid_sw_req_ids(ios_stage / "requirements")
         ios_entries, ios_errors = scan_swift_traces(ios_dir, ios_sw_ids)
+        ios_payload, ios_recorded = load_recorded_test_results(ios_dir)
+        ios_results = {**ios_recorded, **load_ios_xcresult_json(args.ios_xcresult_json)}
+        recorded_summaries.append(("ios", "aquariumcontrol-ios", ios_dir, ios_payload))
         ios_traces_rst, ios_counts = render_impl_generated_traces_rst(
             repo_name="aquariumcontrol-ios",
             short_name="ios",
@@ -1522,6 +1804,7 @@ def main() -> int:
             entries=ios_entries,
             github_ref=args.github_ref,
             utest_framework="xctest",
+            junit_results=ios_results,
         )
         (ios_stage / "generated_traces.rst").write_text(ios_traces_rst, encoding="utf-8")
 
@@ -1539,6 +1822,11 @@ def main() -> int:
             for item in ios_errors[:20]:
                 print(f"  - {item}", file=sys.stderr)
             return 1
+
+    # 8. Emit cross-repository verification summary & VREP__ needs
+    STAGING_ROOT.mkdir(parents=True, exist_ok=True)
+    summary_rst = render_verification_summary_rst(recorded_summaries)
+    (STAGING_ROOT / "verification_summary.inc").write_text(summary_rst, encoding="utf-8")
 
     return 0
 
