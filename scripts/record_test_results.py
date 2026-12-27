@@ -158,6 +158,38 @@ def parse_junit_input(junit_path: Path) -> tuple[dict[str, dict[str, str]], dict
                     for key in (sname, simple):
                         cases[key] = {"result": st, "message": msg}
 
+            # Also aggregate by <testcase classname="..."> so engines that wrap
+            # multiple classes in one suite (e.g. Preview Screenshot Test Engine)
+            # map cleanly to their Kotlin test class names.
+            by_class: dict[str, list[str]] = {}
+            for tc in suite.findall("testcase"):
+                cname = tc.attrib.get("classname", "")
+                if not cname or "." not in cname:
+                    continue
+                if tc.find("failure") is not None or tc.find("error") is not None:
+                    tc_st = "failed"
+                elif tc.find("skipped") is not None:
+                    tc_st = "skipped"
+                else:
+                    tc_st = "passed"
+                by_class.setdefault(cname, []).append(tc_st)
+
+            for cname, statuses in by_class.items():
+                csimple = cname.split(".")[-1]
+                failed_cnt = statuses.count("failed")
+                skipped_cnt = statuses.count("skipped")
+                if failed_cnt > 0:
+                    cst = "failed"
+                    cmsg = f"{failed_cnt} failure(s) of {len(statuses)} tests"
+                elif skipped_cnt == len(statuses):
+                    cst = "skipped"
+                    cmsg = f"all {len(statuses)} tests skipped"
+                else:
+                    cst = "passed"
+                    cmsg = ""
+                for key in (cname, csimple):
+                    cases[key] = {"result": cst, "message": cmsg}
+
         for tc in root.iter("testcase"):
             name = tc.attrib.get("name", "")
             tc_id = tc.attrib.get("id", "")

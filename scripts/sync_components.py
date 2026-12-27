@@ -1096,6 +1096,41 @@ def load_gradle_junit_results(junit_dir: Path | None) -> dict[str, tuple[str, st
             for key in (sname, simple):
                 if key:
                     results[key] = status
+
+            # Also aggregate by <testcase classname="..."> so engines that wrap
+            # multiple classes in one suite (e.g. Preview Screenshot Test Engine)
+            # map cleanly to their Kotlin test class names.
+            by_class: dict[str, list[tuple[str, str]]] = {}
+            for tc in suite.findall("testcase"):
+                cname = tc.attrib.get("classname", "")
+                if not cname:
+                    continue
+                fail_el = tc.find("failure")
+                err_el = tc.find("error")
+                skip_el = tc.find("skipped")
+                if fail_el is not None:
+                    tc_res = ("failed", (fail_el.attrib.get("message") or fail_el.text or "").strip())
+                elif err_el is not None:
+                    tc_res = ("failed", (err_el.attrib.get("message") or err_el.text or "").strip())
+                elif skip_el is not None:
+                    tc_res = ("skipped", (skip_el.attrib.get("message") or "").strip())
+                else:
+                    tc_res = ("passed", "")
+                by_class.setdefault(cname, []).append(tc_res)
+
+            for cname, tc_list in by_class.items():
+                csimple = cname.split(".")[-1]
+                failed_tc = [r for r in tc_list if r[0] == "failed"]
+                skipped_tc = [r for r in tc_list if r[0] == "skipped"]
+                if failed_tc:
+                    cstatus = ("failed", f"{len(failed_tc)} failure(s) of {len(tc_list)} tests")
+                elif len(skipped_tc) == len(tc_list):
+                    cstatus = ("skipped", f"all {len(tc_list)} tests skipped")
+                else:
+                    cstatus = ("passed", "")
+                for key in (cname, csimple):
+                    if key:
+                        results[key] = cstatus
     return results
 
 
@@ -1842,6 +1877,7 @@ def main() -> int:
         entries, errors = scan_rust_traces(core_dir, valid_sw_ids)
         core_payload, core_recorded = load_recorded_test_results(core_dir)
         junit_results = {**core_recorded, **load_junit_results(args.junit_xml)}
+        apply_results_to_manual_verification_rst(core_stage / "verification.rst", junit_results)
         recorded_summaries.append(("core", "aquariumcontrol-core", core_dir, core_payload))
 
         traces_rst, counts = render_generated_traces_rst(entries, junit_results, args.github_ref)
@@ -2077,6 +2113,7 @@ def main() -> int:
             entries=android_entries,
             github_ref=args.github_ref,
             utest_framework="junit_gradle",
+            itest_framework="junit_gradle",
             junit_results=android_junit,
         )
         (android_stage / "generated_traces.rst").write_text(android_traces_rst, encoding="utf-8")
@@ -2085,7 +2122,8 @@ def main() -> int:
             f"[sync_components] Synced aquariumcontrol-android: "
             f"{len(android_sw_ids)} sw_req, "
             f"{android_counts['impl']} code_impl, "
-            f"{android_counts['utest']} unit test_case"
+            f"{android_counts['utest']} unit test_case, "
+            f"{android_counts['itest']} integration test_case"
         )
         if android_errors:
             print(
