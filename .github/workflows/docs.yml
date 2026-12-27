@@ -58,6 +58,12 @@ jobs:
           repository: aquariumcontrol/aquariumcontrol-ios
           path: aquariumcontrol-ios
 
+      - name: Checkout aquariumcontrol-e2e (for cross-repo System E2E recorded results)
+        uses: actions/checkout@v4
+        with:
+          repository: aquariumcontrol/aquariumcontrol-e2e
+          path: aquariumcontrol-e2e
+
       - name: Install Graphviz and PlantUML
         run: sudo apt-get update && sudo apt-get install -y graphviz plantuml
 
@@ -82,4 +88,4 @@ jobs:
       - name: Sync components, render metamodel diagram, build HTML, and validate
         working-directory: aquariumcontrol-doc
         run: |
-          make strict CORE_DIR=../aquariumcontrol-core RELAYACTUATOR_DIR=../aquariumcontrol-relayactuator DATABASE_DIR=../aquariumcontrol-database API_DIR=../aquariumcontrol-api WEBSITE_DIR=../aquariumcontrol-website ANDROID_DIR=../aquariumcontrol-android IOS_DIR=../aquariumcontrol-ios
+          make strict CORE_DIR=../aquariumcontrol-core RELAYACTUATOR_DIR=../aquariumcontrol-relayactuator DATABASE_DIR=../aquariumcontrol-database API_DIR=../aquariumcontrol-api WEBSITE_DIR=../aquariumcontrol-website ANDROID_DIR=../aquariumcontrol-android IOS_DIR=../aquariumcontrol-ios E2E_DIR=../aquariumcontrol-e2e

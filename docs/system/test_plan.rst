@@ -14,11 +14,12 @@ version-linked test results into the traceability dashboard, see
 :doc:`/development/test_recording`.
 
 .. note::
-   Formal Level-1 end-to-end system test cases (``TC__sys__*`` verifying
-   ``SYS_REQ__*`` across repository boundaries) will be added to this plan in a
-   subsequent step. Live cross-level linkage statistics and per-component test
-   status are aggregated on the :doc:`/release_dashboard/index`, with detailed
-   gap tables and matrices on :doc:`traceability`.
+   Phase 1 Level-1 cross-repository system E2E test cases (``TC__sys__*``
+   exercising KMP ``:shared`` ↔ PHP REST API ↔ MariaDB) are integrated below
+   and documented in :doc:`/development/e2e_testing`. Live cross-level linkage
+   statistics and per-component test status are aggregated on the
+   :doc:`/release_dashboard/index`, with detailed gap tables and matrices on
+   :doc:`traceability`.
 
 Verification Architecture & V-Model
 ===================================
@@ -273,3 +274,20 @@ Known Limitations & Accepted Risks
   statically by ``check_website_api_contract.py``, heavyweight browser
   automation (e.g. Playwright/Cypress) is intentionally omitted in favor of the
   manual browser smoke checklist.
+
+Level-1 Cross-Repository System E2E Test Cases (``TC__sys__``)
+==============================================================
+
+Automated cross-repository end-to-end tests orchestrated by
+``aquariumcontrol-e2e`` (Phase 1: KMP ``:shared`` JVM ↔ PHP REST API ↔ MariaDB
+— see :doc:`/development/e2e_testing` for architecture and execution commands).
+
+.. needtable::
+   :filter: type == 'test_case' and test_level == 'system'
+   :columns: id; title; result; fully_verifies
+   :style: table
+
+Auto-Extracted System E2E Traces
+--------------------------------
+
+.. include:: /_components/system_e2e_traces.inc

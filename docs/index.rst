@@ -66,6 +66,10 @@ All software repositories are aggregated as Git submodules under the umbrella re
      - :doc:`Debian package <operations/debian_package>` & :doc:`systemd startup <operations/systemd_autostart>`
      - Bash / Debian
      - ``dpkg-deb``
+   * - ``aquariumcontrol-e2e``
+     - :doc:`Cross-repository E2E test harness <development/e2e_testing>` (Docker Compose + KMP JVM)
+     - Bash / Docker / Kotlin
+     - Docker Compose / Gradle
    * - ``aquariumcontrol-doc``
      - System-level documentation hub, metamodel, Level-1 requirements & architecture
      - RST / YAML / DOT

@@ -40,6 +40,7 @@ REPO_MAP = {
     "website": "aquariumcontrol-website",
     "android": "aquariumcontrol-android",
     "ios": "aquariumcontrol-ios",
+    "e2e": "aquariumcontrol-e2e",
 }
 
 SEMVER_RE = re.compile(r"^v?(\d+)\.(\d+)(?:\.(\d+))?")

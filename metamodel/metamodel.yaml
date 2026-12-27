@@ -14,7 +14,7 @@ needs_types_base_options:
     # Link to verifying test source or report
     testlink: ^(https://github\.com/.*|[a-zA-Z0-9_./-]+(:\d+)?)$
     # Owning repository name (replaces S-CORE's bazel_module/bazel_target/bazel_type)
-    repo: ^aquariumcontrol-(core|database|api|website|ios|android|relayactuator|debian|doc)$
+    repo: ^aquariumcontrol-(core|database|api|website|ios|android|relayactuator|debian|doc|e2e)$
   mandatory_options:
     # Monotonic integer revision for change tracking
     version: ^[0-9]+$
@@ -193,7 +193,7 @@ needs_types:
     prefix: MOD__
     mandatory_options:
       id: ^MOD__[a-z0-9_]+$
-      repo: ^aquariumcontrol-(core|database|api|website|ios|android|relayactuator|debian|doc)$
+      repo: ^aquariumcontrol-(core|database|api|website|ios|android|relayactuator|debian|doc|e2e)$
       language: ^(rust|kotlin|swift|php|javascript|sql|cpp_arduino|bash)$
       status: ^(draft|valid|invalid)$
       safety: ^(none|livestock|property)$
@@ -218,7 +218,7 @@ needs_types:
     prefix: COMP__
     mandatory_options:
       id: ^COMP__[a-z0-9_]+(__[a-z0-9_]+)?$
-      repo: ^aquariumcontrol-(core|database|api|website|ios|android|relayactuator|debian|doc)$
+      repo: ^aquariumcontrol-(core|database|api|website|ios|android|relayactuator|debian|doc|e2e)$
       language: ^(rust|kotlin|swift|php|javascript|sql|cpp_arduino|bash)$
       status: ^(draft|valid|invalid)$
       safety: ^(none|livestock|property)$
@@ -247,7 +247,7 @@ needs_types:
       view_type: ^(static|dynamic|state_machine)$
       status: ^(draft|valid|invalid)$
     mandatory_links:
-      belongs_to: sw_mod, comp
+      belongs_to: sw_mod, comp, sys_arc
     optional_links:
       uses: arc_int
       fulfils: sw_req
@@ -315,7 +315,7 @@ needs_types:
     prefix: IMPL__
     mandatory_options:
       id: ^IMPL__[a-z0-9_]+__[a-z0-9_]+$
-      repo: ^aquariumcontrol-(core|database|api|website|ios|android|relayactuator|debian|doc)$
+      repo: ^aquariumcontrol-(core|database|api|website|ios|android|relayactuator|debian|doc|e2e)$
       language: ^(rust|kotlin|swift|php|javascript|sql|cpp_arduino|bash)$
       file: ^.+$
       line: ^[0-9]+$
@@ -371,7 +371,7 @@ needs_types:
       line_coverage_llvm_percent: ^(100|[1-9]?[0-9])(\.[0-9]+)?$
       report_artifact: ^.*$
     mandatory_links:
-      belongs_to: sw_mod, comp
+      belongs_to: sw_mod, comp, sys_arc
     optional_links:
       evidence: test_case
     tags:

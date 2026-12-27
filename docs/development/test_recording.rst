@@ -272,7 +272,26 @@ Prerequisites: macOS with Xcode CLI tools, Git LFS checked out
      --environment "macOS Xcode iPhone 17 Simulator (iOS 27.2)" \
      --runner "xcodebuild test -scheme AquariumControl -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.2' -parallel-testing-enabled NO"
 
-8. Rebuild & Verify Central Documentation Dashboard
+8. ``aquariumcontrol-e2e`` (Cross-Repository System E2E Suite)
+--------------------------------------------------------------
+
+Prerequisites: Docker with Compose v2, JDK 21, and sibling checkouts of
+``aquariumcontrol-database``, ``aquariumcontrol-api``, and
+``aquariumcontrol-android`` (:doc:`e2e_testing`).
+
+.. code-block:: bash
+
+   cd aquariumcontrol-e2e
+   ./scripts/run_phase1.sh
+
+   cd ../aquariumcontrol-doc
+   .venv/bin/python scripts/record_test_results.py \
+     --repo e2e \
+     --junit ../aquariumcontrol-e2e/build/test-results \
+     --environment "Docker MariaDB 11 + php:8.2-apache + KMP JVM" \
+     --runner "./scripts/run_phase1.sh"
+
+9. Rebuild & Verify Central Documentation Dashboard
 ---------------------------------------------------
 
 After recording results for one or more repositories (and committing each

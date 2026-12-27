@@ -241,9 +241,10 @@ def _render_section(
         tc_pass = sum(1 for t in tests if t.get("result") == "passed")
         tc_fail = sum(1 for t in tests if t.get("result") == "failed")
         tc_open = len(tests) - tc_pass
+        vrep_total_suites = len(COMPONENT_REPOS) + 1  # 7 component repos + System E2E
         vrep_valid = sum(1 for v in vreps if v.get("status") == "valid")
         tc_cls = "rd-fail" if tc_fail > 0 else _pct_class(tc_pass, len(tests))
-        vrep_cls = _pct_class(vrep_valid, len(COMPONENT_REPOS))
+        vrep_cls = _pct_class(vrep_valid, vrep_total_suites)
 
         rows = [
             (
@@ -302,10 +303,10 @@ def _render_section(
             ),
             (
                 [
-                    _make_cell("Recorded Component Verification Reports (VREP__)", bold=True),
-                    _make_cell(f"{len(vreps)} / {len(COMPONENT_REPOS)} repos ({vrep_valid} valid)", css_class="rd-num"),
-                    _make_cell(str(len(COMPONENT_REPOS) - len(vreps)), css_class="rd-num"),
-                    _make_cell(_pct(vrep_valid, len(COMPONENT_REPOS)), css_class=f"rd-num {vrep_cls}"),
+                    _make_cell("Recorded Verification Reports (VREP__)", bold=True),
+                    _make_cell(f"{len(vreps)} / {vrep_total_suites} suites ({vrep_valid} valid)", css_class="rd-num"),
+                    _make_cell(str(vrep_total_suites - len(vreps)), css_class="rd-num"),
+                    _make_cell(_pct(vrep_valid, vrep_total_suites), css_class=f"rd-num {vrep_cls}"),
                 ],
                 "",
             ),
@@ -369,13 +370,15 @@ def _render_section(
     if section == "linkage-verification":
         unit_tcs = [t for t in tests if t.get("test_level") == "unit"]
         integ_tcs = [t for t in tests if t.get("test_level") == "integration"]
+        sys_tcs = [t for t in tests if t.get("test_level") == "system"]
         manual_tcs = [t for t in tests if t.get("test_level") == "manual"]
         rows = [
             _linkage_row(_make_code_label("Code Implementation", "code_impl"), "Implements software requirement (implements)", impls, lambda n: _nonempty(n, "implements")),
             _linkage_row(_make_code_label("Unit Test Case", "unit"), "Verifies requirement (fully_verifies / partially_verifies)", unit_tcs, lambda n: _nonempty(n, "fully_verifies") or _nonempty(n, "partially_verifies")),
             _linkage_row(_make_code_label("Integration Test Case", "integration"), "Verifies requirement (fully_verifies / partially_verifies)", integ_tcs, lambda n: _nonempty(n, "fully_verifies") or _nonempty(n, "partially_verifies")),
+            _linkage_row(_make_code_label("System E2E Test Case", "system"), "Verifies system requirement (fully_verifies / partially_verifies)", sys_tcs, lambda n: _nonempty(n, "fully_verifies") or _nonempty(n, "partially_verifies"), show_pct=bool(sys_tcs)),
             _linkage_row(_make_code_label("Manual / Bench Test Case", "manual"), "Verifies requirement (fully_verifies / partially_verifies)", manual_tcs, lambda n: _nonempty(n, "fully_verifies") or _nonempty(n, "partially_verifies")),
-            _linkage_row(_make_code_label("Release Verification Report", "ver_report"), "Belongs to software module (belongs_to)", vreps, lambda n: _nonempty(n, "belongs_to"), show_pct=bool(vreps)),
+            _linkage_row(_make_code_label("Release Verification Report", "ver_report"), "Belongs to module / system architecture (belongs_to)", vreps, lambda n: _nonempty(n, "belongs_to"), show_pct=bool(vreps)),
         ]
         return _build_table(
             ["Element Type", "Linkage Relation", "Total", "Linked", "Unlinked", "Linkage"],
@@ -445,11 +448,17 @@ def _render_section(
 
     # section == "test-status"
     rows = []
-    tot_u = tot_i = tot_m = tot_all = tot_pass = tot_fail = tot_skip = tot_nr = 0
-    for short_name, repo_name, display_name in COMPONENT_REPOS:
+    tot_u = tot_i = tot_s = tot_m = tot_all = tot_pass = tot_fail = tot_skip = tot_nr = 0
+    test_suites: list[tuple[str, str, str, str]] = [
+        (sn, rn, dn, f"_components/{sn}/verification")
+        for sn, rn, dn in COMPONENT_REPOS
+    ] + [("e2e", "aquariumcontrol-e2e", "System E2E", "system/test_plan")]
+
+    for short_name, repo_name, display_name, target_doc in test_suites:
         r_tcs = [t for t in tests if t.get("repo") == repo_name]
         u = sum(1 for t in r_tcs if t.get("test_level") == "unit")
         i = sum(1 for t in r_tcs if t.get("test_level") == "integration")
+        s = sum(1 for t in r_tcs if t.get("test_level") == "system")
         m = sum(1 for t in r_tcs if t.get("test_level") == "manual")
         p = sum(1 for t in r_tcs if t.get("result") == "passed")
         f = sum(1 for t in r_tcs if t.get("result") == "failed")
@@ -458,6 +467,7 @@ def _render_section(
 
         tot_u += u
         tot_i += i
+        tot_s += s
         tot_m += m
         tot_all += len(r_tcs)
         tot_pass += p
@@ -470,9 +480,10 @@ def _render_section(
         rows.append(
             (
                 [
-                    _make_cell(_make_doc_link(app, fromdocname, f"_components/{short_name}/verification", display_name)),
+                    _make_cell(_make_doc_link(app, fromdocname, target_doc, display_name)),
                     _make_cell(str(u), css_class="rd-num"),
                     _make_cell(str(i), css_class="rd-num"),
+                    _make_cell(str(s), css_class="rd-num"),
                     _make_cell(str(m), css_class="rd-num"),
                     _make_cell(str(len(r_tcs)), css_class="rd-num"),
                     _make_cell(str(p), css_class="rd-num"),
@@ -493,6 +504,7 @@ def _render_section(
                 _make_cell("Total", bold=True),
                 _make_cell(str(tot_u), bold=True, css_class="rd-num"),
                 _make_cell(str(tot_i), bold=True, css_class="rd-num"),
+                _make_cell(str(tot_s), bold=True, css_class="rd-num"),
                 _make_cell(str(tot_m), bold=True, css_class="rd-num"),
                 _make_cell(str(tot_all), bold=True, css_class="rd-num"),
                 _make_cell(str(tot_pass), bold=True, css_class="rd-num"),
@@ -505,8 +517,8 @@ def _render_section(
         )
     )
     return _build_table(
-        ["Component", "Unit", "Integ.", "Manual", "Total", "Passed", "Failed", "Skipped", "Not Run", "Pass Rate"],
-        [19, 8, 8, 8, 8, 10, 9, 9, 10, 11],
+        ["Component / Suite", "Unit", "Integ.", "System", "Manual", "Total", "Passed", "Failed", "Skipped", "Not Run", "Pass Rate"],
+        [18, 7, 7, 8, 8, 8, 9, 8, 8, 9, 10],
         rows,
     )
 

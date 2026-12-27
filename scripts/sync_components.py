@@ -47,11 +47,17 @@ DISPLAY_NAMES: dict[str, str] = {
     "website": "Website",
     "android": "Android App",
     "ios": "iOS App",
+    "e2e": "System E2E",
 }
 
-# Native Sphinx-Needs trace tags in Rust comments
+# Native Sphinx-Needs trace tags in Rust/component comments
 TRACE_TAG_RE = re.compile(
     r"\[(impl|utest|itest)->(SW_REQ__[a-z0-9_]+__[a-z0-9_]+)\]"
+)
+
+# Level-1 cross-repository system E2E trace tags
+SYSTEM_TRACE_TAG_RE = re.compile(
+    r"\[stest->(SYS_REQ__[a-z0-9_]+__[a-z0-9_]+)\]"
 )
 
 # Guard against accidental reintroduction of retired OpenFastTrace tags
@@ -483,7 +489,8 @@ def render_verification_summary_rst(
 
     for short_name, repo_name, repo_dir, payload in records:
         display_name = DISPLAY_NAMES.get(short_name, repo_name)
-        comp_link = f":doc:`{display_name} </_components/{short_name}/verification>`"
+        target_doc = "/system/test_plan" if short_name == "e2e" else f"/_components/{short_name}/verification"
+        comp_link = f":doc:`{display_name} <{target_doc}>`"
         if not payload:
             lines.extend([
                 f"   * - {comp_link}",
@@ -543,12 +550,13 @@ def render_verification_summary_rst(
         env_str = str(payload.get("environment") or "unknown")
         runner_str = str(payload.get("runner") or payload.get("source_kind") or "recorded")
 
+        belongs_to_target = "SYS_ARC__system__deployment" if short_name == "e2e" else f"MOD__{short_name}"
         blk = [
             f".. ver_report:: Release Verification Summary {repo_name} {semver}",
             f"   :id: {vrep_id}",
             f"   :status: {vrep_status}",
             f"   :release_version: {semver}",
-            f"   :belongs_to: MOD__{short_name}",
+            f"   :belongs_to: {belongs_to_target}",
             f"   :report_artifact: docs/test_results/latest.json",
             f"   :version: 1",
             f"   :collapse: true",
@@ -1325,6 +1333,112 @@ def render_generated_traces_rst(
     return "\n".join(lines), counts
 
 
+def parse_valid_sys_req_ids(sys_req_rst: Path) -> set[str]:
+    """Extract all valid ``SYS_REQ__*`` IDs from ``docs/system/requirements.rst``."""
+    ids: set[str] = set()
+    if not sys_req_rst.exists():
+        return ids
+    text = sys_req_rst.read_text(encoding="utf-8")
+    for m in re.finditer(r"^\s*:id:\s*(SYS_REQ__[a-z0-9_]+__[a-z0-9_]+)\s*$", text, re.M):
+        ids.add(m.group(1))
+    return ids
+
+
+def scan_system_e2e_traces(
+    android_dir: Path,
+    valid_sys_ids: set[str],
+) -> tuple[list[TraceEntry], list[str]]:
+    """Scan KMP ``shared/src/jvmTest/**/e2e/*.kt`` for ``[stest->SYS_REQ__...]`` tags."""
+    entries: list[TraceEntry] = []
+    errors: list[str] = []
+    e2e_root = android_dir / "shared" / "src" / "jvmTest" / "kotlin"
+    if not e2e_root.exists():
+        return entries, errors
+
+    kt_files = sorted(p for p in e2e_root.rglob("*.kt") if "e2e" in p.parts)
+    for kt_file in kt_files:
+        rel_file = kt_file.relative_to(android_dir).as_posix()
+        lines = kt_file.read_text(encoding="utf-8").splitlines()
+        grouped: OrderedDict[tuple[str, int], list[str]] = OrderedDict()
+
+        for idx, line in enumerate(lines):
+            matches = SYSTEM_TRACE_TAG_RE.findall(line)
+            if not matches:
+                continue
+            symbol, sym_line = resolve_kotlin_symbol(lines, idx)
+            key = (symbol, sym_line)
+            bucket = grouped.setdefault(key, [])
+            for target_id in matches:
+                if valid_sys_ids and target_id not in valid_sys_ids:
+                    errors.append(
+                        f"{rel_file}:{idx + 1}: unknown system requirement ID '{target_id}'"
+                    )
+                elif target_id not in bucket:
+                    bucket.append(target_id)
+
+        for (symbol, sym_line), targets in grouped.items():
+            if targets:
+                entries.append(
+                    TraceEntry(
+                        kind="stest",
+                        rel_file=rel_file,
+                        line=sym_line,
+                        symbol=symbol,
+                        targets=targets,
+                    )
+                )
+
+    return entries, errors
+
+
+def render_system_e2e_traces_inc(
+    entries: list[TraceEntry],
+    junit_results: dict[str, tuple[str, str]],
+    github_ref: str,
+) -> str:
+    """Render Level-1 ``TC__sys__*`` system E2E test_case needs into an RST include."""
+    if not entries:
+        return (
+            ".. note::\n\n"
+            "   No Level-1 ``[stest->SYS_REQ__...]`` traces were found during this build.\n"
+        )
+
+    github_base = f"https://github.com/aquariumcontrol/aquariumcontrol-android/blob/{github_ref}"
+    used_ids: set[str] = set()
+    lines: list[str] = []
+
+    for e in entries:
+        sym_clean = sanitize_ident(e.symbol)
+        cand = f"TC__sys__{sym_clean}"
+        if cand in used_ids:
+            cand = f"{cand}_l{e.line}"
+        used_ids.add(cand)
+        url = f"{github_base}/{e.rel_file}#L{e.line}"
+        res_status, res_text = junit_results.get(e.symbol) or ("not_run", "")
+        lines.extend([
+            f".. test_case:: {e.symbol}",
+            f"   :id: {cand}",
+            f"   :repo: aquariumcontrol-e2e",
+            f"   :test_level: system",
+            f"   :framework: junit_gradle",
+            f"   :name: {e.symbol}",
+            f"   :file: {e.rel_file}",
+            f"   :line: {e.line}",
+            f"   :result: {res_status}",
+            f"   :testlink: {url}",
+            f"   :fully_verifies: {', '.join(e.targets)}",
+            f"   :tags: system_e2e",
+            f"   :version: 1",
+            f"   :collapse: true",
+        ])
+        if res_text:
+            clean_msg = " ".join(res_text.splitlines())[:200]
+            lines.append(f"   :result_text: {clean_msg}")
+        lines.append("")
+
+    return "\n".join(lines)
+
+
 def write_missing_repo_placeholder(
     stage_dir: Path,
     repo_name: str,
@@ -1404,6 +1518,10 @@ def main() -> int:
         "AQUARIUMCONTROL_IOS_DIR",
         str((DOC_REPO_ROOT.parent / "aquariumcontrol-ios").resolve()),
     )
+    default_e2e = os.environ.get(
+        "AQUARIUMCONTROL_E2E_DIR",
+        str((DOC_REPO_ROOT.parent / "aquariumcontrol-e2e").resolve()),
+    )
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--core-dir",
@@ -1448,6 +1566,12 @@ def main() -> int:
         help="Path to local aquariumcontrol-ios checkout (default: ../aquariumcontrol-ios)",
     )
     parser.add_argument(
+        "--e2e-dir",
+        type=Path,
+        default=Path(default_e2e),
+        help="Path to local aquariumcontrol-e2e checkout (default: ../aquariumcontrol-e2e)",
+    )
+    parser.add_argument(
         "--junit-xml",
         type=Path,
         default=None,
@@ -1476,6 +1600,12 @@ def main() -> int:
         type=Path,
         default=None,
         help="Optional xcrun xcresulttool JSON export to populate iOS XCTest results",
+    )
+    parser.add_argument(
+        "--e2e-junit-dir",
+        type=Path,
+        default=None,
+        help="Optional JUnit XML directory from aquariumcontrol-e2e to populate TC__sys__* results",
     )
     parser.add_argument(
         "--github-ref",
@@ -1825,8 +1955,29 @@ def main() -> int:
                 print(f"  - {item}", file=sys.stderr)
             return 1
 
-    # 8. Emit cross-repository verification summary & VREP__ needs
+    # 8. Extract Level-1 cross-repository system E2E traces (TC__sys__*)
+    e2e_dir: Path = args.e2e_dir.resolve()
+    valid_sys_ids = parse_valid_sys_req_ids(DOC_REPO_ROOT / "docs" / "system" / "requirements.rst")
+    e2e_entries, e2e_errors = scan_system_e2e_traces(android_dir, valid_sys_ids)
+    e2e_payload, e2e_recorded = load_recorded_test_results(e2e_dir)
+    e2e_junit = {**e2e_recorded, **load_gradle_junit_results(args.e2e_junit_dir)}
+    recorded_summaries.append(("e2e", "aquariumcontrol-e2e", e2e_dir, e2e_payload))
     STAGING_ROOT.mkdir(parents=True, exist_ok=True)
+    (STAGING_ROOT / "system_e2e_traces.inc").write_text(
+        render_system_e2e_traces_inc(e2e_entries, e2e_junit, args.github_ref),
+        encoding="utf-8",
+    )
+    print(f"[sync_components] Synced aquariumcontrol-e2e: {len(e2e_entries)} system test_case")
+    if e2e_errors:
+        print(
+            f"[sync_components] ERROR: {len(e2e_errors)} system E2E trace error(s):",
+            file=sys.stderr,
+        )
+        for item in e2e_errors[:20]:
+            print(f"  - {item}", file=sys.stderr)
+        return 1
+
+    # 9. Emit cross-repository verification summary & VREP__ needs
     summary_rst = render_verification_summary_rst(recorded_summaries)
     (STAGING_ROOT / "verification_summary.inc").write_text(summary_rst, encoding="utf-8")
 
