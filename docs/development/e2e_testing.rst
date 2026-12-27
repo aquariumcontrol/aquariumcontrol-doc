@@ -34,27 +34,34 @@ from ``aquariumcontrol-database/aquarium.sql``:
 
    digraph e2e_phase1 {
        rankdir=LR;
+       splines=true;
+       nodesep=0.45;
+       ranksep=0.65;
+       pad=0.2;
        fontname="Helvetica";
-       node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, margin="0.16,0.10"];
-       edge [fontname="Helvetica", fontsize=9, color="#334155"];
+       node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, margin="0.14,0.09"];
+       edge [fontname="Helvetica", fontsize=9, color="#334155", arrowsize=0.8];
 
-       kmp [label="KMP :shared (:e2eTest)\nJVM + Ktor CIO\n(aquariumcontrol-android)", fillcolor="#DBEAFE", color="#2563EB"];
+       kmp [label="KMP :shared\n(:e2eTest)\nJVM + Ktor CIO", fillcolor="#DBEAFE", color="#2563EB"];
 
        subgraph cluster_docker {
            label="aquariumcontrol-e2e (docker-compose.phase1.yml)";
            style="rounded,dashed";
            color="#64748B";
            fillcolor="#F8FAFC";
+           margin=14;
 
-           api [label="Apache / PHP 8.2\n(aquariumcontrol-api/api.php)\n127.0.0.1:18080", fillcolor="#DCFCE7", color="#16A34A"];
-           ram [label="RAM-Disk Fixture\n(/var/local/aquarium-ctrl)\nRead-only telemetry", fillcolor="#FEF3C7", color="#D97706"];
-           db  [label="MariaDB 11\n(aquariumcontrol-database/\naquarium.sql)", fillcolor="#EDE9FE", color="#7C3AED"];
+           api [label="Apache / PHP 8.2\naquariumcontrol-api/api.php\n127.0.0.1:18080", fillcolor="#DCFCE7", color="#16A34A"];
+           db  [label="MariaDB 11\naquariumcontrol-database/\naquarium.sql", fillcolor="#EDE9FE", color="#7C3AED"];
+           ram [label="RAM-Disk Fixture\n/var/local/aquarium-ctrl\n(read-only telemetry)", fillcolor="#FEF3C7", color="#D97706"];
 
-           api -> db [label="SQL (mysqli)"];
-           ram -> api [label="Live files"];
+           { rank=same; db; ram; }
+
+           api -> db  [label="SQL (mysqli)"];
+           api -> ram [dir=back, label="read"];
        }
 
-       kmp -> api [label="HTTP + Basic Auth\n(WebApiUrls)"];
+       kmp -> api [label="HTTP +\nBasic Auth"];
    }
 
 * **Why JVM instead of Android Emulator / iOS Simulator:** ``:shared`` already
@@ -84,40 +91,55 @@ interfaces:
 
    digraph e2e_phase2 {
        rankdir=LR;
+       splines=true;
+       nodesep=0.45;
+       ranksep=0.65;
+       pad=0.2;
        fontname="Helvetica";
-       node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, margin="0.16,0.10"];
-       edge [fontname="Helvetica", fontsize=9, color="#334155"];
+       node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, margin="0.14,0.09"];
+       edge [fontname="Helvetica", fontsize=9, color="#334155", arrowsize=0.8];
 
-       kmp [label="KMP :shared (:e2ePhase2Test)\nJVM + Ktor CIO\n(aquariumcontrol-android)", fillcolor="#DBEAFE", color="#2563EB"];
+       kmp [label="KMP :shared\n(:e2ePhase2Test)\nJVM + Ktor CIO", fillcolor="#DBEAFE", color="#2563EB"];
 
        subgraph cluster_docker {
            label="aquariumcontrol-e2e (docker-compose.phase2.yml)";
            style="rounded,dashed";
            color="#64748B";
            fillcolor="#F8FAFC";
+           margin=14;
 
            api [label="Apache / PHP 8.2\napi.php + aquarium_client\n127.0.0.1:18081", fillcolor="#DCFCE7", color="#16A34A"];
-           db  [label="MariaDB 11\n(aquarium.sql +\n02_seed_phase2_db.sql)", fillcolor="#EDE9FE", color="#7C3AED"];
+
+           mq  [label="Shared POSIX MQ\n/dev/mqueue/aquarium_control.6UXp", fillcolor="#E0F2FE", color="#0284C7"];
+           ram [label="Live RAM-Disk Volume\n/var/local/aquarium-ctrl", fillcolor="#FEF3C7", color="#D97706"];
+           db  [label="MariaDB 11\naquarium.sql +\n02_seed_phase2_db.sql", fillcolor="#EDE9FE", color="#7C3AED"];
+
+           { rank=same; mq; ram; db; }
 
            subgraph cluster_core {
                label="core container (ipc: shareable)";
                style="rounded";
                color="#EA580C";
                fillcolor="#FFF7ED";
+               margin=12;
 
                core [label="aquarium_control\n(simulator mode)", fillcolor="#FFEDD5", color="#EA580C"];
-               sim  [label="aquarium_test_server\n(TCP 127.0.0.1:35000)", fillcolor="#FEF3C7", color="#D97706"];
+               sim  [label="aquarium_test_server\n(TCP 127.0.0.1:35000)", fillcolor="#FEF9C3", color="#CA8A04"];
 
                core -> sim [dir=both, label="TCP HIL"];
            }
 
-           api -> db [label="SQL"];
-           core -> db [label="SQL (data, logs,\nsetpoints, schedule)"];
-           api -> core [label="POSIX MQ (/dev/mqueue)\nvia aquarium_client"];
-           core -> api [label="Live RAM-disk volume\n(/var/local/aquarium-ctrl)"];
+           api -> mq   [label="send"];
+           mq  -> core [label="recv"];
+
+           api -> ram  [dir=back, label="read"];
+           ram -> core [dir=back, label="write"];
+
+           api -> db   [label="SQL"];
+           db  -> core [dir=back, label="SQL"];
        }
 
-       kmp -> api [label="HTTP + Basic Auth"];
+       kmp -> api [label="HTTP +\nBasic Auth"];
    }
 
 Key mechanisms verified end-to-end in Phase 2:
