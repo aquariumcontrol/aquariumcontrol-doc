@@ -30,8 +30,9 @@ it automatically records:
 
 * **Tested version:** Read from the repository's native version source
   (``Cargo.toml`` for ``core``, ``app/build.gradle.kts`` for ``android``,
-  ``project.pbxproj`` ``MARKETING_VERSION`` for ``ios``, or the latest Git tag
-  with optional ``--version vX.Y.Z`` override).
+  ``project.pbxproj`` ``MARKETING_VERSION`` for ``ios``, or the latest
+  ``vX.Y.Z`` Git tag with optional ``--version vX.Y.Z`` override — see
+  :ref:`versioning-and-git-tagging`).
 * **Exact Git provenance:** ``git_commit`` (``HEAD``), ``code_commit`` (latest
   commit touching non-``docs/`` files), and ``git_dirty`` (whether uncommitted
   code modifications existed during the run).

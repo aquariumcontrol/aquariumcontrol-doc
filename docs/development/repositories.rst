@@ -171,3 +171,68 @@ still resolve:
    git clone https://github.com/aquariumcontrol/aquariumcontrol-ios.git
    git clone https://github.com/aquariumcontrol/aquariumcontrol-debian.git
    git clone https://github.com/aquariumcontrol/aquariumcontrol-doc.git
+
+.. _versioning-and-git-tagging:
+
+Versioning & Git Tagging
+========================
+
+Every AquariumControl repository is versioned independently using **annotated
+Semantic Versioning (SemVer) Git tags** of the form ``v<MAJOR>.<MINOR>.<PATCH>``
+(matching the ``ver_report`` and requirement ``valid_from`` / ``valid_until``
+format in ``metamodel/metamodel.yaml``).
+
+Version Sources per Repository
+------------------------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 28 36 36
+
+   * - Repository
+     - Primary Version Source
+     - Git Tag Convention
+   * - ``aquariumcontrol-core``
+     - ``Cargo.toml`` (``version = "X.Y.Z"``)
+     - ``vX.Y.Z`` (created by ``scripts/prepare_release.sh``)
+   * - ``aquariumcontrol-android``
+     - ``app/build.gradle.kts`` (``versionName = "X.Y.Z"``)
+     - ``vX.Y.Z`` matching ``versionName``
+   * - ``aquariumcontrol-ios``
+     - ``AquariumControl.xcodeproj/project.pbxproj`` (``MARKETING_VERSION``)
+     - ``vX.Y.Z`` (e.g. ``1.1`` → ``v1.1.0``)
+   * - ``aquariumcontrol-debian``
+     - ``DEBIAN/control`` (``Version: X.Y.Z``)
+     - ``vX.Y.Z`` matching ``Version``
+   * - ``aquariumcontrol-relayactuator``, ``database``, ``api``, ``website``, ``doc``
+     - Git tag only (no native manifest version)
+     - ``vX.Y.Z`` (starting at ``v1.0.0``)
+
+How Tags Integrate with Test Recording & Documentation
+------------------------------------------------------
+
+* When running ``aquariumcontrol-doc/scripts/record_test_results.py`` (see
+  :doc:`test_recording`), repositories with a native manifest read their version
+  from that manifest, while repositories without one automatically resolve
+  their version via ``git describe --tags --abbrev=0`` and normalize it to
+  ``vX.Y.Z``.
+* The normalized tag becomes ``:release_version:`` and part of the need ID
+  (``VREP__<repo>__vX_Y_Z``) displayed on the :doc:`/release_dashboard/index`.
+* Avoid moving an existing tag once a release or package has been distributed;
+  increment the patch/minor version instead.
+
+Creating & Pushing a Release Tag
+--------------------------------
+
+1. Ensure all release changes and updated ``docs/test_results/latest.json``
+   files are committed cleanly on ``main``.
+2. Create an annotated tag matching the repository's version and push it:
+
+   .. code-block:: bash
+
+      git tag -a v1.0.0 -m "Release v1.0.0"
+      git push origin v1.0.0
+
+   For ``aquariumcontrol-core``, ``scripts/prepare_release.sh`` automates pre-flight
+   checks, test execution, coverage archiving, and creating the annotated
+   ``v<version>`` tag (:doc:`/_components/core/developer_guide`).
