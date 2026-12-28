@@ -263,7 +263,9 @@ Cross-Repository Software & IPC Interfaces
       * - ``refill_log``, ``feed_log``, ``balling_log``
         - ``aquariumcontrol-core``
         - Event audit logs for fresh water refill, automated feeding, and
-          Balling mineral dosing.
+          Balling mineral dosing. Each table includes an ``aborted``
+          (``tinyint(1) NOT NULL DEFAULT 0``) flag indicating whether the
+          operation was interrupted prior to normal completion.
       * - ``heating_set_vals``, ``ventilation_set_vals``,
           ``balling_set_vals``
         - ``aquariumcontrol-api``

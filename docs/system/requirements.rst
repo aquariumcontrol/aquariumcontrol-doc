@@ -66,7 +66,10 @@ Water (Fresh Water Refill)
    :satisfied_by: FEAT__water_refill
    :version: 1
 
-   The control system shall log each fresh water refill operation in the database.
+   The control system shall log each fresh water refill operation in the database,
+   including an ``aborted`` flag that is ``false`` when the operation completed
+   without interruption and ``true`` otherwise (e.g., on system shutdown or
+   safety cutoff).
 
 .. sys_req:: Recognize Subsystem Error States
    :id: SYS_REQ__water__recognize_error_states
@@ -210,7 +213,10 @@ Food (Automated Feeding)
    :satisfied_by: FEAT__food_dosing
    :version: 1
 
-   The control system shall log any feed operation in the database.
+   The control system shall log any feed operation in the database, including an
+   ``aborted`` flag that is ``false`` when the operation completed without
+   interruption and ``true`` otherwise (e.g., on system shutdown or execution
+   error).
 
 Mineral (Balling Dosing)
 ========================
@@ -259,7 +265,9 @@ Mineral (Balling Dosing)
    :satisfied_by: FEAT__mineral_dosing
    :version: 1
 
-   The control system shall log any mineral dosing operation in the database.
+   The control system shall log any mineral dosing operation in the database,
+   including an ``aborted`` flag that is ``false`` when the operation completed
+   without interruption and ``true`` otherwise (e.g., on system shutdown).
 
 .. sys_req:: Execute Manual Mineral Dosing
    :id: SYS_REQ__mineral__execute_manual_dosing
