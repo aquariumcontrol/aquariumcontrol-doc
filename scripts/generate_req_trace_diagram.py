@@ -146,6 +146,7 @@ def nice_domain_label(domain: str) -> str:
         "general": "General",
         "hardware": "Hardware & Control Cabinet",
         "ios_ui": "iOS UI",
+        "main_switch": "Main Switch",
         "mineral": "Mineral (Balling)",
         "overview": "Overview",
         "recorder": "Recorder",
