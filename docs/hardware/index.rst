@@ -9,7 +9,6 @@ MediaWiki documentation.
    :maxdepth: 2
 
    control_cabinet
-   water_sensors
    refill_control
    metering_pump
    arduino_relay_actuation

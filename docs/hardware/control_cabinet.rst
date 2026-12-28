@@ -12,7 +12,7 @@ The control cabinet includes the following components
 * Fuses
 * Circuit breaker
 * Main switch
-* Relays for overvoltage protection
+* Relays for actuation of higher power devices (pumps, skimmer, heater, feeder)
 * Sockets for power output to pumps and skimmer
 
 Requirements
@@ -22,15 +22,6 @@ Requirements
 #. The control cabinet shall limit the current drawn from the 230V AC power supply.
 #. The control cabinet shall limit the current drawn by each actuator (all pumps, skimmer, feeder, heater, ventilation fans).
 #. The control cabinet shall provide power sockets for the following devices:
-
-   * Protein skimmer
-   * Main pump #1
-   * Main pump #2
-   * Auxiliary pump #1
-   * Auxiliary pump #2
-   * Heater
-
-#. The control cabinet shall provide signal indicator lamps for the following devices:
 
    * Protein skimmer
    * Main pump #1
@@ -49,7 +40,7 @@ Requirements
 #. The control cabinet shall provide a pair of rail mount terminals for the tank level switch.
 #. The control cabinet shall provide a pair of rail mount terminals for each of 230V devices that do not use a power socket:
 
-   * feeder
+   * Feeder
 
 #. The control cabinet shall provide 230V AC supply voltage to 12V power supply.
 #. The control cabinet shall provide 12V DC supply voltage to the sensor processing board of the Raspberry Pi.
@@ -84,8 +75,15 @@ Requirements
    * Auxiliary pump #1
    * Auxiliary pump #2
 
-#. The control cabinet shall provide voltage from the output of the Controllino to the input of each of the overvoltage protection relays:
-#. The control cabinet shall provide 230V AC voltage from the overvoltage protection to the respective fuse.
+#. The control cabinet shall provide voltage from the output of the Controllino to the input of each of the overvoltage protection relays.
+#. The control cabinet shall provide 230V AC voltage from the overvoltage protection relay to the respective fuse:
+
+   * Protein skimmer
+   * Main pump #1
+   * Main pump #2
+   * Auxiliary pump #1
+   * Auxiliary pump #2
+
 #. The control cabinet shall provide 230V AC voltage from the fuse of each of the following devices to their respective power socket:
 
    * Protein skimmer
@@ -93,6 +91,7 @@ Requirements
    * Main pump #2
    * Auxiliary pump #1
    * Auxiliary pump #2
+   * Heater
 
 #. The control cabinet shall connect one USB port of the Raspberry Pi with the USB port of the Controllino.
 #. The control cabinet shall allow to route all cables (power supply, actuators, sensors) to outside of the cabinet - preferably at the bottom of the cabinet.

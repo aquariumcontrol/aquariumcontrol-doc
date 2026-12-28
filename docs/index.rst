@@ -10,7 +10,7 @@ Main Features
 =============
 
 * :doc:`Fresh water refill control <hardware/refill_control>` with overfill protection
-* :doc:`Water temperature, pH, and conductivity data acquisition <hardware/water_sensors>`
+* Water temperature, pH, and conductivity data acquisition (Atlas Scientific I2C sensors)
 * Ambient temperature and humidity data acquisition (DHT22 / DS18B20)
 * Water temperature control via ventilation fans and heater (with :doc:`temperature gradient monitoring <_components/core/temperature_gradient>`)
 * Automatic fish feeding

@@ -481,8 +481,8 @@ Hardware Sensor Interfaces
    :fulfils: SYS_REQ__sensors__read_aquarium_sensors
    :version: 1
 
-   Shared Linux I2C bus interface (e.g. ``/dev/i2c-1`` via Whitebox Labs T3
-   carrier) connecting Atlas Scientific water temperature (RTD), pH, and
+   Shared Linux I2C bus interface (e.g. ``/dev/i2c-1`` via custom I2C sensor
+   carrier board) connecting Atlas Scientific water temperature (RTD), pH, and
    conductivity (EC) sensor circuits to :need:`COMP__core__sensors`
    (``src/sensors/i2c_interface.rs``, ``atlas_scientific_oem.rs``,
    ``atlas_scientific_ezo.rs``).
@@ -508,8 +508,7 @@ Hardware Sensor Interfaces
      ``monitors`` via ``AtlasScientificMonitorView``.
 
    See :need:`COMP_ARC__sensors__atlas_driver_pattern` for the internal
-   Strategy/Factory driver architecture and :doc:`/hardware/water_sensors` for
-   Whitebox T3 wiring and calibration.
+   Strategy/Factory driver architecture.
 
 .. arc_int:: DS18B20 1-Wire Temperature Bus (Linux Sysfs)
    :id: INT__sensors_ds18b20_1wire

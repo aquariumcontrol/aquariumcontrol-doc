@@ -192,7 +192,7 @@ across the project:
    (:need:`INT__simulator_tcp`) to test full daemon startup, control loops,
    logging, and memory behavior without aquarium hardware.
 #. **Raspberry Pi & Controllino Target Bench:** Physical Raspberry Pi 4 +
-   CONTROLLINO MEGA + Whitebox T3 I2C carrier + DS18B20/DHT22/float switch used
+   CONTROLLINO MEGA + custom Atlas Scientific I2C carrier board + DS18B20/DHT22/float switch used
    for firmware flashing, hardware watchdog verification, and commissioning
    (:doc:`/operations/commissioning`).
 
