@@ -422,7 +422,7 @@ Hardware Actuator Interfaces
 
    See :need:`SYS_ARC__relays__controllino_interaction` for the dynamic
    actuation and heartbeat sequence views, and
-   :doc:`/hardware/arduino_relay_actuation` for electrical wiring details.
+   :doc:`/_components/hardware/arduino_relay_actuation` for electrical wiring details.
 
 .. arc_int:: Direct Raspberry Pi GPIO Relay Actuation
    :id: INT__relay_gpio
@@ -588,7 +588,7 @@ Hardware Sensor Interfaces
      fault-injection flags are fetched over :need:`INT__simulator_tcp` instead
      of GPIO.
 
-   See :doc:`/hardware/water_level_sensor` for physical switch mounting and wiring.
+   See :doc:`/_components/hardware/water_level_sensor` for physical switch mounting and wiring.
 
 Mobile & Hardware-in-the-Loop Interfaces
 ========================================

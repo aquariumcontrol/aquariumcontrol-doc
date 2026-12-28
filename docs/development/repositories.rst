@@ -2,10 +2,11 @@
 Repository Structure & Workspace Setup
 ======================================
 
-AquariumControl is split into **ten independent repositories** — one per
-deployable runtime or client platform, the cross-repository E2E test harness,
-and the central documentation hub — grouped together as Git submodules under
-the umbrella repository
+AquariumControl is split into **eleven independent repositories** — one per
+deployable runtime or client platform, physical hardware documentation and
+schematics, the cross-repository E2E test harness, and the central
+documentation hub — grouped together as Git submodules under the umbrella
+repository
 `aquariumcontrol-workspace <https://github.com/aquariumcontrol/aquariumcontrol-workspace>`_.
 
 Using the umbrella workspace preserves the expected **sibling directory
@@ -34,6 +35,7 @@ Workspace Directory Layout
    ├── aquariumcontrol-android/      # Android Compose app & shared KMP (:shared) module
    ├── aquariumcontrol-ios/          # Native SwiftUI iOS app (Git LFS for snapshots)
    ├── aquariumcontrol-debian/       # Debian .deb packaging & systemd unit assets
+   ├── aquariumcontrol-hardware/     # Physical hardware docs, photos & draw.io schematics
    ├── aquariumcontrol-e2e/          # Cross-repository E2E Docker Compose harness
    └── aquariumcontrol-doc/          # Central Sphinx-Needs documentation hub
 
@@ -96,6 +98,11 @@ Repository Overview
      - Debian package build scripts, systemd service definitions, and
        Raspberry Pi installation assets.
      - :doc:`/operations/debian_package`
+   * - ``aquariumcontrol-hardware``
+     - RST / draw.io / SVG
+     - Physical hardware documentation, control cabinet photographs, and
+       editable electrical schematics (``schematics/*.drawio`` + SVG exports).
+     - :doc:`/_components/hardware/index`
    * - ``aquariumcontrol-e2e``
      - Docker Compose / Bash / KMP JVM
      - Cross-repository Level-1 system E2E test harness orchestrating MariaDB,
@@ -177,6 +184,7 @@ still resolve:
    git clone https://github.com/aquariumcontrol/aquariumcontrol-android.git
    git clone https://github.com/aquariumcontrol/aquariumcontrol-ios.git
    git clone https://github.com/aquariumcontrol/aquariumcontrol-debian.git
+   git clone https://github.com/aquariumcontrol/aquariumcontrol-hardware.git
    git clone https://github.com/aquariumcontrol/aquariumcontrol-e2e.git
    git clone https://github.com/aquariumcontrol/aquariumcontrol-doc.git
 
@@ -212,7 +220,7 @@ Version Sources per Repository
    * - ``aquariumcontrol-debian``
      - ``DEBIAN/control`` (``Version: X.Y.Z``)
      - ``vX.Y.Z`` matching ``Version``
-   * - ``aquariumcontrol-relayactuator``, ``database``, ``api``, ``website``, ``e2e``, ``doc``
+   * - ``aquariumcontrol-relayactuator``, ``database``, ``api``, ``website``, ``hardware``, ``e2e``, ``doc``
      - Git tag only (no native manifest version)
      - ``vX.Y.Z`` (starting at ``v1.0.0``)
 

@@ -122,7 +122,7 @@ Recommended Commissioning Checklist
 
 3. Step through the **Actuators** pane with ``↑`` / ``↓`` and press ``Space``
    to toggle each relay briefly, confirming the physical socket/device matches
-   the wiring documented in :doc:`/hardware/control_cabinet`.
+   the wiring documented in :doc:`/_components/hardware/control_cabinet`.
 4. Return all test outputs (heater, refill pump, feeder, dosing pumps) to
    ``[OFF]``, press ``q`` to exit cleanly, and restart normal operation:
 

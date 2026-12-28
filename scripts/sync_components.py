@@ -1753,6 +1753,10 @@ def main() -> int:
         "AQUARIUMCONTROL_E2E_DIR",
         str((DOC_REPO_ROOT.parent / "aquariumcontrol-e2e").resolve()),
     )
+    default_hardware = os.environ.get(
+        "AQUARIUMCONTROL_HARDWARE_DIR",
+        str((DOC_REPO_ROOT.parent / "aquariumcontrol-hardware").resolve()),
+    )
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--core-dir",
@@ -1801,6 +1805,12 @@ def main() -> int:
         type=Path,
         default=Path(default_e2e),
         help="Path to local aquariumcontrol-e2e checkout (default: ../aquariumcontrol-e2e)",
+    )
+    parser.add_argument(
+        "--hardware-dir",
+        type=Path,
+        default=Path(default_hardware),
+        help="Path to local aquariumcontrol-hardware checkout (default: ../aquariumcontrol-hardware)",
     )
     parser.add_argument(
         "--junit-xml",
@@ -2189,7 +2199,18 @@ def main() -> int:
                 print(f"  - {item}", file=sys.stderr)
             return 1
 
-    # 8. Extract Level-1 cross-repository system E2E traces (TC__sys__*)
+    # 8. Sync aquariumcontrol-hardware (physical hardware docs, photos & schematics)
+    hw_dir = args.hardware_dir.resolve()
+    if sync_plain_docs_repo(
+        repo_dir=hw_dir,
+        stage_name="hardware",
+        repo_name="aquariumcontrol-hardware",
+        env_var="AQUARIUMCONTROL_HARDWARE_DIR",
+        allow_missing=args.allow_missing,
+    ) != 0:
+        return 1
+
+    # 9. Extract Level-1 cross-repository system E2E traces (TC__sys__*)
     e2e_dir: Path = args.e2e_dir.resolve()
     valid_sys_ids = parse_valid_sys_req_ids(DOC_REPO_ROOT / "docs" / "system" / "requirements.rst")
     e2e_entries, e2e_errors = scan_system_e2e_traces(android_dir, valid_sys_ids)

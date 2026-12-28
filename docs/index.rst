@@ -9,12 +9,12 @@ a PHP REST API, a MariaDB database, and an Arduino/Controllino relay actuator.
 Main Features
 =============
 
-* Fresh water refill control (:doc:`water level sensor <hardware/water_level_sensor>`) with overfill protection
+* Fresh water refill control (:doc:`water level sensor <_components/hardware/water_level_sensor>`) with overfill protection
 * Water temperature, pH, and conductivity data acquisition (Atlas Scientific I2C sensors)
 * Ambient temperature and humidity data acquisition (DHT22 / DS18B20)
 * Water temperature control via ventilation fans and heater (with :doc:`temperature gradient monitoring <_components/core/temperature_gradient>`)
 * Automatic fish feeding
-* :doc:`Balling mineral dosing <hardware/metering_pump>`
+* :doc:`Balling mineral dosing <_components/hardware/metering_pump>`
 * Remote monitoring and control via :doc:`Dynamic Webpage <operations/dynamic_webpage>`, :doc:`Android <_components/android/index>` (`Google Play Store <https://play.google.com/store/apps/details?id=com.laimburggasse.aquariumcontroller>`_), and :doc:`iOS <_components/ios/index>`
 
 System Repositories
@@ -59,9 +59,13 @@ All software repositories are aggregated as Git submodules under the umbrella re
      - Swift / KMP
      - Xcode
    * - ``aquariumcontrol-relayactuator``
-     - :doc:`Arduino-based relay actuator <hardware/arduino_relay_actuation>` (:doc:`CONTROLLINO MEGA firmware <_components/relayactuator/firmware_build>`)
+     - :doc:`Arduino-based relay actuator <_components/hardware/arduino_relay_actuation>` (:doc:`CONTROLLINO MEGA firmware <_components/relayactuator/firmware_build>`)
      - C / Arduino
      - Arduino CLI / IDE
+   * - ``aquariumcontrol-hardware``
+     - :doc:`Physical hardware documentation <_components/hardware/index>`, control cabinet schematics (draw.io / SVG), and photos
+     - RST / draw.io / SVG
+     - Synced by ``aquariumcontrol-doc``
    * - ``aquariumcontrol-debian``
      - :doc:`Debian package <operations/debian_package>` & :doc:`systemd startup <operations/systemd_autostart>`
      - Bash / Debian
@@ -86,6 +90,6 @@ Documentation Contents
    metamodel/index
    system/index
    components/index
-   hardware/index
+   _components/hardware/index
    operations/index
    development/index

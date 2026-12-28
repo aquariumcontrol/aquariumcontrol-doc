@@ -44,7 +44,7 @@ interact.
      message queue binary protocol with ``aquarium_control`` and the PHP REST API to send
      control commands from the shell.
 
-   See :doc:`/hardware/control_cabinet` for physical wiring and :doc:`/operations/commissioning`
+   See :doc:`/_components/hardware/control_cabinet` for physical wiring and :doc:`/operations/commissioning`
    for commissioning usage.
 
 .. sys_arc:: Controllino Relay Actuation & Heartbeat Interaction
@@ -87,7 +87,7 @@ interact.
       :align: center
 
    See :need:`INT__controllino_serial` for the 8-byte wire format and
-   :doc:`/hardware/arduino_relay_actuation` for relay wiring and default pin
+   :doc:`/_components/hardware/arduino_relay_actuation` for relay wiring and default pin
    states.
 
 .. sys_arc:: Safety Defense-in-Depth Architecture
