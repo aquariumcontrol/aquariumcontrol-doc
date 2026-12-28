@@ -32,6 +32,7 @@ BORDER_COLORS = {
     "#FFF2CC": "#D6B656",  # feat / sys_arc (yellow)
     "#C8E6C9": "#388E3C",  # sw_mod (medium green)
     "#D5E8D4": "#82B366",  # sw_req / comp / comp_arc / arc_int (light green)
+    "#E0F2F1": "#00897B",  # hw_comp / hw_req (teal)
     "#E8F5E9": "#2E7D32",  # code_impl (pale green)
     "#E1D5E7": "#9673A6",  # dec_rec (purple)
     "#FFE6CC": "#D79B00",  # test_case / ver_report (orange)

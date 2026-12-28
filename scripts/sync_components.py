@@ -41,7 +41,7 @@ STAGING_ROOT = DOC_REPO_ROOT / "docs" / "_components"
 
 DISPLAY_NAMES: dict[str, str] = {
     "core": "Core Application",
-    "relayactuator": "Relay Actuator",
+    "relayactuator": "Relay Actuator Firmware",
     "database": "Database",
     "api": "REST API",
     "website": "Website",
@@ -1716,7 +1716,15 @@ def sync_plain_docs_repo(
 
     shutil.copytree(docs_src, stage_dir)
     sw_ids = parse_valid_sw_req_ids(stage_dir / "requirements")
-    print(f"[sync_components] Synced {repo_name}: {len(sw_ids)} sw_req")
+    hw_ids: set[str] = set()
+    req_dir = stage_dir / "requirements"
+    if req_dir.exists():
+        for rst in sorted(req_dir.rglob("*.rst")):
+            hw_ids.update(re.findall(r":id:\s*(HW_REQ__[a-z0-9_]+__[a-z0-9_]+)", rst.read_text(encoding="utf-8")))
+    if hw_ids and not sw_ids:
+        print(f"[sync_components] Synced {repo_name}: {len(hw_ids)} hw_req")
+    else:
+        print(f"[sync_components] Synced {repo_name}: {len(sw_ids)} sw_req")
     return 0
 
 

@@ -94,7 +94,7 @@ def main() -> int:
         if title_re and ntype not in {"code_impl", "test_case"}:
             if title_re.search(n.get("title", "")):
                 errors.append(f"{nid}: prohibited word in title '{n.get('title')}'")
-        if content_re and ntype in {"sys_req", "sw_req"}:
+        if content_re and ntype in {"sys_req", "sw_req", "hw_req"}:
             m = content_re.findall(n.get("content", ""))
             if m:
                 errors.append(f"{nid}: prohibited word(s) {m} in requirement content")
@@ -110,13 +110,18 @@ def main() -> int:
     # 5. Graph checks from metamodel.yaml
     for nid, n in sorted(needs.items()):
         ntype = n["type"]
-        # aqua_check__safety_req_propagation (Error)
-        if ntype == "sw_req" and n.get("safety") == "none":
+        # aqua_check__safety_req_propagation / aqua_check__hw_safety_req_propagation (Error)
+        if ntype in {"sw_req", "hw_req"} and n.get("safety") == "none":
             for parent_id in n.get("derived_from") or []:
                 parent = needs.get(parent_id)
                 if parent and parent.get("safety") not in (None, "none"):
+                    check_name = (
+                        "aqua_check__hw_safety_req_propagation"
+                        if ntype == "hw_req"
+                        else "aqua_check__safety_req_propagation"
+                    )
                     errors.append(
-                        f"[aqua_check__safety_req_propagation] {nid} (safety=none) derived_from "
+                        f"[{check_name}] {nid} (safety=none) derived_from "
                         f"{parent_id} (safety={parent.get('safety')})"
                     )
 
@@ -141,6 +146,12 @@ def main() -> int:
             if not any(c.get("status") == "valid" for c in comps):
                 errors.append(f"[aqua_check__sw_req_allocated] {nid} not allocated to a valid comp")
 
+        # aqua_check__hw_req_allocated (Error)
+        if ntype == "hw_req" and n.get("status") == "valid":
+            hw_comps = [needs[c] for c in (n.get("satisfied_by") or []) if c in needs]
+            if not any(c.get("status") == "valid" for c in hw_comps):
+                errors.append(f"[aqua_check__hw_req_allocated] {nid} not allocated to a valid hw_comp")
+
         # aqua_check__safety_req_verified (Info/Warning)
         if ntype == "sw_req" and n.get("status") == "valid" and n.get("safety") not in (None, "none"):
             if not (n.get("fully_verifies_back") or []):
@@ -150,6 +161,8 @@ def main() -> int:
     hazards = [n for n in needs.values() if n["type"] == "hazard"]
     sys_reqs = [n for n in needs.values() if n["type"] == "sys_req"]
     sw_reqs = [n for n in needs.values() if n["type"] == "sw_req"]
+    hw_comps = [n for n in needs.values() if n["type"] == "hw_comp"]
+    hw_reqs = [n for n in needs.values() if n["type"] == "hw_req"]
     impls = [n for n in needs.values() if n["type"] == "code_impl"]
     all_tests = [n for n in needs.values() if n["type"] == "test_case"]
     tests_with_desc = sum(1 for t in all_tests if (t.get("content") or "").strip())
@@ -173,11 +186,13 @@ def main() -> int:
     print("=== Metamodel Validation & Traceability Summary ===")
     print(f"Total needs:         {len(needs)}")
     print(f"  hazard:            {len(hazards)} (mitigated: {pct(haz_mit, len(hazards))})")
-    print(f"  sys_req:           {len(sys_reqs)} (derived to sw_req: {pct(sys_cov, len(sys_reqs))})")
+    print(f"  sys_req:           {len(sys_reqs)} (derived to sw_req/hw_req: {pct(sys_cov, len(sys_reqs))})")
     print(f"  sw_req:            {len(sw_reqs)}")
     print(f"    impl coverage:   {pct(sw_has_impl, len(sw_need_impl))}")
     print(f"    utest coverage:  {pct(sw_has_utest, len(sw_need_utest))}")
     print(f"    itest coverage:  {pct(sw_has_itest, len(sw_need_itest))}")
+    print(f"  hw_comp:           {len(hw_comps)}")
+    print(f"  hw_req:            {len(hw_reqs)}")
     print(f"  code_impl:         {len(impls)}")
     print(f"  test_case (unit):  {len(utests)}")
     print(f"  test_case (integ): {len(itests)}")

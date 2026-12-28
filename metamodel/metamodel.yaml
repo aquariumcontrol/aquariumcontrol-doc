@@ -14,7 +14,7 @@ needs_types_base_options:
     # Link to verifying test source or report
     testlink: ^(https://github\.com/.*|[a-zA-Z0-9_./-]+(:\d+)?)$
     # Owning repository name (replaces S-CORE's bazel_module/bazel_target/bazel_type)
-    repo: ^aquariumcontrol-(core|database|api|website|ios|android|relayactuator|debian|doc|e2e)$
+    repo: ^aquariumcontrol-(core|database|api|website|ios|android|relayactuator|debian|doc|e2e|hardware)$
   mandatory_options:
     # Monotonic integer revision for change tracking
     version: ^[0-9]+$
@@ -59,16 +59,16 @@ needs_types:
       id: ^HAZ__[a-z0-9_]+$
       status: ^(draft|valid|invalid)$
       # Severity domain tailored to aquarium control instead of ISO 26262 QM/ASIL_B
-      severity: ^(livestock|property|security)$
+      severity: ^(livestock|property|security|electrical)$
       effect: ^.+$
       content: ^[\s\S]+$
     optional_options:
       root_cause: ^[\s\S]+$
       mitigation_issue: ^https://github\.com/aquariumcontrol/[^/]+/issues/\d+$
     mandatory_links:
-      affects: feat, sw_mod, comp
+      affects: feat, sw_mod, comp, hw_comp
     optional_links:
-      mitigated_by: sys_req, sw_req
+      mitigated_by: sys_req, sw_req, hw_req
     tags:
       - risk_analysis
     parts: 2
@@ -87,7 +87,7 @@ needs_types:
     mandatory_options:
       id: ^SYS_REQ__[a-z0-9_]+__[a-z0-9_]+$
       reqtype: ^(Functional|Interface|Operational|Non-Functional)$
-      safety: ^(none|livestock|property)$
+      safety: ^(none|livestock|property|electrical)$
       security: ^(YES|NO)$
       status: ^(draft|valid|invalid)$
       content: ^[\s\S]+$
@@ -115,7 +115,7 @@ needs_types:
     mandatory_options:
       id: ^FEAT__[a-z0-9_]+$
       status: ^(draft|valid|invalid)$
-      safety: ^(none|livestock|property)$
+      safety: ^(none|livestock|property|electrical)$
       security: ^(YES|NO)$
     optional_links:
       provides: arc_int
@@ -141,7 +141,7 @@ needs_types:
     mandatory_links:
       belongs_to: feat
     optional_links:
-      includes: sw_mod, comp, arc_int
+      includes: sw_mod, comp, hw_comp, arc_int
       fulfils: sys_req
     tags:
       - architecture_view
@@ -162,7 +162,7 @@ needs_types:
     mandatory_options:
       id: ^SW_REQ__[a-z0-9_]+__[a-z0-9_]+$
       reqtype: ^(Functional|Interface|Operational|Non-Functional)$
-      safety: ^(none|livestock|property)$
+      safety: ^(none|livestock|property|electrical)$
       security: ^(YES|NO)$
       status: ^(draft|valid|invalid)$
       content: ^[\s\S]+$
@@ -193,10 +193,10 @@ needs_types:
     prefix: MOD__
     mandatory_options:
       id: ^MOD__[a-z0-9_]+$
-      repo: ^aquariumcontrol-(core|database|api|website|ios|android|relayactuator|debian|doc|e2e)$
+      repo: ^aquariumcontrol-(core|database|api|website|ios|android|relayactuator|debian|doc|e2e|hardware)$
       language: ^(rust|kotlin|swift|php|javascript|sql|cpp_arduino|bash)$
       status: ^(draft|valid|invalid)$
-      safety: ^(none|livestock|property)$
+      safety: ^(none|livestock|property|electrical)$
       security: ^(YES|NO)$
     optional_links:
       consists_of: comp
@@ -218,10 +218,10 @@ needs_types:
     prefix: COMP__
     mandatory_options:
       id: ^COMP__[a-z0-9_]+(__[a-z0-9_]+)?$
-      repo: ^aquariumcontrol-(core|database|api|website|ios|android|relayactuator|debian|doc|e2e)$
+      repo: ^aquariumcontrol-(core|database|api|website|ios|android|relayactuator|debian|doc|e2e|hardware)$
       language: ^(rust|kotlin|swift|php|javascript|sql|cpp_arduino|bash)$
       status: ^(draft|valid|invalid)$
-      safety: ^(none|livestock|property)$
+      safety: ^(none|livestock|property|electrical)$
       security: ^(YES|NO)$
     mandatory_links:
       belongs_to: feat
@@ -247,7 +247,7 @@ needs_types:
       view_type: ^(static|dynamic|state_machine)$
       status: ^(draft|valid|invalid)$
     mandatory_links:
-      belongs_to: sw_mod, comp, sys_arc
+      belongs_to: sw_mod, comp, hw_comp, sys_arc
     optional_links:
       uses: arc_int
       fulfils: sw_req
@@ -272,12 +272,72 @@ needs_types:
       status: ^(draft|valid|invalid)$
       security: ^(YES|NO)$
     optional_links:
-      belongs_to: comp, feat
-      fulfils: sys_req, sw_req
+      belongs_to: comp, hw_comp, feat
+      fulfils: sys_req, sw_req, hw_req
     tags:
       - architecture_element
       - interface
     parts: 2
+
+  hw_comp:
+    title: Hardware Component
+    description: |
+      Physical hardware component or assembly documented in
+      ``aquariumcontrol-hardware`` (e.g. control cabinet, Raspberry Pi,
+      CONTROLLINO MEGA PLC, water level sensor, metering pump, custom sensor
+      carrier board).
+    color: "#E0F2F1"
+    style: card
+    prefix: HW_COMP__
+    mandatory_options:
+      id: ^HW_COMP__[a-z0-9_]+(__[a-z0-9_]+)?$
+      repo: ^aquariumcontrol-hardware$
+      category: ^(enclosure|controller|actuator|sensor|power|pcb)$
+      status: ^(draft|valid|invalid)$
+      safety: ^(none|livestock|property|electrical)$
+      security: ^(YES|NO)$
+    mandatory_links:
+      belongs_to: feat, hw_comp
+    optional_links:
+      consists_of: hw_comp
+      implements: arc_int
+      uses: arc_int
+    tags:
+      - architecture_element
+      - component_level
+      - hardware
+    parts: 2
+
+  hw_req:
+    title: Hardware Requirement
+    description: |
+      Verifiable electrical, mechanical, or interface requirement owned by
+      ``aquariumcontrol-hardware`` and allocated to a physical hardware
+      component (``hw_comp``).
+    color: "#E0F2F1"
+    prefix: HW_REQ__
+    mandatory_options:
+      id: ^HW_REQ__[a-z0-9_]+__[a-z0-9_]+$
+      reqtype: ^(Functional|Interface|Operational|Non-Functional)$
+      safety: ^(none|livestock|property|electrical)$
+      security: ^(YES|NO)$
+      status: ^(draft|valid|invalid)$
+      content: ^[\s\S]+$
+    optional_options:
+      rationale: ^.+$
+      verification_method: ^(inspection|demonstration|system_test|analysis)$
+      valid_from: ^v(0|[1-9]\d*)\.(0|[1-9]\d*)(\.(0|[1-9]\d*))?$
+      valid_until: ^v(0|[1-9]\d*)\.(0|[1-9]\d*)(\.(0|[1-9]\d*))?$
+    mandatory_links:
+      satisfied_by: hw_comp
+    optional_links:
+      derived_from: sys_req
+      mitigates: hazard
+    tags:
+      - requirement
+      - component_level
+      - hardware
+    parts: 3
 
   # ============================================================================
   # Layer 4: Architecture Decisions & Verification (Test & Release Tracing)
@@ -299,7 +359,7 @@ needs_types:
       consequences: ^[\s\S]*$
       tracking: ^https://github\.com/aquariumcontrol/[^/]+/issues/\d+$
     optional_links:
-      affects: feat, sw_mod, comp, arc_int, sys_req, sw_req
+      affects: feat, sw_mod, comp, hw_comp, arc_int, sys_req, sw_req, hw_req
     tags:
       - decision
     parts: 2
@@ -347,8 +407,8 @@ needs_types:
       result_text: ^.*$
       framework: ^(cargo_test|pytest|junit_gradle|xctest|hurl|manual)$
     optional_links:
-      fully_verifies: sys_req, sw_req
-      partially_verifies: sys_req, sw_req
+      fully_verifies: sys_req, sw_req, hw_req
+      partially_verifies: sys_req, sw_req, hw_req
     tags:
       - verification
     parts: 3
@@ -371,7 +431,7 @@ needs_types:
       line_coverage_llvm_percent: ^(100|[1-9]?[0-9])(\.[0-9]+)?$
       report_artifact: ^.*$
     mandatory_links:
-      belongs_to: sw_mod, comp, sys_arc
+      belongs_to: sw_mod, comp, hw_comp, sys_arc
     optional_links:
       evidence: test_case
     tags:
@@ -395,7 +455,7 @@ needs_types:
       audience: ^(user|operator|developer)$
       status: ^(draft|valid|invalid)$
     optional_links:
-      belongs_to: feat, sw_mod, comp
+      belongs_to: feat, sw_mod, comp, hw_comp
     tags:
       - documentation
     parts: 2
@@ -512,6 +572,27 @@ graph_checks:
     explanation: >-
       Every valid software requirement must be allocated to at least one valid
       component.
+
+  aqua_check__hw_safety_req_propagation:
+    needs:
+      include: hw_req
+      condition: safety == none
+    check_all:
+      derived_from: safety == none
+    explanation: >-
+      A hardware requirement with safety=none cannot be derived from a
+      safety-relevant system requirement.
+    error_actually: true
+
+  aqua_check__hw_req_allocated:
+    needs:
+      include: hw_req
+      condition: status == valid
+    check_one:
+      satisfied_by: status == valid
+    explanation: >-
+      Every valid hardware requirement must be allocated to at least one valid
+      hardware component.
 
   aqua_check__safety_req_verified:
     needs:

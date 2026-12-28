@@ -68,3 +68,16 @@ property, and system security using the ``hazard`` need type defined in
    If the control daemon stalls while an actuator relay is energized, both the Raspberry Pi
    hardware watchdog and the Controllino silence watchdog ("dead man's switch") must return
    the system to a safe state.
+
+.. hazard:: Electrical Overcurrent, Transient Overvoltage, or Shock Hazard
+   :id: HAZ__electrical_fault
+   :status: valid
+   :severity: electrical
+   :effect: Short circuit, conductor overheating/fire, relay contact welding from inductive 230 V AC loads, or electric shock during cabinet maintenance.
+   :root_cause: Missing all-pole mains isolation, un-fused actuator circuits, or direct switching of inductive 230 V AC pumps without transient overvoltage protection.
+   :affects: FEAT__control_cabinet_hardware, HW_COMP__control_cabinet
+   :version: 1
+
+   Faulty actuator wiring, stalled 230 V AC / 12 V DC loads, inductive switching transients
+   on mains pumps, or incomplete mains disconnection during service can damage electrical
+   components, cause fire, or expose operators to hazardous 230 V AC voltage.

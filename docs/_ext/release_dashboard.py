@@ -18,7 +18,7 @@ from sphinx_needs.data import SphinxNeedsData
 
 COMPONENT_REPOS: list[tuple[str, str, str]] = [
     ("core", "aquariumcontrol-core", "Core Application"),
-    ("relayactuator", "aquariumcontrol-relayactuator", "Relay Actuator"),
+    ("relayactuator", "aquariumcontrol-relayactuator", "Relay Actuator Firmware"),
     ("database", "aquariumcontrol-database", "Database"),
     ("api", "aquariumcontrol-api", "REST API"),
     ("website", "aquariumcontrol-website", "Website"),
@@ -228,6 +228,8 @@ def _render_section(
     comps = by_type.get("comp", [])
     comp_arcs = by_type.get("comp_arc", [])
     sw_reqs = by_type.get("sw_req", [])
+    hw_comps = by_type.get("hw_comp", [])
+    hw_reqs = by_type.get("hw_req", [])
     impls = by_type.get("code_impl", [])
     tests = by_type.get("test_case", [])
     vreps = by_type.get("ver_report", [])
@@ -267,10 +269,22 @@ def _render_section(
             ),
             (
                 [
-                    _make_cell("System Requirements Derived (SYS_REQ__ → SW_REQ__)", bold=True),
+                    _make_cell("System Requirements Derived (SYS_REQ__ → SW_REQ__ / HW_REQ__)", bold=True),
                     _make_cell(f"{sys_der} / {len(sys_reqs)}", css_class="rd-num"),
                     _make_cell(str(len(sys_reqs) - sys_der), css_class="rd-num"),
                     _make_cell(_pct(sys_der, len(sys_reqs)), css_class=f"rd-num {_pct_class(sys_der, len(sys_reqs))}"),
+                ],
+                "",
+            ),
+            (
+                [
+                    _make_cell("Hardware Requirements Allocated (HW_REQ__ → HW_COMP__)", bold=True),
+                    _make_cell(f"{sum(1 for h in hw_reqs if _nonempty(h, 'satisfied_by'))} / {len(hw_reqs)}", css_class="rd-num"),
+                    _make_cell(str(sum(1 for h in hw_reqs if not _nonempty(h, 'satisfied_by'))), css_class="rd-num"),
+                    _make_cell(
+                        _pct(sum(1 for h in hw_reqs if _nonempty(h, 'satisfied_by')), len(hw_reqs)),
+                        css_class=f"rd-num {_pct_class(sum(1 for h in hw_reqs if _nonempty(h, 'satisfied_by')), len(hw_reqs))}",
+                    ),
                 ],
                 "",
             ),
@@ -320,11 +334,11 @@ def _render_section(
     if section == "linkage-system":
         rows = [
             _linkage_row(_make_code_label("Operational Hazard", "hazard"), "Affects feature / module / component (affects)", hazards, lambda n: _nonempty(n, "affects")),
-            _linkage_row(_make_code_label("Operational Hazard", "hazard"), "Mitigated by system or SW requirement (mitigates_back / mitigated_by)", hazards, lambda n: _nonempty(n, "mitigates_back") or _nonempty(n, "mitigated_by")),
+            _linkage_row(_make_code_label("Operational Hazard", "hazard"), "Mitigated by system, SW, or HW requirement (mitigates_back / mitigated_by)", hazards, lambda n: _nonempty(n, "mitigates_back") or _nonempty(n, "mitigated_by")),
             _linkage_row(_make_code_label("System Feature", "feat"), "Satisfies system requirement (satisfied_by_back)", feats, lambda n: _nonempty(n, "satisfied_by_back")),
             _linkage_row(_make_code_label("System Feature", "feat"), "Realized by components / views (belongs_to_back)", feats, lambda n: _nonempty(n, "belongs_to_back")),
             _linkage_row(_make_code_label("System Requirement", "sys_req"), "Allocated to system feature (satisfied_by)", sys_reqs, lambda n: _nonempty(n, "satisfied_by")),
-            _linkage_row(_make_code_label("System Requirement", "sys_req"), "Derived to software requirement (derived_from_back)", sys_reqs, lambda n: _nonempty(n, "derived_from_back")),
+            _linkage_row(_make_code_label("System Requirement", "sys_req"), "Derived to SW / HW requirement (derived_from_back)", sys_reqs, lambda n: _nonempty(n, "derived_from_back")),
             _linkage_row(_make_code_label("System Requirement", "sys_req"), "Referenced by architecture / interface (fulfils_back)", sys_reqs, lambda n: _nonempty(n, "fulfils_back")),
             _linkage_row(_make_code_label("System Architecture View", "sys_arc"), "Belongs to feature (belongs_to)", sys_arcs, lambda n: _nonempty(n, "belongs_to")),
             _linkage_row(_make_code_label("System Architecture View", "sys_arc"), "Includes modules / components / interfaces (includes)", sys_arcs, lambda n: _nonempty(n, "includes")),
@@ -360,6 +374,9 @@ def _render_section(
             _linkage_row(_make_code_label("Software Requirement", "needs_utest"), "Verified by unit test (TC__*_utest__*)", sw_need_utest, lambda n: _has_test_kind(n, "utest")),
             _linkage_row(_make_code_label("Software Requirement", "needs_itest"), "Verified by integration test (TC__*_itest__*)", sw_need_itest, lambda n: _has_test_kind(n, "itest")),
             _linkage_row(_make_code_label("Software Requirement", "all sw_req"), "Verified by any test case (fully_verifies_back / partially_verifies_back)", sw_reqs, _has_any_verifying_test),
+            _linkage_row(_make_code_label("Hardware Component", "hw_comp"), "Belongs to system feature or parent assembly (belongs_to)", hw_comps, lambda n: _nonempty(n, "belongs_to")),
+            _linkage_row(_make_code_label("Hardware Requirement", "hw_req"), "Derived from system requirement (derived_from)", hw_reqs, lambda n: _nonempty(n, "derived_from")),
+            _linkage_row(_make_code_label("Hardware Requirement", "hw_req"), "Allocated to hardware component (satisfied_by)", hw_reqs, lambda n: _nonempty(n, "satisfied_by")),
         ]
         return _build_table(
             ["Element Type", "Linkage Relation", "Total", "Linked", "Unlinked", "Linkage"],
@@ -426,13 +443,33 @@ def _render_section(
                 )
             )
 
+        if hw_comps or hw_reqs:
+            hw_ver = sum(1 for h in hw_reqs if _has_any_verifying_test(h))
+            rows.append(
+                (
+                    [
+                        _make_cell(_make_doc_link(app, fromdocname, "_components/hardware/index", "Hardware")),
+                        _make_cell(str(len(hw_comps)), css_class="rd-num"),
+                        _make_cell("0", css_class="rd-num"),
+                        _make_cell(str(len(hw_reqs)), css_class="rd-num"),
+                        _make_cell("0", css_class="rd-num"),
+                        _make_cell("n/a", css_class="rd-num rd-muted"),
+                        _make_cell(
+                            _pct(hw_ver, len(hw_reqs)) if hw_ver else "n/a",
+                            css_class=f"rd-num {_pct_class(hw_ver, len(hw_reqs), zero_is_muted=True)}",
+                        ),
+                    ],
+                    "",
+                )
+            )
+
         rows.append(
             (
                 [
                     _make_cell("Total (All Components)", bold=True),
-                    _make_cell(str(len(comps)), bold=True, css_class="rd-num"),
+                    _make_cell(str(len(comps) + len(hw_comps)), bold=True, css_class="rd-num"),
                     _make_cell(str(len(comp_arcs)), bold=True, css_class="rd-num"),
-                    _make_cell(str(len(sw_reqs)), bold=True, css_class="rd-num"),
+                    _make_cell(str(len(sw_reqs) + len(hw_reqs)), bold=True, css_class="rd-num"),
                     _make_cell(str(len(impls)), bold=True, css_class="rd-num"),
                     _make_cell(_pct(tot_impl_cov, tot_need_impl), bold=True, css_class=f"rd-num {_pct_class(tot_impl_cov, tot_need_impl)}"),
                     _make_cell(_pct(tot_req_ver, len(sw_reqs)), bold=True, css_class=f"rd-num {_pct_class(tot_req_ver, len(sw_reqs))}"),
@@ -441,8 +478,8 @@ def _render_section(
             )
         )
         return _build_table(
-            ["Component", "comp", "comp_arc", "sw_req", "code_impl", "Impl Coverage", "Req Test Linkage"],
-            [22, 10, 12, 12, 12, 16, 16],
+            ["Component", "comp / hw_comp", "comp_arc", "sw_req / hw_req", "code_impl", "Impl Coverage", "SW Req Verification"],
+            [22, 12, 10, 14, 10, 16, 16],
             rows,
         )
 

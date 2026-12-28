@@ -37,7 +37,7 @@ OUT_DIR = DOCS_DIR / "_assets" / "diagrams"
 DOT_PATH = OUT_DIR / "req_traceability.dot"
 SVG_PATH = OUT_DIR / "req_traceability.svg"
 
-DIRECTIVE_RE = re.compile(r"^\.\.\s+(feat|sys_req|sw_req)::\s*(.+?)\s*$")
+DIRECTIVE_RE = re.compile(r"^\.\.\s+(feat|sys_req|sw_req|hw_req)::\s*(.+?)\s*$")
 OPTION_RE = re.compile(r"^\s+:([a-z0-9_]+):\s*(.*?)\s*$")
 
 
@@ -136,12 +136,15 @@ def nice_domain_label(domain: str) -> str:
         "android_ui": "Android UI",
         "api": "REST API",
         "balling": "Balling",
+        "cabinet": "Control Cabinet",
+        "control_cabinet": "Control Cabinet",
         "database": "Database",
         "dispatch": "Dispatch (IPC)",
         "feed": "Feed",
         "firmware": "Controllino Firmware",
         "food": "Food",
         "general": "General",
+        "hardware": "Hardware & Control Cabinet",
         "ios_ui": "iOS UI",
         "mineral": "Mineral (Balling)",
         "overview": "Overview",
@@ -191,7 +194,7 @@ def render_dot(
         '        fontname="Helvetica",',
         "        fontsize=11,",
         '        bgcolor="white",',
-        '        label="AquariumControl Requirements Traceability (Features ← System Requirements ← Software Requirements)",',
+        '        label="AquariumControl Requirements Traceability (Features ← System Requirements ← Software & Hardware Requirements)",',
         "        labelloc=t,",
         "        labeljust=l",
         "    ];",
@@ -290,7 +293,7 @@ def render_dot(
 
     lines.extend([
         "    subgraph cluster_software_requirements {",
-        '        label="Software Requirements (SW_REQ__)";',
+        '        label="Software & Hardware Requirements (SW_REQ__ / HW_REQ__)";',
         '        style="rounded,filled";',
         '        fillcolor="#F3FAF3";',
         '        color="#82B366";',
@@ -302,12 +305,15 @@ def render_dot(
     for repo_name, domain_map in sw_by_repo_domain.items():
         repo_slug = re.sub(r"[^a-z0-9_]", "_", repo_name.lower())
         repo_total = sum(len(v) for v in domain_map.values())
+        is_hw_repo = repo_name == "aquariumcontrol-hardware"
+        repo_fill = "#E0F2F1" if is_hw_repo else "#E9F5E9"
+        repo_border = "#00897B" if is_hw_repo else "#73A85A"
         lines.extend([
             f"        subgraph cluster_sw_repo_{repo_slug} {{",
             f'            label="{dot_escape(repo_name)} ({repo_total})";',
             '            style="rounded,filled";',
-            '            fillcolor="#E9F5E9";',
-            '            color="#73A85A";',
+            f'            fillcolor="{repo_fill}";',
+            f'            color="{repo_border}";',
             "            penwidth=1.2;",
             "            fontsize=9.8;",
             '            fontname="Helvetica-Bold";',
@@ -334,11 +340,14 @@ def render_dot(
             for sw in nodes:
                 url = f"../../_components/{sw.stage}/requirements/{sw.page_stem}.html#{sw.nid}"
                 tooltip = dot_escape(f"{sw.nid}: {sw.title}")
-                border = "#B85450" if sw.safety != "none" else "#82B366"
+                is_hw = sw.need_type == "hw_req"
+                node_fill = "#E0F2F1" if is_hw else "#D5E8D4"
+                default_border = "#00897B" if is_hw else "#82B366"
+                border = "#B85450" if sw.safety != "none" else default_border
                 pw = "1.5" if sw.safety != "none" else "1.0"
                 lines.append(
                     f'{indent}"{sw.nid}" ['
-                    f'fillcolor="#D5E8D4", color="{border}", penwidth={pw}, '
+                    f'fillcolor="{node_fill}", color="{border}", penwidth={pw}, '
                     f'URL="{url}", tooltip="{tooltip}", '
                     f'label="{dot_escape(short_req_label(sw))}"'
                     f"];"
@@ -386,7 +395,7 @@ def main() -> int:
             if not req_dir.exists():
                 continue
             for rst_file in sorted(req_dir.glob("*.rst")):
-                sw_reqs.extend(parse_rst_needs(rst_file, {"sw_req"}, stage=stage_dir.name))
+                sw_reqs.extend(parse_rst_needs(rst_file, {"sw_req", "hw_req"}, stage=stage_dir.name))
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     dot_src = render_dot(feats, sys_reqs, sw_reqs)
@@ -401,9 +410,11 @@ def main() -> int:
         print(f"[generate_req_trace_diagram] ERROR: dot failed:\n{res.stderr}", file=sys.stderr)
         return res.returncode
 
+    sw_count = sum(1 for n in sw_reqs if n.need_type == "sw_req")
+    hw_count = sum(1 for n in sw_reqs if n.need_type == "hw_req")
     print(
         f"[generate_req_trace_diagram] Rendered {SVG_PATH} "
-        f"({len(feats)} feat, {len(sys_reqs)} sys_req, {len(sw_reqs)} sw_req)"
+        f"({len(feats)} feat, {len(sys_reqs)} sys_req, {sw_count} sw_req, {hw_count} hw_req)"
     )
     return 0
 

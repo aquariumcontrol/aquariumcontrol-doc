@@ -810,6 +810,62 @@ Local Admin & Commissioning Tools
    The system shall provide a command-line client allowing an operator to send remote
    control commands from the shell to the running control daemon via POSIX message queues.
 
+Hardware & Control Cabinet
+==========================
+
+.. sys_req:: All-Pole Mains Isolation and Overcurrent Protection
+   :id: SYS_REQ__hardware__mains_isolation_and_protection
+   :reqtype: Operational
+   :safety: electrical
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__control_cabinet_hardware
+   :mitigates: HAZ__electrical_fault
+   :version: 1
+
+   The control cabinet shall allow all-pole disconnection of the 230 V AC mains supply and
+   limit both total mains current and individual actuator circuit currents via circuit
+   breakers and fuses.
+
+.. sys_req:: Transient Overvoltage Protection for 230 V AC Pumps
+   :id: SYS_REQ__hardware__transient_overvoltage_protection
+   :reqtype: Operational
+   :safety: electrical
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__control_cabinet_hardware
+   :mitigates: HAZ__electrical_fault
+   :version: 1
+
+   The control cabinet shall protect relay actuation circuits against switching transients
+   from inductive 230 V AC pump loads via dedicated external overvoltage protection relays.
+
+.. sys_req:: Segregated 230 V AC and 12 V DC Power Distribution and Terminals
+   :id: SYS_REQ__hardware__power_distribution_and_terminals
+   :reqtype: Functional
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__control_cabinet_hardware
+   :version: 1
+
+   The control cabinet shall provide segregated 230 V AC and 12 V DC power distribution,
+   internal controller power supplies, dedicated mains power sockets, and DIN rail mount
+   terminals for all low-voltage actuators, the fish feeder, and the sump tank level switch.
+
+.. sys_req:: Cabinet Enclosure Interconnects and Cable Routing
+   :id: SYS_REQ__hardware__enclosure_and_interconnects
+   :reqtype: Interface
+   :safety: none
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__control_cabinet_hardware
+   :version: 1
+
+   The control cabinet shall provide internal USB connectivity between the Raspberry Pi and
+   CONTROLLINO MEGA and structured external cable routing for all power, actuator, and
+   sensor lines.
+
 Traceability Overview
 =====================
 
@@ -824,12 +880,12 @@ Requirements Traceability Diagram
 The Graphviz diagram below is automatically generated during the documentation
 build (``scripts/generate_req_trace_diagram.py``) and illustrates how
 :doc:`System Features <features>` (left), **System Requirements** (middle,
-clustered by domain), and **Software Requirements** across all onboarded
-repositories (right, clustered by repository and domain) are linked.
+clustered by domain), and **Software & Hardware Requirements** across all
+onboarded repositories (right, clustered by repository and domain) are linked.
 
 * **Amber arrows** (``SYS_REQ__`` → ``FEAT__``): ``satisfied_by``
-* **Blue arrows** (``SW_REQ__`` → ``SYS_REQ__``): ``derived_from``
-* **Red node border:** safety-relevant requirement (``livestock`` or ``property``)
+* **Blue arrows** (``SW_REQ__`` / ``HW_REQ__`` → ``SYS_REQ__``): ``derived_from``
+* **Red node border:** safety-relevant requirement (``livestock``, ``property``, or ``electrical``)
 * **Interactive:** hover any node to read its full title, click any node to
   jump to its definition, or
   `open the full-size SVG in a new tab <../_static/diagrams/req_traceability.svg>`_.

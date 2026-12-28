@@ -25,11 +25,11 @@ Comparison: Eclipse S-CORE vs. AquariumControl
    * - **Domain & Team**
      - Multi-organization automotive middleware platform (hundreds of contributors, C++/Rust modules).
      - Single-owner / small-team full-stack saltwater aquarium automation (**8 repos**: Rust, SQL, PHP, JS, Kotlin/KMP, Swift, Arduino C, Bash/Debian).
-     - Reduce ~45 S-CORE types to **14 focused types**.
+     - Reduce ~45 S-CORE types to **16 focused types** (including ``hw_comp`` and ``hw_req``).
    * - **Safety & Certification**
      - ISO 26262 (QM / ASIL-B), ISO/SAE 21434 cybersecurity, ASPICE 4.0, ISO/PAS 8926 tool qualification.
      - No regulatory certification; practical **livestock & household property safety** (preventing tank flood, heater runaway, dosing overdose, relay hang) + basic API auth.
-     - Drop certification/process types (``std_*``, ``wf__``, ``gd_*``, ``wp__``, ``rl__``, ``tsf``, ``doc_tool``, formal FMEA/DFA/STRIDE). Replace ``QM/ASIL_B`` with ``none | livestock | property`` and a lightweight ``hazard`` type.
+     - Drop certification/process types (``std_*``, ``wf__``, ``gd_*``, ``wp__``, ``rl__``, ``tsf``, ``doc_tool``, formal FMEA/DFA/STRIDE). Replace ``QM/ASIL_B`` with ``none | livestock | property | electrical`` and a lightweight ``hazard`` type.
    * - **Build System**
      - Unified **Bazel** monorepo-style build (``docs.bzl``, ``bazel_module/target/type``).
      - **No Bazel** — each repository keeps its native build system (Cargo, Gradle, Xcode, PHP/Docker, Arduino, dpkg-deb, Make/Python).
@@ -101,8 +101,12 @@ Distribution Across Repositories (Without Bazel)
      - Plain RST in ``docs/``, Swift ``// [impl->...]`` & ``// [utest->...]`` tags; consumes ``:shared`` via ``INT__kmp_shared_bridge``.
    * - ``aquariumcontrol-relayactuator``
      - Arduino CLI/IDE
-     - ``comp``, ``sw_req``, ``arc_int`` (Controllino serial protocol)
-     - Consumes hub ``needs.json``.
+     - ``sw_mod``, ``comp``, ``sw_req``, auto-extracted ``code_impl`` & ``test_case`` (HIL ``pytest``)
+     - Plain RST in ``docs/``, C++ ``// [impl->...]`` & Python ``# [itest->...]`` tags.
+   * - ``aquariumcontrol-hardware``
+     - RST / draw.io / SVG
+     - ``hw_comp``, ``hw_req``, hardware photos & electrical schematics
+     - Plain RST in ``docs/`` synced into ``_components/hardware/`` by ``aquariumcontrol-doc``.
    * - ``aquariumcontrol-debian``
      - ``dpkg-deb`` / Bash
      - ``comp``, ``sw_req``, ops ``doc_guide``
@@ -207,6 +211,24 @@ Solid arrows indicate **mandatory** links; dashed arrows indicate **optional** l
 
    Architecture Interface — incoming and outgoing linkages.
 
+``hw_comp`` (``HW_COMP__``)
+---------------------------
+
+.. figure:: /_assets/metamodel/elements/hw_comp.svg
+   :alt: Incoming and outgoing linkages of hw_comp (HW_COMP__)
+   :align: center
+
+   Hardware Component — incoming and outgoing linkages.
+
+``hw_req`` (``HW_REQ__``)
+-------------------------
+
+.. figure:: /_assets/metamodel/elements/hw_req.svg
+   :alt: Incoming and outgoing linkages of hw_req (HW_REQ__)
+   :align: center
+
+   Hardware Requirement — incoming and outgoing linkages.
+
 ``dec_rec`` (``ADR__``)
 -----------------------
 
@@ -271,7 +293,7 @@ Defined under ``needs_types_base_options`` in ``metamodel/metamodel.yaml``:
      - Monotonic integer revision for requirement and artifact change tracking.
    * - ``repo``
      - Optional
-     - ``^aquariumcontrol-(core|database|api|website|ios|android|relayactuator|debian|doc)$``
+     - ``^aquariumcontrol-(core|database|api|website|ios|android|relayactuator|debian|doc|e2e|hardware)$``
      - Owning repository (replaces S-CORE's ``bazel_*`` options).
    * - ``source_code_link``
      - Optional
@@ -294,10 +316,10 @@ Layer 1: Operational Risk / Hazard Analysis
 Lightweight risk item replacing S-CORE's automotive FMEA, DFA, and STRIDE analysis types.
 
 * **Color:** ``#F8CECC`` | **Tags:** ``risk_analysis``
-* **Mandatory options:** ``id`` (``^HAZ__[a-z0-9_]+$``), ``status`` (``draft|valid|invalid``), ``severity`` (``livestock|property|security``), ``effect``, ``content``, ``version``
+* **Mandatory options:** ``id`` (``^HAZ__[a-z0-9_]+$``), ``status`` (``draft|valid|invalid``), ``severity`` (``livestock|property|security|electrical``), ``effect``, ``content``, ``version``
 * **Optional options:** ``root_cause``, ``mitigation_issue`` (GitHub issue URL)
-* **Mandatory links:** ``affects`` → ``feat, sw_mod, comp``
-* **Optional links:** ``mitigated_by`` → ``sys_req, sw_req``
+* **Mandatory links:** ``affects`` → ``feat, sw_mod, comp, hw_comp``
+* **Optional links:** ``mitigated_by`` → ``sys_req, sw_req, hw_req``
 
 Layer 2: System Level (``aquariumcontrol-doc``)
 -----------------------------------------------

@@ -28,16 +28,21 @@ digraph Element_arc_int {
     sw_mod [fillcolor="#C8E6C9", color="#388E3C", penwidth=1.2, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1"><TR><TD><B>sw_mod</B>  <FONT POINT-SIZE="8">(MOD__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="8" COLOR="#555555">Software Module</FONT></TD></TR></TABLE>>];
     comp [fillcolor="#D5E8D4", color="#82B366", penwidth=1.2, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1"><TR><TD><B>comp</B>  <FONT POINT-SIZE="8">(COMP__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="8" COLOR="#555555">Component</FONT></TD></TR></TABLE>>];
     comp_arc [fillcolor="#D5E8D4", color="#82B366", penwidth=1.2, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1"><TR><TD><B>comp_arc</B>  <FONT POINT-SIZE="8">(COMP_ARC__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="8" COLOR="#555555">Component Architecture View</FONT></TD></TR></TABLE>>];
+    hw_comp [fillcolor="#E0F2F1", color="#00897B", penwidth=1.2, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1"><TR><TD><B>hw_comp</B>  <FONT POINT-SIZE="8">(HW_COMP__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="8" COLOR="#555555">Hardware Component</FONT></TD></TR></TABLE>>];
+    hw_req [fillcolor="#E0F2F1", color="#00897B", penwidth=1.2, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1"><TR><TD><B>hw_req</B>  <FONT POINT-SIZE="8">(HW_REQ__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="8" COLOR="#555555">Hardware Requirement</FONT></TD></TR></TABLE>>];
     dec_rec [fillcolor="#E1D5E7", color="#9673A6", penwidth=1.2, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1"><TR><TD><B>dec_rec</B>  <FONT POINT-SIZE="8">(ADR__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="8" COLOR="#555555">Architecture Decision Record</FONT></TD></TR></TABLE>>];
 
     arc_int -> comp [label=" belongs_to ", style=dashed, color="#444444", penwidth=1.2];
     arc_int -> feat [label=" belongs_to ", style=dashed, color="#444444", penwidth=1.2];
+    arc_int -> hw_comp [label=" belongs_to ", style=dashed, color="#444444", penwidth=1.2];
+    arc_int -> hw_req [label=" fulfils ", style=dashed, color="#444444", penwidth=1.2];
     arc_int -> sw_req [label=" fulfils ", style=dashed, color="#444444", penwidth=1.2];
     arc_int -> sys_req [label=" fulfils ", style=dashed, color="#444444", penwidth=1.2];
     comp -> arc_int [label=" implements / uses ", style=dashed, color="#2E7D32", penwidth=1.2];
     comp_arc -> arc_int [label=" uses ", style=dashed, color="#444444", penwidth=1.2];
     dec_rec -> arc_int [label=" affects ", style=dashed, color="#B85450", penwidth=1.2];
     feat -> arc_int [label=" provides / uses ", style=dashed, color="#444444", penwidth=1.2];
+    hw_comp -> arc_int [label=" implements / uses ", style=dashed, color="#2E7D32", penwidth=1.2];
     sw_mod -> arc_int [label=" implements / uses ", style=dashed, color="#2E7D32", penwidth=1.2];
     sys_arc -> arc_int [label=" includes ", style=dashed, color="#444444", penwidth=1.2];
 }

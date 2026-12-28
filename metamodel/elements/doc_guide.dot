@@ -24,8 +24,10 @@ digraph Element_doc_guide {
     feat [fillcolor="#FFF2CC", color="#D6B656", penwidth=1.2, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1"><TR><TD><B>feat</B>  <FONT POINT-SIZE="8">(FEAT__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="8" COLOR="#555555">System Feature</FONT></TD></TR></TABLE>>];
     sw_mod [fillcolor="#C8E6C9", color="#388E3C", penwidth=1.2, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1"><TR><TD><B>sw_mod</B>  <FONT POINT-SIZE="8">(MOD__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="8" COLOR="#555555">Software Module</FONT></TD></TR></TABLE>>];
     comp [fillcolor="#D5E8D4", color="#82B366", penwidth=1.2, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1"><TR><TD><B>comp</B>  <FONT POINT-SIZE="8">(COMP__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="8" COLOR="#555555">Component</FONT></TD></TR></TABLE>>];
+    hw_comp [fillcolor="#E0F2F1", color="#00897B", penwidth=1.2, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1"><TR><TD><B>hw_comp</B>  <FONT POINT-SIZE="8">(HW_COMP__)</FONT></TD></TR><TR><TD><FONT POINT-SIZE="8" COLOR="#555555">Hardware Component</FONT></TD></TR></TABLE>>];
 
     doc_guide -> comp [label=" belongs_to ", style=dashed, color="#444444", penwidth=1.2];
     doc_guide -> feat [label=" belongs_to ", style=dashed, color="#444444", penwidth=1.2];
+    doc_guide -> hw_comp [label=" belongs_to ", style=dashed, color="#444444", penwidth=1.2];
     doc_guide -> sw_mod [label=" belongs_to ", style=dashed, color="#444444", penwidth=1.2];
 }

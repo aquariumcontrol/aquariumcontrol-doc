@@ -7,8 +7,9 @@ Live end-to-end traceability statistics aggregated across ``aquariumcontrol-doc`
 and onboarded component repositories — ``aquariumcontrol-core``,
 ``aquariumcontrol-relayactuator``, ``aquariumcontrol-database``,
 ``aquariumcontrol-api``, ``aquariumcontrol-website``,
-``aquariumcontrol-android``, and ``aquariumcontrol-ios`` (Level 2: ``sw_mod``,
-``comp``, ``comp_arc``, ``sw_req``, ``code_impl``, and ``test_case``).
+``aquariumcontrol-android``, ``aquariumcontrol-ios``, and
+``aquariumcontrol-hardware`` (Level 2: ``sw_mod``, ``comp``, ``comp_arc``,
+``sw_req``, ``hw_comp``, ``hw_req``, ``code_impl``, and ``test_case``).
 
 All counts and percentages below are computed dynamically by Sphinx-Needs on every
 documentation build.
@@ -25,12 +26,12 @@ Coverage Summary
      - Covered
      - Missing
      - Coverage
-   * - Operational Hazards mitigated (``HAZ__`` ← ``SYS_REQ__`` / ``SW_REQ__``)
+   * - Operational Hazards mitigated (``HAZ__`` ← ``SYS_REQ__`` / ``SW_REQ__`` / ``HW_REQ__``)
      - :need_count:`type == 'hazard'`
      - :need_count:`type == 'hazard' and (len(mitigates_back) > 0 or len(mitigated_by) > 0)`
      - :need_count:`type == 'hazard' and len(mitigates_back) == 0 and len(mitigated_by) == 0`
      - :need_count:`type == 'hazard' and (len(mitigates_back) > 0 or len(mitigated_by) > 0) ? type == 'hazard'` %
-   * - System Requirements derived (``SYS_REQ__`` → ``SW_REQ__``)
+   * - System Requirements derived (``SYS_REQ__`` → ``SW_REQ__`` / ``HW_REQ__``)
      - :need_count:`type == 'sys_req'`
      - :need_count:`type == 'sys_req' and len(derived_from_back) > 0`
      - :need_count:`type == 'sys_req' and len(derived_from_back) == 0`
@@ -100,6 +101,12 @@ Artifact Inventory
    * - Software Requirements (``sw_req``)
      - :need_count:`type == 'sw_req'`
      - ``core``, ``relayactuator``, ``database``, ``api``, ``website``, ``android``, ``ios``
+   * - Hardware Components (``hw_comp``)
+     - :need_count:`type == 'hw_comp'`
+     - ``aquariumcontrol-hardware``
+   * - Hardware Requirements (``hw_req``)
+     - :need_count:`type == 'hw_req'`
+     - ``aquariumcontrol-hardware``
    * - Implementation Traces (``code_impl``)
      - :need_count:`type == 'code_impl'`
      - Auto-extracted from Rust, Arduino, PHP, Web JS, Kotlin/KMP, Swift
@@ -124,8 +131,8 @@ Unmitigated Operational Hazards
    :columns: id; title; severity; status
    :style: table
 
-System Requirements Without Derived Software Requirements
----------------------------------------------------------
+System Requirements Without Derived Software or Hardware Requirements
+---------------------------------------------------------------------
 
 .. needtable::
    :filter: type == 'sys_req' and len(derived_from_back) == 0
@@ -159,12 +166,12 @@ Software Requirements Missing Integration Tests
 End-to-End Traceability Matrices
 ================================
 
-System → Software Requirements Matrix
--------------------------------------
+System → Software & Hardware Requirements Matrix
+------------------------------------------------
 
 .. needtable::
    :types: sys_req
-   :columns: id; title; safety; derived_from_back as "Derived SW Reqs"; mitigates
+   :columns: id; title; safety; derived_from_back as "Derived Reqs"; mitigates
    :style: datatables
 
 Software Requirements → Implementation & Verification Matrix
@@ -175,9 +182,17 @@ Software Requirements → Implementation & Verification Matrix
    :columns: id; title; safety; derived_from as "System Req"; implements_back as "Code Impl"; fully_verifies_back as "Verifying Tests"
    :style: datatables
 
-Safety Traceability Flow (Watchdog & Thermal Interlocks)
-========================================================
+Hardware Requirements Allocation Matrix
+---------------------------------------
+
+.. needtable::
+   :types: hw_req
+   :columns: id; title; reqtype; safety; satisfied_by as "HW Component"; derived_from as "System Req"; mitigates
+   :style: datatables
+
+Safety Traceability Flow (Electrical, Watchdog & Thermal Interlocks)
+====================================================================
 
 .. needflow::
-   :filter: type in ['hazard', 'sys_req', 'sw_req'] and (safety != 'none' or type == 'hazard')
+   :filter: type in ['hazard', 'sys_req', 'sw_req', 'hw_req'] and (safety != 'none' or type == 'hazard')
    :link_types: mitigates, derived_from

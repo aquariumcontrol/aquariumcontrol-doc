@@ -128,3 +128,15 @@ Component repositories link their ``comp`` elements to these features via ``:bel
    Provides on-demand operator tools executed directly in the Raspberry Pi shell: an
    interactive TUI for low-level sensor/actuator hardware commissioning and a CLI client
    for sending control commands to the running control daemon over POSIX message queues.
+
+.. feat:: Control Cabinet Power Distribution & Electrical Protection
+   :id: FEAT__control_cabinet_hardware
+   :status: valid
+   :safety: electrical
+   :security: NO
+   :version: 1
+
+   Houses the Raspberry Pi, CONTROLLINO MEGA, and 12 V DC power supply inside a DIN-rail
+   control cabinet providing all-pole mains isolation, main and per-actuator overcurrent
+   protection, transient overvoltage protection relays for 230 V AC pumps, segregated
+   230 V AC / 12 V DC power distribution, and external sensor/actuator cable termination.
