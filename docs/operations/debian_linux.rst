@@ -52,7 +52,7 @@ releases: ``/boot/config.txt``), then reboot:
   water temperature probes.
 * **SPI** (``dtparam=spi=on``) — optional WS2818 RGB status LED.
 * **Hardware Watchdog** (``dtparam=watchdog=on``) — exposes ``/dev/watchdog``
-  for stall recovery (see :doc:`/hardware/hw_watchdog`).
+  for stall recovery (see :ref:`hardware-watchdog`).
 
 If you plan to run ``aquarium_control`` or ``aquarium_commissioning`` as a
 non-root user, add that user to the hardware groups and re-login:
@@ -321,6 +321,12 @@ contain ``0``.
    orderly actuator shutdown, and leaves a stale PID in
    ``/var/local/aquarium-ctrl.pid`` that must be reset to ``0`` before the next
    start.
+
+.. tip::
+   To intentionally test hardware watchdog stall recovery on a Raspberry Pi,
+   instruct the running daemon to stop petting ``/dev/watchdog`` via
+   ``aquarium_client watchdog stop``; the Raspberry Pi will reboot after the
+   15-second hardware watchdog timeout expires (see :ref:`hardware-watchdog`).
 
 .. note::
    If ``killall`` is not installed on a minimal Debian image, install it via

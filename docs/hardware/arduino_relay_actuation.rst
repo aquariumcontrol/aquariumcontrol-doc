@@ -4,81 +4,107 @@
 Arduino-Based Relay Actuation (Controllino)
 ===========================================
 
+AquariumControl offloads physical relay switching from the Raspberry Pi to an
+external DIN-rail industrial PLC, the
+`CONTROLLINO MEGA <https://www.controllino.com>`_ (Beans & Bits GmbH).
+
 .. note::
-   This page was migrated from the legacy MediaWiki documentation. In the
-   distributed multi-repository Sphinx-Needs setup, component-level requirements,
-   architecture, and developer documentation here belong in ``aquariumcontrol-relayactuator/docs/``.
 
-Using an additional device, the aquarium control can actuate a set of relays.
+   According to the manufacturer, Controllino is an industry-grade PLC based on
+   open-source hardware/software (ATmega2560 / Arduino-compatible ecosystem). It
+   is a derivative product and is not affiliated with Arduino. Technical support
+   for the Controllino hardware must be directed to Beans & Bits GmbH.
+   **This project is not affiliated with either Controllino or Arduino.**
 
-One such device is the `Controllino <https://www.controllino.com>`_ from Boot & Work Corp, S.L..
+Hardware Overview
+=================
 
-According to their website, the Controllino is an industry-grade PLC based on open source software.
-It is not affiliated to Arduino and is a derivative product.
-Tech support for Controllino needs to be directed to the above mentioned manufacturer.
+Key hardware characteristics of the CONTROLLINO MEGA used in the AquariumControl
+cabinet:
+
+* **Microcontroller:** AVR ATmega2560 (Arduino-compatible toolchain).
+* **Power Supply:** 12 V DC supplied from the control cabinet's 12 V power
+  supply unit.
+* **Host Interface:** On-board USB-to-serial port connected to a Raspberry Pi
+  USB port (typically enumerated as ``/dev/ttyACM0`` on Linux).
+* **Outputs:**
+
+  * **16 internal relay outputs** (``R0``–``R15``) with status LEDs, supporting
+    both 12 V DC and 230 V AC switching circuits.
+  * **24 digital outputs** (``D0``–``D23``) available for auxiliary low-voltage
+    signaling.
+
+* **USB DTR Reset Behavior:** As with standard AVR/Arduino USB-serial boards,
+  opening the serial port from a host toggles DTR and triggers a hardware reset
+  of the microcontroller. Any maintenance or test tool opening the USB port will
+  therefore reset the board and cycle the outputs to their configured power-up
+  states.
+
+Electrical Integration in the Control Cabinet
+=============================================
+
+The Controllino is DIN-rail mounted inside the :doc:`control_cabinet` and acts
+as the physical switching boundary between the Raspberry Pi and all 12 V DC and
+230 V AC aquarium actuators.
+
+Voltage Domains & Load Separation
+---------------------------------
 
 .. list-table::
+   :header-rows: 1
+   :widths: 24 38 38
 
-   * - **Note:** This project is NOT affiliated with neither Controllino nor Arduino.
+   * - Voltage Domain
+     - Connected Actuators
+     - Cabinet Wiring Path
+   * - **12 V DC**
+     - Balling mineral dosing pumps (×4), fresh-water refill pump, ventilation
+       fans (shared relay output, individual fuses)
+     - 12 V DC supply → Controllino relay inputs → relay outputs → per-actuator
+       fuses → DIN rail mount terminals
+   * - **230 V AC (direct)**
+     - Heater, fish feeder
+     - 230 V AC supply → Controllino relay inputs → relay outputs → actuator
+       fuse → power socket (heater) / DIN rail mount terminals (feeder)
+   * - **230 V AC (via external overvoltage-protection relays)**
+     - Protein skimmer, main pumps #1 and #2, auxiliary pumps #1 and #2
+     - Controllino relay output → external transient-overvoltage-protection
+       relay control coil → per-actuator fuse → power socket
 
-The software provided as part of this project enables the device to act as fail-safe relay actuator.
-The Controllino operates as a "slave" device, receiving commands from the main control (running on Raspberry Pi via USB/Serial) and managing high-and low voltage physical devices like pumps, skimmer, heating, ventilation and feeder.
+See :doc:`control_cabinet` for the complete list of cabinet power, fusing,
+terminal, and cable-routing requirements.
 
-Communication Protocol
-^^^^^^^^^^^^^^^^^^^^^^
+Switching Polarity & Default Pin States
+---------------------------------------
 
-The device communicates with the main control via a serial USB connection using a custom, fixed-length message protocol.
+Whether driving a Controllino relay output ``HIGH`` switches a connected
+aquarium device **ON** or **OFF** depends on the physical wiring in the control
+cabinet—specifically, whether the load is switched directly by an internal
+Controllino relay or through a secondary external relay (and whether normally
+open or normally closed contacts are used).
 
-Message Structure: Every command consists of a fixed packet size (8 bytes).
+To align with this cabinet wiring during power-up, hardware reset, or
+communication-loss fallback, the Controllino outputs initialize to the following
+default electrical pin levels:
 
-Data Integrity: The software performs a checksum validation.
-It calculates a logical "signature" for incoming data to ensure the message wasn't corrupted during transmission.
+* ``R0``–``R9`` and ``R15`` → ``LOW``
+* ``R10``–``R14`` → ``HIGH``
 
-If a message is corrupt, the device rejects it and returns an error code; otherwise, it executes the command.
+Relay-to-device channel assignments are configured in ``aquarium_control.toml``
+(``[controllino_relay]``) rather than hard-coded in the relay hardware.
 
-Feedback: The device sends confirmation messages back to the controller, including current status data or error flags if a command is unrecognized.
+Related Software & Interface Documentation
+==========================================
 
-Core control functionality
-^^^^^^^^^^^^^^^^^^^^^^^^^^
+All serial protocol, firmware behavior, safety timers, build instructions, and
+verification procedures are maintained in the component and interface
+documentation:
 
-The software allows the main control to manipulate the hardware in several ways:
-
-Relay Switching: Direct commands to turn specific outputs ON (Set) or OFF (Unset).
-
-Note: The logic if an output of the Controllino switches on or off a device depends on the design of the control cabinet: If further relays are used in combination with the internal relays of the Controllino.
-
-Status Reporting: The device can query the internal state of all 16 relays and return a bitmap indicating exactly which devices are currently running.
-
-Safety functionality
-^^^^^^^^^^^^^^^^^^^^
-
-The software implements three safety functions.
-
-"Dead Man's Switch" (Silence Watchdog)
-""""""""""""""""""""""""""""""""""""""
-
-The software monitors the connection with the main control.
-
-Heartbeat Monitoring: It expects regular valid messages (heartbeats or commands).
-
-If the device detects "silence" (no valid messages received) for a specific threshold (set to 3 minutes), it assumes the master controller has crashed or disconnected.
-
-Safe State: Upon triggering, the device immediately resets all relays to a default "OFF" state to prevent equipment from running indefinitely without supervision.
-
-Run-Time Limiters (Runaway Prevention)
-""""""""""""""""""""""""""""""""""""""
-
-To prevent specific critical equipment from getting stuck in the "ON" state, the code tracks how long relays have been active.
-
-Targeted Monitoring: Two specific relays (designated for the refill pump and the feeder) are monitored.
-
-Automatic Cut-off: If either of these devices remains ON for longer than a hard-coded safety limit (1 minute), the firmware overrides the command and forces them OFF. This prevents a stuck command from overflowing the main tank or dumping too much food.
-
-Soft-Start initialisation
-"""""""""""""""""""""""""
-
-When the device powers up or resets:
-
-It ensures all outputs start in the OFF state.
-
-It initializes the pins sequentially with a slight delay between each. This prevents a sudden power surge (inrush current) that might occur if all electrical devices were turned on simultaneously.
+* **Serial protocol, frame checksums, error codes & timing:**
+  :need:`INT__controllino_serial` (:doc:`/system/interfaces`)
+* **Firmware requirements (safe defaults, silence watchdog, runtime limiter):**
+  :doc:`/_components/relayactuator/requirements/index`
+* **Firmware compilation & flashing:**
+  :doc:`/_components/relayactuator/firmware_build`
+* **Hardware-in-the-loop (HIL) & bench verification:**
+  :doc:`/_components/relayactuator/verification`

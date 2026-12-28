@@ -9,7 +9,7 @@ MediaWiki documentation.
    :maxdepth: 2
 
    control_cabinet
-   refill_control
-   metering_pump
+   raspberry_pi
    arduino_relay_actuation
-   hw_watchdog
+   water_level_sensor
+   metering_pump

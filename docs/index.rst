@@ -9,7 +9,7 @@ a PHP REST API, a MariaDB database, and an Arduino/Controllino relay actuator.
 Main Features
 =============
 
-* :doc:`Fresh water refill control <hardware/refill_control>` with overfill protection
+* Fresh water refill control (:doc:`water level sensor <hardware/water_level_sensor>`) with overfill protection
 * Water temperature, pH, and conductivity data acquisition (Atlas Scientific I2C sensors)
 * Ambient temperature and humidity data acquisition (DHT22 / DS18B20)
 * Water temperature control via ventilation fans and heater (with :doc:`temperature gradient monitoring <_components/core/temperature_gradient>`)

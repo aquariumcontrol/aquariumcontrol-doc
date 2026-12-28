@@ -17,6 +17,14 @@ Component repositories link their ``comp`` elements to these features via ``:bel
    refill volume and count), logs refill operations to MariaDB, and allows the user to reset
    detected errors.
 
+   .. rubric:: Rationale
+
+   Saltwater aquariums continuously lose significant amounts of pure water to evaporation
+   while dissolved salts remain in the tank; without automatic fresh-water top-off,
+   salinity rises above natural seawater levels. Maintaining a nearly constant sump water
+   level is also required for stable protein skimmer operation and prevents the heating
+   element from running dry (see :need:`HAZ__thermal_runaway_heater`).
+
 .. feat:: Water Temperature Control (Heating & Ventilation)
    :id: FEAT__thermal_control
    :status: valid

@@ -588,7 +588,7 @@ Hardware Sensor Interfaces
      fault-injection flags are fetched over :need:`INT__simulator_tcp` instead
      of GPIO.
 
-   See :doc:`/hardware/refill_control` for physical switch mounting and wiring.
+   See :doc:`/hardware/water_level_sensor` for physical switch mounting and wiring.
 
 Mobile & Hardware-in-the-Loop Interfaces
 ========================================
