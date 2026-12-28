@@ -168,6 +168,12 @@ tests with physical bench validation where hardware failsafes are involved:
      - **Simulator:** Not applicable for autonomous hardware timers (the TCP simulator's ``ControllinoEmulator`` does not emulate the AVR silence watchdog or Linux ``/dev/watchdog`` reboots).
 
        **Hardware Bench:** Manual Controllino bench test :need:`TC__relayactuator_manual__safe_default_init` (staggered safe defaults), automated ``pytest`` HIL test :need:`TC__relayactuator_itest__test_failsafe_timers_test_silence_watchdog` (>3-minute heartbeat hold & 3-minute silence fallback), plus a physical Raspberry Pi ``/dev/watchdog`` stall/reboot test.
+   * - :need:`HAZ__feed_prolonged_pump_pause`
+     - Rust unit & integration tests in ``aquariumcontrol-core`` (``src/food/food_injection.rs``, ``src/food/feed.rs``, ``tests/food/test_food_injection.rs``) verify :need:`SW_REQ__food__max_profile_duration` — aborting feed profile execution when elapsed duration exceeds ``max_feed_profile_duration`` (default 1800 s), restoring all pumps ON and feeder OFF, logging ``aborted = true``, and continuing normal scheduling.
+     - **Simulator / HIL:** Executing a feed profile exceeding ``max_feed_profile_duration`` against ``aquarium_test_server`` verifies early termination and guaranteed pump restoration.
+   * - :need:`HAZ__overfeeding_water_chemistry`
+     - Rust unit & integration tests in ``aquariumcontrol-core`` (``src/food/food_injection.rs``, ``src/food/feed.rs``, ``tests/food/test_food_injection.rs``) verify :need:`SW_REQ__food__max_feeder_on_time` — aborting feed profile execution when cumulative feeder on-time exceeds ``max_feeder_on_time`` (default 300 s), switching the feeder OFF, restoring all pumps ON, and logging actual elapsed feeder runtime with ``aborted = true``.
+     - **Hardware Bench (Automated HIL):** Independent Controllino ``pytest`` HIL test :need:`TC__relayactuator_itest__test_failsafe_timers_test_unsafe_state_timeout` additionally verifies the 1-minute hardware cutoff on feeder relay ``R6``.
 
 Test Environments & Execution Modes
 ===================================

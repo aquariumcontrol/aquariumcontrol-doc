@@ -44,7 +44,8 @@ Component repositories link their ``comp`` elements to these features via ``:bel
    :version: 1
 
    Executes scheduled and manually triggered multi-phase feed profiles while temporarily
-   pausing pumps and skimmer and logging feed operations.
+   pausing pumps and skimmer, enforces runtime safety limits on total feed profile
+   duration and cumulative feeder on-time, and logs feed operations.
 
 .. feat:: Balling Mineral Dosing
    :id: FEAT__mineral_dosing

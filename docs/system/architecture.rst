@@ -95,13 +95,13 @@ interact.
    :view_type: static
    :status: valid
    :belongs_to: FEAT__relay_actuation
-   :includes: COMP__core__watchmen, COMP__core__water, COMP__core__thermal, COMP__core__relays, COMP__relayactuator__firmware, INT__controllino_serial, INT__sensors_tank_level_gpio
-   :fulfils: SYS_REQ__watchmen__pet_hardware_watchdog, SYS_REQ__watchmen__reboot_on_stall, SYS_REQ__relays__controllino_heartbeat, SYS_REQ__relays__actuator_max_runtime_guard, SYS_REQ__water__overfill_protection, SYS_REQ__thermal__heater_safety_interlock, SYS_REQ__thermal__distinct_temperature_windows
+   :includes: COMP__core__watchmen, COMP__core__water, COMP__core__thermal, COMP__core__food, COMP__core__relays, COMP__relayactuator__firmware, INT__controllino_serial, INT__sensors_tank_level_gpio
+   :fulfils: SYS_REQ__watchmen__pet_hardware_watchdog, SYS_REQ__watchmen__reboot_on_stall, SYS_REQ__relays__controllino_heartbeat, SYS_REQ__relays__actuator_max_runtime_guard, SYS_REQ__water__overfill_protection, SYS_REQ__thermal__heater_safety_interlock, SYS_REQ__thermal__distinct_temperature_windows, SYS_REQ__food__max_profile_duration, SYS_REQ__food__max_feeder_on_time
    :version: 1
 
    Four independent protection layers prevent single software, configuration,
    or communication faults from harming aquarium livestock or household
-   property across all five operational hazards (:doc:`hazards`):
+   property across the operational hazards (:doc:`hazards`):
 
    .. uml:: diagrams/safety_defense_in_depth.puml
       :align: center
@@ -114,8 +114,11 @@ interact.
       limits and stuck-switch detection (:need:`HAZ__water_overfill`), inhibits
       the heater when the sump water level is low
       (:need:`HAZ__thermal_runaway_heater`), monitors water temperature
-      gradients (:need:`HAZ__overheating`), and supervises Tokio loop/mutex
-      latencies.
+      gradients (:need:`HAZ__overheating`), enforces configurable maximum feed
+      profile duration and cumulative feeder on-time cutoffs
+      (:need:`HAZ__feed_prolonged_pump_pause`,
+      :need:`HAZ__overfeeding_water_chemistry`), and supervises Tokio
+      loop/mutex latencies.
    3. **Raspberry Pi OS Hardware Watchdog:** Forces a hardware reboot via
       ``/dev/watchdog`` if the daemon deadlocks or the kernel hangs
       (:need:`HAZ__controller_hang_relay_stuck`).

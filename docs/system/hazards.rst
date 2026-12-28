@@ -81,3 +81,29 @@ property, and system security using the ``hazard`` need type defined in
    Faulty actuator wiring, stalled 230 V AC / 12 V DC loads, inductive switching transients
    on mains pumps, or incomplete mains disconnection during service can damage electrical
    components, cause fire, or expose operators to hazardous 230 V AC voltage.
+
+.. hazard:: Prolonged Pump Pause During Feeding Damaging Corals
+   :id: HAZ__feed_prolonged_pump_pause
+   :status: valid
+   :severity: livestock
+   :effect: Extended interruption of circulation pumps and filtration for several hours deprives corals of water flow and oxygenation, stressing or damaging corals.
+   :root_cause: Misconfigured feed profile (user error) specifying excessively long phase durations with pumps switched off.
+   :affects: FEAT__food_dosing
+   :version: 1
+
+   If a feed profile is erroneously configured to run for several hours with main or
+   auxiliary pumps switched off, prolonged loss of water circulation and gas exchange can
+   damage sensitive marine corals.
+
+.. hazard:: Excessive Feeding Degrading Water Chemistry
+   :id: HAZ__overfeeding_water_chemistry
+   :status: valid
+   :severity: livestock
+   :effect: Unconsumed excess food decays in the aquarium, degrading water chemistry (ammonia, nitrite, nitrate, and phosphate spikes) and harming fish and corals.
+   :root_cause: Misconfigured feed profile (user error) specifying an excessively long cumulative feeder activation duration.
+   :affects: FEAT__food_dosing
+   :version: 1
+
+   If a feed profile is erroneously configured with an excessive feeder runtime, large
+   amounts of uneaten food are dispensed into the aquarium, destabilizing water chemistry
+   and endangering both fish and corals.

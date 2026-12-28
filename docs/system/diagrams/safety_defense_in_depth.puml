@@ -16,6 +16,7 @@ package "Layer 1: Startup & Configuration Gates" as l1 #DAE8FC {
 package "Layer 2: Application Control Guards (MOD__core)" as l2 #D5E8D4 {
     component "Refill Overfill & Stuck-Switch Guard\n(single / hourly / 24h limits,\nCOMP~__core~__water)" as refill_guard
     component "Heater Low-Water Interlock &\nGradient Monitor\n(COMP~__core~__thermal)" as thermal_guard
+    component "Feed Profile Duration &\nFeeder On-Time Guard\n(max 1800 s / 300 s,\nCOMP~__core~__food)" as feed_guard
     component "Loop & Mutex Timing Monitors\n(COMP~__core~__watchmen)" as loop_monitors
 }
 
@@ -33,6 +34,8 @@ package "Mitigated Operational Hazards" as hazards #F8CECC {
     card "HAZ__water_overfill" as h_overfill #F8CECC
     card "HAZ__thermal_runaway_heater" as h_runaway #F8CECC
     card "HAZ__overheating" as h_overheat #F8CECC
+    card "HAZ__feed_prolonged_pump_pause" as h_feed_dur #F8CECC
+    card "HAZ__overfeeding_water_chemistry" as h_overfeed #F8CECC
     card "HAZ__controller_hang_relay_stuck" as h_hang #F8CECC
 }
 
@@ -41,10 +44,13 @@ distinct_win --> h_evap : blocks overlapping\nheating/ventilation
 refill_guard --> h_overfill : latches refill error\n& inhibits pump
 thermal_guard --> h_runaway : blocks heater on\nlow sump level
 thermal_guard --> h_overheat : cuts heater &\nactivates ventilation
+feed_guard --> h_feed_dur : aborts profile &\nrestores pumps ON
+feed_guard --> h_overfeed : aborts profile &\nswitches feeder OFF
 loop_monitors --> rpi_wd : stops petting\non stall
 rpi_wd --> h_hang : reboots stalled\nRaspberry Pi
 ctrl_silence --> h_hang : safe defaults if\nPi silent > 3 min
 ctrl_runtime --> h_overfill : forces R4 off\n> 1 min active
+ctrl_runtime --> h_overfeed : forces R6 off\n> 1 min continuous
 ctrl_runtime --> h_hang : forces R4/R6 off\neven if Pi alive
 
 ' Cross-layer supervision

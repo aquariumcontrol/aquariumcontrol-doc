@@ -149,6 +149,7 @@ def nice_domain_label(domain: str) -> str:
         "main_switch": "Main Switch",
         "mineral": "Mineral (Balling)",
         "overview": "Overview",
+        "power_supply": "12 V Power Supply",
         "recorder": "Recorder",
         "refill": "Refill",
         "relayactuator": "Relay Actuator",

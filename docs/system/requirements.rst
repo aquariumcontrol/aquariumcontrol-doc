@@ -213,10 +213,47 @@ Food (Automated Feeding)
    :satisfied_by: FEAT__food_dosing
    :version: 1
 
-   The control system shall log any feed operation in the database, including an
-   ``aborted`` flag that is ``false`` when the operation completed without
-   interruption and ``true`` otherwise (e.g., on system shutdown or execution
-   error).
+   The control system shall log each feed operation in the database, recording
+   the profile ID, execution timestamp, actual elapsed feeder on-time, and an
+   ``aborted`` flag set to ``false`` when the operation completed without
+   interruption and ``true`` otherwise (on system shutdown, execution error, or
+   safety safeguard abort).
+
+.. sys_req:: Enforce Maximum Feed Profile Duration
+   :id: SYS_REQ__food__max_profile_duration
+   :reqtype: Functional
+   :safety: livestock
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__food_dosing
+   :mitigates: HAZ__feed_prolonged_pump_pause
+   :version: 1
+
+   The control system shall provide a configurable maximum total duration for
+   executing a feed profile (default 1800 seconds). During feed profile
+   execution, the control system shall continuously monitor elapsed duration
+   and immediately abort execution if the configured limit is exceeded,
+   restoring all circulation pumps and skimmer to ON, switching the feeder OFF,
+   recording ``aborted = true`` with the actual elapsed feeder on-time, and
+   continuing normal scheduling for subsequent feed operations.
+
+.. sys_req:: Enforce Maximum Feeder On-Time per Profile
+   :id: SYS_REQ__food__max_feeder_on_time
+   :reqtype: Functional
+   :safety: livestock
+   :security: NO
+   :status: valid
+   :satisfied_by: FEAT__food_dosing
+   :mitigates: HAZ__overfeeding_water_chemistry
+   :version: 1
+
+   The control system shall provide a configurable maximum cumulative feeder
+   on-time per feed profile (default 300 seconds). During feed profile
+   execution, the control system shall continuously monitor cumulative active
+   feeder runtime and immediately abort execution if the configured limit is
+   exceeded, switching the feeder OFF, restoring all circulation pumps and
+   skimmer to ON, recording ``aborted = true`` with the actual elapsed feeder
+   on-time, and continuing normal scheduling for subsequent feed operations.
 
 Mineral (Balling Dosing)
 ========================
