@@ -243,7 +243,7 @@ def _render_section(
         tc_pass = sum(1 for t in tests if t.get("result") == "passed")
         tc_fail = sum(1 for t in tests if t.get("result") == "failed")
         tc_open = len(tests) - tc_pass
-        vrep_total_suites = len(COMPONENT_REPOS) + 1  # 7 component repos + System E2E
+        vrep_total_suites = len(COMPONENT_REPOS) + 2  # 7 SW repos + Hardware + System E2E
         vrep_valid = sum(1 for v in vreps if v.get("status") == "valid")
         tc_cls = "rd-fail" if tc_fail > 0 else _pct_class(tc_pass, len(tests))
         vrep_cls = _pct_class(vrep_valid, vrep_total_suites)
@@ -377,6 +377,7 @@ def _render_section(
             _linkage_row(_make_code_label("Hardware Component", "hw_comp"), "Belongs to system feature or parent assembly (belongs_to)", hw_comps, lambda n: _nonempty(n, "belongs_to")),
             _linkage_row(_make_code_label("Hardware Requirement", "hw_req"), "Derived from system requirement (derived_from)", hw_reqs, lambda n: _nonempty(n, "derived_from")),
             _linkage_row(_make_code_label("Hardware Requirement", "hw_req"), "Allocated to hardware component (satisfied_by)", hw_reqs, lambda n: _nonempty(n, "satisfied_by")),
+            _linkage_row(_make_code_label("Hardware Requirement", "hw_req"), "Verified by assembly/design check (fully_verifies_back / partially_verifies_back)", hw_reqs, _has_any_verifying_test),
         ]
         return _build_table(
             ["Element Type", "Linkage Relation", "Total", "Linked", "Unlinked", "Linkage"],
@@ -489,7 +490,10 @@ def _render_section(
     test_suites: list[tuple[str, str, str, str]] = [
         (sn, rn, dn, f"_components/{sn}/verification")
         for sn, rn, dn in COMPONENT_REPOS
-    ] + [("e2e", "aquariumcontrol-e2e", "System E2E", "system/test_plan")]
+    ] + [
+        ("hardware", "aquariumcontrol-hardware", "Hardware", "_components/hardware/verification"),
+        ("e2e", "aquariumcontrol-e2e", "System E2E", "system/test_plan"),
+    ]
 
     for short_name, repo_name, display_name, target_doc in test_suites:
         r_tcs = [t for t in tests if t.get("repo") == repo_name]

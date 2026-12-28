@@ -40,6 +40,7 @@ REPO_MAP = {
     "website": "aquariumcontrol-website",
     "android": "aquariumcontrol-android",
     "ios": "aquariumcontrol-ios",
+    "hardware": "aquariumcontrol-hardware",
     "e2e": "aquariumcontrol-e2e",
 }
 

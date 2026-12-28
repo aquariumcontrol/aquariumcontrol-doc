@@ -47,6 +47,7 @@ DISPLAY_NAMES: dict[str, str] = {
     "website": "Website",
     "android": "Android App",
     "ios": "iOS App",
+    "hardware": "Hardware",
     "e2e": "System E2E",
 }
 
@@ -720,7 +721,12 @@ def render_verification_summary_rst(
         env_str = str(payload.get("environment") or "unknown")
         runner_str = str(payload.get("runner") or payload.get("source_kind") or "recorded")
 
-        belongs_to_target = "SYS_ARC__system__deployment" if short_name == "e2e" else f"MOD__{short_name}"
+        if short_name == "e2e":
+            belongs_to_target = "SYS_ARC__system__deployment"
+        elif short_name == "hardware":
+            belongs_to_target = "HW_COMP__control_cabinet"
+        else:
+            belongs_to_target = f"MOD__{short_name}"
         blk = [
             f".. ver_report:: Release Verification Summary {repo_name} {semver}",
             f"   :id: {vrep_id}",
@@ -2217,6 +2223,9 @@ def main() -> int:
         allow_missing=args.allow_missing,
     ) != 0:
         return 1
+    hw_payload, hw_recorded = load_recorded_test_results(hw_dir)
+    apply_results_to_manual_verification_rst(STAGING_ROOT / "hardware" / "verification.rst", hw_recorded)
+    recorded_summaries.append(("hardware", "aquariumcontrol-hardware", hw_dir, hw_payload))
 
     # 9. Extract Level-1 cross-repository system E2E traces (TC__sys__*)
     e2e_dir: Path = args.e2e_dir.resolve()

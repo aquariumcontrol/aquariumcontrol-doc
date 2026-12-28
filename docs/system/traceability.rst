@@ -187,7 +187,7 @@ Hardware Requirements Allocation Matrix
 
 .. needtable::
    :types: hw_req
-   :columns: id; title; reqtype; safety; satisfied_by as "HW Component"; derived_from as "System Req"; mitigates
+   :columns: id; title; reqtype; safety; satisfied_by as "HW Component"; derived_from as "System Req"; fully_verifies_back as "Full Verif."; partially_verifies_back as "Partial Verif."
    :style: datatables
 
 Safety Traceability Flow (Electrical, Watchdog & Thermal Interlocks)
