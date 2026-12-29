@@ -855,6 +855,20 @@ Local Admin & Commissioning Tools
    The system shall provide a command-line client allowing an operator to send remote
    control commands from the shell to the running control daemon via POSIX message queues.
 
+.. sys_req:: Local User Account Management Tool (CLI & TUI)
+   :id: SYS_REQ__tools__user_management
+   :reqtype: Operational
+   :safety: none
+   :security: YES
+   :status: valid
+   :satisfied_by: FEAT__local_admin_tools
+   :version: 1
+
+   The system shall provide a local user management tool offering both a scriptable
+   command-line interface and an interactive terminal user interface (TUI) to list,
+   create, change passwords for, verify, and delete REST API user accounts in the
+   MariaDB ``users`` table using salted bcrypt password hashes.
+
 Hardware & Control Cabinet
 ==========================
 

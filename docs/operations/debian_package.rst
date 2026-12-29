@@ -26,8 +26,9 @@ on real aquarium hardware:
      - Hardware-free evaluation build (no GPIO, I2C, SPI, 1-Wire, Controllino,
        or ``/dev/watchdog`` required). Bundles ``aquarium_test_server``
        (aquarium physics & Controllino emulator), simulator configs
-       (``use_simulator = true``, ``/var/tmp/watchdog``), and systemd units for
-       both ``aquarium_test_server.service`` and ``aquarium_control.service``.
+       (``use_simulator = true``, RAM-backed ``/run/aquarium-control/watchdog``),
+       and systemd units for both ``aquarium_test_server.service`` and
+       ``aquarium_control.service``.
    * - **Production**
      - ``aquarium-control_<version>_<arch>.deb``
      - Full hardware release compiled with ``--features "target_hw controllino_hw"``,
@@ -96,6 +97,9 @@ Installed Components
    * - ``aquarium_control``, ``aquarium_client``
      - Main control daemon and POSIX MQ CLI client (both variants)
      - ``/usr/local/bin``
+   * - ``aquarium_users``
+     - Dual-mode CLI & ``ratatui`` TUI for managing MariaDB REST API users (both variants)
+     - ``/usr/local/bin``
    * - ``aquarium_commissioning`` *(production)*
      - Interactive hardware commissioning utility
      - ``/usr/local/bin``
@@ -125,8 +129,13 @@ What the Package Installer Configures
 =====================================
 
 * **Runtime directories & log file:** Creates ``/var/local/aquarium-ctrl`` and
-  ``/var/log/aquarium.log`` (plus ``/var/tmp/watchdog`` in the simulator
-  variant).
+  ``/var/log/aquarium.log``. In the simulator variant, ``aquarium_test_server``
+  runs with ``WorkingDirectory=/run/aquarium-control`` (``tmpfs`` in RAM) and
+  routes virtual watchdog heartbeats to ``/run/aquarium-control/watchdog`` to
+  avoid SD-card write wear.
+* **POSIX message queues:** The generated ``aquarium_control_startup`` helper
+  automatically mounts ``/dev/mqueue`` if not already mounted (useful on
+  minimal Debian VPS images).
 * **Database creation (interactive):** Prompts whether the MariaDB database
   already exists. If not, asks for the database name, username, and password,
   creates the database and user, imports ``aquarium.sql``, grants privileges,

@@ -14,4 +14,5 @@ maintaining, and operating the AquariumControl system on a Raspberry Pi.
    sql_database
    db_event_cleanup
    commissioning
+   user_management
    dynamic_webpage

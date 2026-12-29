@@ -123,12 +123,13 @@ Component repositories link their ``comp`` elements to these features via ``:bel
    :id: FEAT__local_admin_tools
    :status: valid
    :safety: none
-   :security: NO
+   :security: YES
    :version: 1
 
    Provides on-demand operator tools executed directly in the Raspberry Pi shell: an
-   interactive TUI for low-level sensor/actuator hardware commissioning and a CLI client
-   for sending control commands to the running control daemon over POSIX message queues.
+   interactive TUI for low-level sensor/actuator hardware commissioning, a CLI client
+   for sending control commands to the running control daemon over POSIX message queues,
+   and a CLI/TUI utility for managing REST API user accounts in MariaDB.
 
 .. feat:: Control Cabinet Power Distribution & Electrical Protection
    :id: FEAT__control_cabinet_hardware

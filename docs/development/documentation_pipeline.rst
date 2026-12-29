@@ -104,7 +104,7 @@ Local Setup & Build Commands
 Prerequisites
 -------------
 
-* Python 3.11+
+* Python 3.11+ (``sudo apt install python3-venv`` on Ubuntu/Debian)
 * Graphviz (``dot`` binary — e.g. ``brew install graphviz`` on macOS or ``sudo apt install graphviz`` on Ubuntu/Debian)
 * PlantUML (``plantuml`` binary + JRE — e.g. ``brew install plantuml`` on macOS or ``sudo apt install plantuml`` on Ubuntu/Debian) for architecture views (``.. uml::`` / ``.. needuml::``)
 
