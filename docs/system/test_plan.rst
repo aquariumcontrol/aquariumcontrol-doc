@@ -242,9 +242,10 @@ the complete command reference). Before tagging a release or deploying to the
 live aquarium:
 
 * **Core release gate** (``aquariumcontrol-core/scripts/prepare_release.sh``):
-  Must pass all Linux test preconditions, the full ``cargo test --features test-utils``
-  suite, ``tarpaulin`` & ``llvm-cov`` coverage report archiving, Sphinx-Needs
-  ``make strict`` traceability archival, and ARM64 cross-compilation.
+  Must pass all Linux test preconditions, the full ``cargo nextest run --features test-utils``
+  suite, ``tarpaulin`` & ``llvm-cov`` coverage measurement, automated
+  ``record_test_results.py --snapshot`` recording, Sphinx-Needs ``make strict``
+  traceability archival, ARM64 cross-compilation, and release tagging.
 * **REST API release gate:** All 9 Hurl suites (56 requests) pass sequentially
   (``--jobs 1``) with optional JUnit XML ingestion into ``aquariumcontrol-doc``
   (``make strict API_JUNIT_XML=...``).
