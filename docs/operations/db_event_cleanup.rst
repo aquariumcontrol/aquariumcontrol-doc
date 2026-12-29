@@ -76,19 +76,19 @@ Confirm that the event scheduler is active inside MariaDB:
 User Privileges
 ===============
 
-Verify the database user's current privileges with:
+Enabling ``event_scheduler`` globally (``SET GLOBAL event_scheduler = ON``)
+requires MariaDB ``SUPER`` privileges, which the local ``root`` account already
+holds when invoked with ``sudo``. Running the cleanup setup script as ``root``
+avoids granting global ``SUPER`` privileges to the unprivileged ``aquarium``
+application user.
+
+If you prefer to execute the script using a dedicated database account instead
+of ``root``, verify and grant its privileges first:
 
 .. code-block:: sql
 
    SHOW GRANTS FOR 'aquarium'@'localhost';
-
-If needed, grant the privileges required for creating and running scheduled
-events:
-
-.. code-block:: sql
-
-   GRANT EVENT ON `aquarium`.* TO 'aquarium'@'localhost';
-   GRANT EXECUTE ON `aquarium`.* TO 'aquarium'@'localhost';
+   GRANT EVENT, EXECUTE ON `aquarium`.* TO 'aquarium'@'localhost';
    GRANT SUPER ON *.* TO 'aquarium'@'localhost';
    FLUSH PRIVILEGES;
 
@@ -96,13 +96,15 @@ Adding Cleanup Events
 =====================
 
 The ``aquariumcontrol-database`` repository provides
-``aquariumcontrol_database_cleanup_setup.sh`` (update ``DB_USER``, ``DB_PASS``,
-and ``DB_NAME`` at the top of the script to match your installation, then run
-it):
+``aquariumcontrol_database_cleanup_setup.sh`` (also installed to
+``/usr/local/bin/aquariumcontrol_database_cleanup_setup.sh`` by the Debian
+packages). The script stores no plaintext credentials; run it with ``sudo`` and
+press Enter at the prompts to use the defaults (database ``aquarium``, user
+``root``, empty password via local socket):
 
 .. code-block:: bash
 
-   bash aquariumcontrol_database_cleanup_setup.sh
+   sudo aquariumcontrol_database_cleanup_setup.sh
 
 The script configures daily recurring cleanup events for the following tables:
 
