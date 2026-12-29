@@ -167,6 +167,7 @@ def nice_domain_label(domain: str) -> str:
         "firmware": "Controllino Firmware",
         "food": "Food",
         "general": "General",
+        "glass_tube_fuse": "Glass Tube Fuse",
         "hardware": "Hardware & Control Cabinet",
         "ios_ui": "iOS UI",
         "main_switch": "Main Switch",
