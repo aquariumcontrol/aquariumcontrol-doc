@@ -177,6 +177,7 @@ def nice_domain_label(domain: str) -> str:
         "peristaltic_pump": "Peristaltic Pump",
         "power_socket": "Power Socket",
         "power_supply": "12 V Power Supply",
+        "raspi_interface_board": "Raspberry Pi Interface Board",
         "recorder": "Recorder",
         "refill": "Refill",
         "relayactuator": "Relay Actuator",
