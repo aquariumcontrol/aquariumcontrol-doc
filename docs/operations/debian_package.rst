@@ -153,9 +153,49 @@ What the Package Installer Configures
 Building Both Packages (``aquariumcontrol-debian/build.sh``)
 ============================================================
 
-Run ``build.sh`` on Linux (e.g., inside the Lima Ubuntu VM) from
-``aquariumcontrol-debian`` to compile both variants into isolated Cargo target
-directories and produce both ``.deb`` files under ``dist/``:
+Build Prerequisites (Rust Targets & Cross-Compilation)
+------------------------------------------------------
+
+Before running ``build.sh --compile`` on Linux (e.g., inside the Lima Ubuntu
+VM), ensure the required Rust target standard library and build tools are
+installed:
+
+1. **Install the Rust target for the architecture you are building** (omitting
+   this causes ``error[E0463]: can't find crate for 'core'``):
+
+   .. code-block:: bash
+
+      # Required when building --arch arm64 (Raspberry Pi, default)
+      rustup target add aarch64-unknown-linux-gnu
+
+      # Required when building --arch amd64 (x86_64 Linux / VPS)
+      rustup target add x86_64-unknown-linux-gnu
+
+2. **Install ``cargo-zigbuild`` and ``zig``** (required by the default
+   ``--builder zigbuild`` for cross-architecture linking and ``glibc 2.31``
+   compatibility with Debian 11 / Raspberry Pi OS Bullseye):
+
+   .. code-block:: bash
+
+      cargo install cargo-zigbuild
+      sudo snap install zig --classic --beta
+
+.. note::
+
+   **Choosing ``--builder zigbuild`` vs. ``--builder cargo``:**
+
+   * Use the default ``--builder zigbuild`` when cross-compiling (for example,
+     building ``--arch amd64`` inside an ARM64 Lima VM) or when targeting an
+     older ``glibc`` (``2.31``, e.g., Debian 11 Bullseye / VPS).
+   * Use ``--builder cargo`` for native builds on a host of the same
+     architecture (or only if a matching C cross-compiler and Cargo linker,
+     such as ``gcc-x86-64-linux-gnu``, are installed and configured).
+
+Build Commands
+--------------
+
+Run ``build.sh`` from ``aquariumcontrol-debian`` to compile both variants into
+isolated Cargo target directories and produce ``.deb`` files under ``dist/``:
 
 .. code-block:: bash
 
@@ -164,10 +204,13 @@ directories and produce both ``.deb`` files under ``dist/``:
    # Compile and build both production & simulator packages for Raspberry Pi (arm64, glibc 2.31)
    ./build.sh --compile
 
-   # Build only one variant (production or simulator)
+   # Build only one variant (production or simulator) for arm64
    ./build.sh --variant simulator --compile
 
-   # Build simulator package for x86_64 Linux evaluation using native cargo
+   # Cross-compile simulator package for x86_64 Linux / Debian 11 VPS (default zigbuild, glibc 2.31)
+   ./build.sh --variant simulator --arch amd64 --compile
+
+   # Build simulator package natively on an x86_64 Linux host using cargo
    ./build.sh --variant simulator --arch amd64 --builder cargo --compile
 
    # Package already-compiled release binaries without recompiling
