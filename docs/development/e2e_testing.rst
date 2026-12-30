@@ -10,9 +10,10 @@ module (``aquariumcontrol-android/:shared``).
 
 This bridges the gap between component-level tests and full system deployment,
 providing Level-1 ``TC__sys__*`` verification against ``SYS_REQ__*``
-requirements across both **Phase 1** (Client ↔ REST API ↔ Database) and
-**Phase 2** (Full Closed Loop including ``aquarium_control``,
-``aquarium_test_server``, and POSIX message queue IPC). See
+requirements across **Phase 1** (Client ↔ REST API ↔ Database), **Phase 2**
+(Full Closed Loop including ``aquarium_control``, ``aquarium_test_server``, and
+POSIX message queue IPC), and **Virtual Raspberry Pi 4B Deployment Testing**
+(QEMU ``raspi4b`` + Ansible end-to-end OS and Debian package deployment). See
 :doc:`/system/test_plan` and :doc:`/release_dashboard/index` for system-wide
 traceability and status.
 
@@ -163,6 +164,96 @@ Key mechanisms verified end-to-end in Phase 2:
   heating schedule window inhibition, and the overlapping heating/ventilation
   startup abort guard (:need:`HAZ__excessive_evaporation`).
 
+Virtual Raspberry Pi 4B Deployment Test (Stage 1)
+-------------------------------------------------
+
+To verify the complete real-world Raspberry Pi installation lifecycle—from a
+fresh **Raspberry Pi OS (64-bit Trixie)** image through OS preparation,
+``aquarium-control`` ARM64 Debian package installation, interactive database
+setup, and live webserver access—``aquariumcontrol-e2e`` includes a
+cross-platform (macOS and Linux) **QEMU RasPi4b + Ansible + pytest** test
+harness:
+
+.. graphviz::
+   :caption: Virtualized Raspberry Pi 4B Stage 1 deployment test topology (QEMU raspi4b + Ansible + pytest).
+   :align: center
+
+   digraph e2e_rpi_stage1 {
+       rankdir=LR;
+       splines=true;
+       nodesep=0.45;
+       ranksep=0.7;
+       pad=0.22;
+       fontname="Helvetica";
+       node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, margin="0.14,0.09"];
+       edge [fontname="Helvetica", fontsize=9, color="#334155", arrowsize=0.8];
+
+       subgraph cluster_host {
+           label="Host (macOS or Linux PC)";
+           style="rounded,dashed";
+           color="#64748B";
+           fillcolor="#F8FAFC";
+           margin=14;
+
+           runner  [label="pytest + Ansible\n(scripts/run_rpi_stage1.sh)", fillcolor="#DBEAFE", color="#2563EB"];
+           browser [label="Browser / curl\n(--keep-alive mode)", fillcolor="#E0E7FF", color="#4F46E5"];
+           assets  [label="Local Prerequisites (gitignored)\nimages/*.img.xz\npackages/aquarium-control_*_arm64.deb", fillcolor="#FEF9C3", color="#CA8A04"];
+
+           assets -> runner [label="input"];
+       }
+
+       subgraph cluster_vm {
+           label="QEMU raspi4b (qcow2 overlay over RPi OS Trixie ARM64)";
+           style="rounded";
+           color="#0D9488";
+           fillcolor="#F0FDFA";
+           margin=14;
+
+           ssh [label="OpenSSH + cloud-init\n(port 22)\nOS config & .deb install", fillcolor="#CCFBF1", color="#0D9488"];
+           web [label="Apache 2 / PHP\nDynamic Webpage +\napi.php (port 80)", fillcolor="#DCFCE7", color="#16A34A"];
+           db  [label="MariaDB\naquarium schema,\nversion hash & events", fillcolor="#EDE9FE", color="#7C3AED"];
+           ram [label="tmpfs RAM-Disk\n/var/local/aquarium-ctrl\n(16 MB)", fillcolor="#FEF3C7", color="#D97706"];
+           svc [label="aquarium_control.service\n(enabled, stopped in Stage 1)\n+ CLI binaries", fillcolor="#FFEDD5", color="#EA580C"];
+
+           web -> db  [label="SQL"];
+           web -> ram [label="read"];
+           ssh -> svc [style=dashed, label="dpkg + setup"];
+       }
+
+       runner  -> ssh [label="SSH\n127.0.0.1:12222"];
+       runner  -> web [label="HTTP API\n127.0.0.1:18082"];
+       browser -> web [style=dashed, label="HTTP UI\nlocalhost:18082"];
+   }
+
+Key mechanisms verified in Stage 1:
+
+* **Zero-Mutation Image Handling (macOS & Linux):** ``vm/fat32_boot.py`` parses
+  the MBR/FAT32 boot partition in pure Python (no ``sudo`` or ``mtools``),
+  extracts ``kernel8.img``, ``initramfs8``, ``bcm2711-rpi-4-b.dtb``, and
+  ``cmdline.txt``, and patches Trixie's ``cloud-init`` files (``user-data`` and
+  ``network-config``) inside a cached 16 GiB copy under ``build/vm/base/``.
+  Each test run boots a disposable ``qcow2`` overlay so the original
+  ``images/*.img.xz`` is never modified.
+* **Headless QEMU RasPi4b Execution:** Boots with ``console=ttyAMA1,115200``
+  (PL011 UART on Linux 6.18), ``systemd.unit=multi-user.target`` (skipping
+  Wayland GUI overhead on desktop images), and ``bcm2838-genet`` user-mode
+  networking forwarding SSH (``12222 -> 22``) and HTTP (``18082 -> 80``).
+* **End-to-End Ansible + Interactive pexpect Provisioning:**
+  ``vm/ansible/deploy_stage1.yml`` expands the root ext4 partition online,
+  enables I2C, SPI, 1-Wire, and Watchdog in ``/boot/firmware/config.txt``,
+  configures the permanent ``/var/local/aquarium-ctrl`` ``tmpfs`` RAM-disk,
+  installs the user-supplied ARM64 ``.deb`` via ``apt-get`` while driving the
+  interactive ``DEBIAN/postinst`` prompts, and runs both
+  ``aquariumcontrol_database_setup.sh`` (creating user ``demo`` / ``demo1234``,
+  Balling pumps 1–3, heating/ventilation setpoints, and default schedules) and
+  ``aquariumcontrol_database_cleanup_setup.sh``.
+* **Stage 1 Scope Boundary:** Verifies deployment artifacts, native ARM64
+  execution of ``aquarium_control --version`` and ``aquarium_users verify``,
+  MariaDB schema/version-hash/events, and live Apache/PHP + REST API responses
+  while keeping ``aquarium_control.service`` **enabled but stopped**. Stage 2
+  will add external hardware bus mocks (Controllino USB-serial, DS18B20, I2C,
+  GPIO) and run the control daemon live.
+
 Repository & Test Layout
 ========================
 
@@ -185,8 +276,24 @@ Repository & Test Layout
    ├── scripts/
    │   ├── run_phase1.sh                  # Phase 1 one-command orchestrator (~25s, no Rust build)
    │   ├── run_phase2.sh                  # Phase 2 full closed-loop orchestrator (~1m15s cached)
-   │   └── run_all.sh                     # Runs Phase 1 + Phase 2 and collects both JUnit XML reports
-   ├── build/test-results/                # Exported Gradle JUnit XML reports (gitignored)
+   │   ├── run_all.sh                     # Runs Phase 1 + Phase 2 and collects both JUnit XML reports
+   │   └── run_rpi_stage1.sh              # Stage 1 virtualized Raspberry Pi 4B deployment test runner
+   ├── vm/
+   │   ├── requirements.txt               # Local .venv dependencies (ansible-core, pytest, requests, pexpect)
+   │   ├── fat32_boot.py                  # Pure-Python MBR/FAT32 extractor & cloud-init patcher
+   │   ├── qemu_rpi4b.py                  # QEMU raspi4b VM lifecycle manager & qcow2 overlay cache
+   │   ├── ansible/
+   │   │   ├── ansible.cfg                # Non-interactive SSH & pipelining config
+   │   │   ├── deploy_stage1.yml          # Stage 1 OS prep, .deb install & DB setup playbook
+   │   │   ├── run_interactive_install.py # pexpect driver for apt-get + DEBIAN/postinst prompts
+   │   │   ├── run_interactive_db_setup.py      # pexpect driver for aquariumcontrol_database_setup.sh
+   │   │   └── run_interactive_cleanup_setup.py # pexpect driver for aquariumcontrol_database_cleanup_setup.sh
+   │   └── tests/
+   │       ├── conftest.py                # pytest CLI options (--keep-alive, --deb, --image, ports) & VM fixture
+   │       └── test_stage1_deployment.py  # Stage 1 OS, .deb, MariaDB, CLI & webserver assertions
+   ├── images/                            # User-provided Raspberry Pi OS .img / .img.xz (gitignored)
+   ├── packages/                          # User-provided aquarium-control_*_arm64.deb (gitignored)
+   ├── build/test-results/                # Exported Gradle & pytest JUnit XML reports (gitignored)
    └── docs/test_results/latest.json      # Version-linked recorded E2E run for aquariumcontrol-doc
 
    aquariumcontrol-android/shared/src/jvmTest/kotlin/com/laimburggasse/aquariumcontrol/e2e/
@@ -202,6 +309,9 @@ Repository & Test Layout
 Prerequisites
 =============
 
+Phase 1 & Phase 2 (Docker + KMP JVM)
+------------------------------------
+
 * **Sibling workspace checkouts** (:doc:`repositories`):
   ``aquariumcontrol-e2e``, ``aquariumcontrol-core``, ``aquariumcontrol-android``,
   ``aquariumcontrol-api``, and ``aquariumcontrol-database`` located side by
@@ -209,8 +319,29 @@ Prerequisites
 * **Docker** with Compose v2 (``docker compose``).
 * **JDK 21** (required by ``aquariumcontrol-android`` Gradle toolchain).
 
+Virtual Raspberry Pi 4B Deployment (Stage 1)
+--------------------------------------------
+
+* **Host virtualization tools** (works on macOS and Linux):
+
+  * **macOS:** ``brew install qemu xz``
+  * **Debian/Ubuntu:** ``sudo apt install qemu-system-arm qemu-utils xz-utils openssh-client python3-venv``
+
+* **Local Raspberry Pi OS Trixie ARM64 image** (gitignored, not committed):
+  place your ``.img`` or ``.img.xz`` file in ``aquariumcontrol-e2e/images/``
+  (e.g., ``images/2026-12-07-raspios-trixie-arm64.img.xz``).
+* **Local AquariumControl ARM64 Debian package** (gitignored, not committed):
+  place your built ``.deb`` (see :doc:`/operations/debian_package`) in
+  ``aquariumcontrol-e2e/packages/`` (e.g.,
+  ``packages/aquarium-control_1.0.1_arm64.deb``). Either path can also be
+  overridden via ``--image`` / ``--deb`` or ``RPI_IMAGE_PATH`` /
+  ``RPI_DEB_PATH``.
+
 Running E2E Tests
 =================
+
+Phase 1 & Phase 2
+-----------------
 
 Run the complete combined suite (Phase 1 followed by Phase 2, collecting both
 JUnit XML files in ``build/test-results/``):
@@ -230,6 +361,32 @@ Or execute either phase independently:
    # Phase 2 only (full closed loop with aquarium_control + simulator + POSIX MQ)
    # First run compiles Rust binaries in Docker (~3 min); subsequent cached runs take ~1m15s.
    ./scripts/run_phase2.sh
+
+Virtual Raspberry Pi 4B Deployment (Stage 1)
+--------------------------------------------
+
+``scripts/run_rpi_stage1.sh`` automatically bootstraps ``aquariumcontrol-e2e/.venv``
+from ``vm/requirements.txt`` on first run, boots the virtual Raspberry Pi 4B
+(~4 min first boot under QEMU TCG), deploys via Ansible, runs the ``pytest``
+verification suite, and writes JUnit XML to
+``build/test-results/TEST-rpi-stage1-deployment.xml``:
+
+.. code-block:: bash
+
+   cd aquariumcontrol-e2e
+
+   # Automated deployment test (tears down VM automatically on completion)
+   ./scripts/run_rpi_stage1.sh
+
+   # Keep the virtual Raspberry Pi running after tests to explore http://localhost:18082/
+   # (login: demo / demo1234) or SSH into the guest until Ctrl+C
+   ./scripts/run_rpi_stage1.sh --keep-alive
+
+   # Bind port forwards to 0.0.0.0 so Android/iOS apps on your LAN can also reach the VM
+   ./scripts/run_rpi_stage1.sh --bind-host 0.0.0.0 --keep-alive
+
+   # Override default HTTP port (18082), SSH port (12222), image, or .deb path
+   ./scripts/run_rpi_stage1.sh --http-port 18090 --deb /path/to/aquarium-control_1.0.1_arm64.deb
 
 Useful Environment Overrides
 ----------------------------
