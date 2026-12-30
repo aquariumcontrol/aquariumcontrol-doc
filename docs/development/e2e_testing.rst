@@ -250,9 +250,93 @@ Key mechanisms verified in Stage 1:
 * **Stage 1 Scope Boundary:** Verifies deployment artifacts, native ARM64
   execution of ``aquarium_control --version`` and ``aquarium_users verify``,
   MariaDB schema/version-hash/events, and live Apache/PHP + REST API responses
-  while keeping ``aquarium_control.service`` **enabled but stopped**. Stage 2
-  will add external hardware bus mocks (Controllino USB-serial, DS18B20, I2C,
-  GPIO) and run the control daemon live.
+  while keeping ``aquarium_control.service`` **enabled but stopped**.
+
+Virtual Raspberry Pi 4B Closed-Loop Hardware Test (Stage 2)
+-----------------------------------------------------------
+
+Stage 2 extends Stage 1 on the same virtualized Raspberry Pi 4B by deploying
+controllable virtual hardware mocks (``vm/ansible/deploy_stage2.yml``) and
+starting the **unmodified production ARM64 ``aquarium_control.service``** in
+hardware mode (``use_simulator = false`` across all modules):
+
+.. graphviz::
+   :caption: Virtualized Raspberry Pi 4B Stage 2 closed-loop hardware-mocked topology.
+   :align: center
+
+   digraph e2e_rpi_stage2 {
+       rankdir=LR;
+       splines=true;
+       nodesep=0.45;
+       ranksep=0.7;
+       pad=0.22;
+       fontname="Helvetica";
+       node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, margin="0.14,0.09"];
+       edge [fontname="Helvetica", fontsize=9, color="#334155", arrowsize=0.8];
+
+       subgraph cluster_host {
+           label="Host (macOS or Linux PC)";
+           style="rounded,dashed";
+           color="#64748B";
+           fillcolor="#F8FAFC";
+           margin=14;
+
+           runner  [label="pytest + Ansible\n(scripts/run_rpi_stage2.sh)", fillcolor="#DBEAFE", color="#2563EB"];
+           browser [label="Browser / curl\n(--keep-alive mode)", fillcolor="#E0E7FF", color="#4F46E5"];
+       }
+
+       subgraph cluster_vm {
+           label="QEMU raspi4b (RPi OS Trixie ARM64)";
+           style="rounded";
+           color="#0D9488";
+           fillcolor="#F0FDFA";
+           margin=14;
+
+           mockd [label="aquarium_hw_mock.service\n(HTTP :19100)\nControllino PTY + I2C/GPIO/W1", fillcolor="#FEF3C7", color="#D97706"];
+           core  [label="aquarium_control.service\n(production ARM64 binary,\nLD_PRELOAD interposer)", fillcolor="#FFEDD5", color="#EA580C"];
+           ram   [label="tmpfs RAM-Disk\n/var/local/aquarium-ctrl", fillcolor="#FEF9C3", color="#CA8A04"];
+           db    [label="MariaDB\naquarium DB", fillcolor="#EDE9FE", color="#7C3AED"];
+           web   [label="Apache 2 / PHP\napi.php + Web UI (:80)", fillcolor="#DCFCE7", color="#16A34A"];
+
+           mockd -> core [dir=both, label="I2C / W1 / GPIO 20\n/dev/ttyACM0"];
+           core  -> ram  [label="write"];
+           core  -> db   [label="SQL"];
+           web   -> ram  [dir=back, label="read"];
+           web   -> db   [label="SQL"];
+       }
+
+       runner  -> mockd [label="HTTP JSON\n127.0.0.1:19100"];
+       runner  -> web   [label="HTTP API\n127.0.0.1:18082"];
+       browser -> web   [style=dashed, label="Web UI\nlocalhost:18082"];
+       browser -> mockd [style=dashed, label="Inject signals\nlocalhost:19100"];
+   }
+
+Mocked hardware interfaces controlled from the host (port ``19100``):
+
+* **Atlas Scientific OEM I2C (``/dev/i2c-1``):** ``libaquarium_hw_mock.so``
+  interposes ``open``/``ioctl``/``read``/``write`` on ``/dev/i2c-1`` and reads
+  live water temperature (``0x66``), pH (``0x63``), and conductivity (``0x64``)
+  from shared memory updated by ``aquarium_hw_mockd.py``.
+* **DS18B20 1-Wire (``/run/aquarium-hw-mock/w1/``):** Standard two-line
+  ``w1_slave`` sysfs files for water and ambient temperature (no
+  ``LD_PRELOAD`` required). DHT22 is disabled as unsupported in virtualized
+  execution.
+* **Tank Level Switch GPIO (``/dev/gpiomem``, BCM GPIO 20):**
+  ``libaquarium_hw_mock.so`` maps ``/dev/gpiomem`` to a 4 KiB shared-memory
+  register file where ``aquarium_hw_mockd.py`` toggles ``GPLEV0`` bit 20
+  (``reverse_gpio_logic = true``), exercising ``rppal::gpio::Gpio`` directly.
+* **Controllino Mega Serial (``/dev/ttyACM0``):** PTY daemon implementing the
+  exact 8-byte XOR-checksummed serial protocol from
+  ``AquariumControllino.ino`` (``S``, ``U``, ``P``, ``G``, ``H``, ``C``, ``E``)
+  with PTY DTR ioctl pass-through so ``serialport`` opens and resets the port
+  identically to physical hardware.
+* **Closed-Loop Verification:** Confirms watchdog heartbeats, Controllino
+  ``'H'`` heartbeats with zero checksum errors, live propagation of I2C and
+  DS18B20 measurements to RAM-disk, MariaDB ``data``, and
+  ``api.php?action=load_overview_signals``, closed-loop heating/ventilation
+  relay switching on Controllino, and GPIO-triggered water refill logging
+  (including ``aborted = false``) in ``refill_log`` and
+  ``api.php?action=load_refill_log``.
 
 Repository & Test Layout
 ========================
@@ -277,20 +361,27 @@ Repository & Test Layout
    │   ├── run_phase1.sh                  # Phase 1 one-command orchestrator (~25s, no Rust build)
    │   ├── run_phase2.sh                  # Phase 2 full closed-loop orchestrator (~1m15s cached)
    │   ├── run_all.sh                     # Runs Phase 1 + Phase 2 and collects both JUnit XML reports
-   │   └── run_rpi_stage1.sh              # Stage 1 virtualized Raspberry Pi 4B deployment test runner
+   │   ├── run_rpi_stage1.sh              # Stage 1 virtualized Raspberry Pi 4B deployment test runner
+   │   └── run_rpi_stage2.sh              # Stage 2 virtualized Raspberry Pi 4B closed-loop hardware runner
    ├── vm/
    │   ├── requirements.txt               # Local .venv dependencies (ansible-core, pytest, requests, pexpect)
    │   ├── fat32_boot.py                  # Pure-Python MBR/FAT32 extractor & cloud-init patcher
    │   ├── qemu_rpi4b.py                  # QEMU raspi4b VM lifecycle manager & qcow2 overlay cache
+   │   ├── hw_mock/
+   │   │   ├── libaquarium_hw_mock.c      # Stage 2 LD_PRELOAD interposer (/dev/i2c-1, /dev/gpiomem, PTY DTR)
+   │   │   └── aquarium_hw_mockd.py       # Stage 2 Controllino PTY + I2C/DS18B20/GPIO mock & HTTP :19100 API
    │   ├── ansible/
    │   │   ├── ansible.cfg                # Non-interactive SSH & pipelining config
    │   │   ├── deploy_stage1.yml          # Stage 1 OS prep, .deb install & DB setup playbook
+   │   │   ├── deploy_stage2.yml          # Stage 2 HW mock compile/deploy & control daemon startup playbook
+   │   │   ├── configure_stage2_toml.py   # Section-aware TOML updater for Stage 2 hardware mode
    │   │   ├── run_interactive_install.py # pexpect driver for apt-get + DEBIAN/postinst prompts
    │   │   ├── run_interactive_db_setup.py      # pexpect driver for aquariumcontrol_database_setup.sh
    │   │   └── run_interactive_cleanup_setup.py # pexpect driver for aquariumcontrol_database_cleanup_setup.sh
    │   └── tests/
-   │       ├── conftest.py                # pytest CLI options (--keep-alive, --deb, --image, ports) & VM fixture
-   │       └── test_stage1_deployment.py  # Stage 1 OS, .deb, MariaDB, CLI & webserver assertions
+   │       ├── conftest.py                # pytest CLI options (--keep-alive, --deb, --image, ports) & VM fixtures
+   │       ├── test_stage1_deployment.py  # Stage 1 OS, .deb, MariaDB, CLI & webserver assertions
+   │       └── test_stage2_hardware_control.py  # Stage 2 closed-loop I2C/DS18B20/GPIO/Controllino assertions
    ├── images/                            # User-provided Raspberry Pi OS .img / .img.xz (gitignored)
    ├── packages/                          # User-provided aquarium-control_*_arm64.deb (gitignored)
    ├── build/test-results/                # Exported Gradle & pytest JUnit XML reports (gitignored)
@@ -387,6 +478,28 @@ verification suite, and writes JUnit XML to
 
    # Override default HTTP port (18082), SSH port (12222), image, or .deb path
    ./scripts/run_rpi_stage1.sh --http-port 18090 --deb /path/to/aquarium-control_1.0.1_arm64.deb
+
+Virtual Raspberry Pi 4B Closed-Loop Control (Stage 2)
+-----------------------------------------------------
+
+``scripts/run_rpi_stage2.sh`` executes the full Stage 1 deployment followed by
+Stage 2 virtual hardware provisioning and closed-loop ``pytest`` verification,
+writing JUnit XML to ``build/test-results/TEST-rpi-stage2-hardware.xml``:
+
+.. code-block:: bash
+
+   cd aquariumcontrol-e2e
+
+   # Automated Stage 1 + Stage 2 closed-loop hardware verification
+   ./scripts/run_rpi_stage2.sh
+
+   # Keep the VM running afterwards with live aquarium_control.service + HW Mock API (:19100)
+   ./scripts/run_rpi_stage2.sh --keep-alive
+
+   # Inject live sensor inputs while watching http://localhost:18082/ react:
+   curl http://localhost:19100/state
+   curl -X POST http://localhost:19100/i2c -H 'Content-Type: application/json' -d '{"water_temp": 22.0}'
+   curl -X POST http://localhost:19100/gpio/tank_level -H 'Content-Type: application/json' -d '{"high": false}'
 
 Useful Environment Overrides
 ----------------------------
