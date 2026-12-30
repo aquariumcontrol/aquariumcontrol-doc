@@ -257,22 +257,22 @@ Virtual Raspberry Pi 4B Closed-Loop Hardware Test (Stage 2)
 
 Stage 2 extends Stage 1 on the same virtualized Raspberry Pi 4B by deploying
 controllable virtual hardware mocks (``vm/ansible/deploy_stage2.yml``) and
-starting the **unmodified production ARM64 ``aquarium_control.service``** in
+starting the **unmodified production ARM64 aquarium_control.service** in
 hardware mode (``use_simulator = false`` across all modules):
 
 .. graphviz::
-   :caption: Virtualized Raspberry Pi 4B Stage 2 closed-loop hardware-mocked topology.
+   :caption: Virtualized Raspberry Pi 4B Stage 2 closed-loop hardware-mocked topology and virtual stimuli (I2C, DS18B20, GPIO, Controllino serial, watchdog).
    :align: center
 
    digraph e2e_rpi_stage2 {
        rankdir=LR;
        splines=true;
-       nodesep=0.45;
-       ranksep=0.7;
+       nodesep=0.35;
+       ranksep=0.65;
        pad=0.22;
        fontname="Helvetica";
-       node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, margin="0.14,0.09"];
-       edge [fontname="Helvetica", fontsize=9, color="#334155", arrowsize=0.8];
+       node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=9.5, margin="0.12,0.08"];
+       edge [fontname="Helvetica", fontsize=8.5, color="#334155", arrowsize=0.75];
 
        subgraph cluster_host {
            label="Host (macOS or Linux PC)";
@@ -292,40 +292,69 @@ hardware mode (``use_simulator = false`` across all modules):
            fillcolor="#F0FDFA";
            margin=14;
 
-           mockd [label="aquarium_hw_mock.service\n(HTTP :19100)\nControllino PTY + I2C/GPIO/W1", fillcolor="#FEF3C7", color="#D97706"];
-           core  [label="aquarium_control.service\n(production ARM64 binary,\nLD_PRELOAD interposer)", fillcolor="#FFEDD5", color="#EA580C"];
+           mockd [label="aquarium_hw_mock.service\n(HTTP JSON :19100)\n/i2c  /ds18b20  /gpio/tank_level\n/controllino  /state", fillcolor="#FEF3C7", color="#D97706"];
+
+           subgraph cluster_hw {
+               label="Virtual Hardware Interfaces & Stimuli";
+               style="rounded,dashed";
+               color="#D97706";
+               fillcolor="#FFFBEB";
+               margin=10;
+
+               hw_i2c  [label="I2C (/dev/i2c-1)\nAtlas Scientific OEM\nTemp 0x66, pH 0x63, EC 0x64\n(LD_PRELOAD -> i2c_state.bin)", fillcolor="#FFFFFF", color="#0284C7"];
+               hw_w1   [label="1-Wire DS18B20\n/run/aquarium-hw-mock/w1/\nWater & Ambient w1_slave", fillcolor="#FFFFFF", color="#0284C7"];
+               hw_gpio [label="GPIO 20 (/dev/gpiomem)\nTank Level Switch (GPLEV0)\n(LD_PRELOAD -> gpiomem.bin)", fillcolor="#FFFFFF", color="#0284C7"];
+               hw_tty  [label="Controllino (/dev/ttyACM0)\n8-byte XOR PTY protocol\nRelays (S/U/P/G) & Heartbeat (H)", fillcolor="#FFFFFF", color="#DC2626"];
+               hw_wdt  [label="Watchdog\n/run/aquarium-hw-mock/watchdog\nHeartbeat ('1') / Stop ('V')", fillcolor="#FFFFFF", color="#7C3AED"];
+           }
+
+           core  [label="aquarium_control.service\n(production ARM64 binary,\nuse_simulator = false,\nLD_PRELOAD interposer)", fillcolor="#FFEDD5", color="#EA580C"];
            ram   [label="tmpfs RAM-Disk\n/var/local/aquarium-ctrl", fillcolor="#FEF9C3", color="#CA8A04"];
-           db    [label="MariaDB\naquarium DB", fillcolor="#EDE9FE", color="#7C3AED"];
+           db    [label="MariaDB\naquarium DB\n(data, refill_log, ...)", fillcolor="#EDE9FE", color="#7C3AED"];
            web   [label="Apache 2 / PHP\napi.php + Web UI (:80)", fillcolor="#DCFCE7", color="#16A34A"];
 
-           mockd -> core [dir=both, label="I2C / W1 / GPIO 20\n/dev/ttyACM0"];
-           core  -> ram  [label="write"];
-           core  -> db   [label="SQL"];
-           web   -> ram  [dir=back, label="read"];
-           web   -> db   [label="SQL"];
+           // Sensor stimuli: mock daemon -> virtual hardware -> aquarium_control
+           mockd   -> hw_i2c  [label="write"];
+           mockd   -> hw_w1   [label="write"];
+           mockd   -> hw_gpio [label="write"];
+           hw_i2c  -> core    [label="read"];
+           hw_w1   -> core    [label="read"];
+           hw_gpio -> core    [label="mmap"];
+
+           // Actuator & watchdog feedback: keep left-to-right column rank with dir=both / dir=back
+           mockd  -> hw_tty  [dir=both, label="PTY"];
+           hw_tty -> core    [dir=both, label="cmd / echo"];
+           mockd  -> hw_wdt  [dir=back, style=dashed, label="inspect"];
+           hw_wdt -> core    [dir=back, label="pet"];
+
+           // Telemetry & persistence loop
+           core -> ram [label="write"];
+           core -> db  [label="SQL"];
+           ram  -> web [label="read"];
+           db   -> web [label="SQL"];
        }
 
-       runner  -> mockd [label="HTTP JSON\n127.0.0.1:19100"];
-       runner  -> web   [label="HTTP API\n127.0.0.1:18082"];
+       runner  -> mockd [dir=both, label="Inject & inspect\n127.0.0.1:19100"];
+       runner  -> web   [label="Verify REST API\n127.0.0.1:18082"];
        browser -> web   [style=dashed, label="Web UI\nlocalhost:18082"];
-       browser -> mockd [style=dashed, label="Inject signals\nlocalhost:19100"];
+       browser -> mockd [style=dashed, label="curl stimuli\nlocalhost:19100"];
    }
 
 Mocked hardware interfaces controlled from the host (port ``19100``):
 
-* **Atlas Scientific OEM I2C (``/dev/i2c-1``):** ``libaquarium_hw_mock.so``
+* **Atlas Scientific OEM I2C (/dev/i2c-1):** ``libaquarium_hw_mock.so``
   interposes ``open``/``ioctl``/``read``/``write`` on ``/dev/i2c-1`` and reads
   live water temperature (``0x66``), pH (``0x63``), and conductivity (``0x64``)
   from shared memory updated by ``aquarium_hw_mockd.py``.
-* **DS18B20 1-Wire (``/run/aquarium-hw-mock/w1/``):** Standard two-line
+* **DS18B20 1-Wire (/run/aquarium-hw-mock/w1/):** Standard two-line
   ``w1_slave`` sysfs files for water and ambient temperature (no
   ``LD_PRELOAD`` required). DHT22 is disabled as unsupported in virtualized
   execution.
-* **Tank Level Switch GPIO (``/dev/gpiomem``, BCM GPIO 20):**
+* **Tank Level Switch GPIO (/dev/gpiomem, BCM GPIO 20):**
   ``libaquarium_hw_mock.so`` maps ``/dev/gpiomem`` to a 4 KiB shared-memory
   register file where ``aquarium_hw_mockd.py`` toggles ``GPLEV0`` bit 20
   (``reverse_gpio_logic = true``), exercising ``rppal::gpio::Gpio`` directly.
-* **Controllino Mega Serial (``/dev/ttyACM0``):** PTY daemon implementing the
+* **Controllino Mega Serial (/dev/ttyACM0):** PTY daemon implementing the
   exact 8-byte XOR-checksummed serial protocol from
   ``AquariumControllino.ino`` (``S``, ``U``, ``P``, ``G``, ``H``, ``C``, ``E``)
   with PTY DTR ioctl pass-through so ``serialport`` opens and resets the port

@@ -171,7 +171,7 @@ installed:
       # Required when building --arch amd64 (x86_64 Linux / VPS)
       rustup target add x86_64-unknown-linux-gnu
 
-2. **Install ``cargo-zigbuild`` and ``zig``** (required by the default
+2. **Install cargo-zigbuild and zig** (required by the default
    ``--builder zigbuild`` for cross-architecture linking and ``glibc 2.31``
    compatibility with Debian 11 / Raspberry Pi OS Bullseye):
 
@@ -182,7 +182,7 @@ installed:
 
 .. note::
 
-   **Choosing ``--builder zigbuild`` vs. ``--builder cargo``:**
+   **Choosing the zigbuild vs. cargo builder:**
 
    * Use the default ``--builder zigbuild`` when cross-compiling (for example,
      building ``--arch amd64`` inside an ARM64 Lima VM) or when targeting an
