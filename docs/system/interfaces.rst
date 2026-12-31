@@ -621,7 +621,7 @@ Mobile & Hardware-in-the-Loop Interfaces
      Swift through ``IosComponentFactoryKt.createIosComponent()`` (wrapped in
      ``DependencyInjection.shared``) and consumed via a custom
      ``FlowCollector`` bridge updating SwiftUI ``@Observable`` state.
-   * **Functional domains exposed:** Summary, Controller Profile & Session,
+   * **Functional domains exposed:** Overview, Controller Profile & Session,
      Schedule, TimeData, Heating, Ventilation, Feed, Balling, and Refill — all
      communicating with the controller exclusively via :need:`INT__rest_api`.
 
