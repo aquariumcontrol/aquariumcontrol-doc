@@ -227,8 +227,10 @@ require a browser pointing at a local Docker API container or Raspberry Pi
 6. ``aquariumcontrol-android`` (Android App & ``:shared`` KMP)
 --------------------------------------------------------------
 
-Prerequisites: JDK + Android SDK (Pixel 5 API S emulator required only for
-``connectedDebugAndroidTest``; see :doc:`/_components/android/verification`).
+Prerequisites: JDK + Android SDK. For ``connectedDebugAndroidTest``, the
+Android emulator must be started up manually prior to execution (as of
+January 2027, the project utilizes the **Pixel 5** emulator for instrumented
+snapshot testing; see :doc:`/_components/android/verification`).
 
 .. code-block:: bash
 
